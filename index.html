@@ -139,6 +139,8 @@ main{padding-block:22px 56px}
 .in:focus{border-color:var(--blu);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--blu) 20%,transparent)}
 .search{flex:1 1 220px;max-width:340px}
 .tw{background:var(--bg);border:1px solid var(--line);border-radius:14px;overflow:auto;max-height:calc(100svh - 230px);overscroll-behavior:contain}
+html{overflow-y:scroll;scrollbar-gutter:stable}
+.tw,.oside,.ov,.sheet{scrollbar-gutter:stable}
 .tw,.oside{scrollbar-width:thin;scrollbar-color:transparent transparent;transition:scrollbar-color .2s}
 .tw:hover,.tw:focus-within,.oside:hover{scrollbar-color:color-mix(in srgb,var(--ink) 25%,transparent) transparent}
 .tw::-webkit-scrollbar,.oside::-webkit-scrollbar{width:8px;height:8px}
@@ -620,6 +622,7 @@ td.dl.arm .del span{display:inline}
 .toast[hidden]{display:none}
 .toast button{background:none;border:1px solid color-mix(in srgb,var(--bg) 40%,transparent);color:var(--bg);border-radius:8px;min-height:36px;padding:0 12px;cursor:pointer;font-weight:700}
 @media(max-width:759px){.toast{bottom:96px}}
+#sheet textarea.ptx,.set textarea.ptx{overflow:hidden;resize:none}
 .ptx{min-height:11em;line-height:1.55;white-space:pre-wrap;font-family:inherit;resize:vertical}.pcnt{font-weight:400;color:var(--mut);margin-left:8px}.pcnt.neg{color:#c0392b;font-weight:700}.pset{border-top:1px solid var(--line);padding-top:12px;margin-top:12px;display:grid;gap:10px}
 </style>
 <div class="ov" id="ov" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t" id="sheet"></div></div>
@@ -783,6 +786,7 @@ function render(){
  for(const [k,l,t] of scr){const e=document.querySelector(`#main [data-scroll="${k}"]`);if(e){e.scrollLeft=l;e.scrollTop=t}}
  if(fid){const el=document.getElementById(fid);if(el){if(fval!==null&&el.tagName==='INPUT'&&el.type!=='checkbox')el.value=fval;el.focus({preventScroll:true});try{if(sel!=null)el.setSelectionRange(sel,sel)}catch(e){}}}
  fillLists();
+ document.querySelectorAll('.set textarea.ptx').forEach(growTa);
 }
 function importBanner(){return ''}
 
@@ -1138,6 +1142,7 @@ function renderPost(g,tpl){
   l=l.replace(/\{([^}]+)\}/g,(m,k)=>{if(!(k in V))return m;if(V[k]==='')miss=true;return V[k]});
   return opt&&miss?null:l.trimEnd()}).filter(l=>l!==null).join('\n').replace(/\n{3,}/g,'\n\n').trim()).filter(Boolean)
 }
+const growTa=el=>{el.style.height='auto';el.style.height=(el.scrollHeight+2)+'px'};
 function postModal(g){
  const P=ST.posts||[];
  if(!P.length){show(`${shead('開團文')}<div class="sb"><p class="mut">還沒有任何平台格式，請到「設定 → 開團文格式」新增。</p></div>`,'post');return}
@@ -1148,6 +1153,7 @@ function postModal(g){
  ${parts.map((t,i)=>{const n=[...t].length,lab=parts.length>1?(i?'回文 '+i:'主文'):'內容';return `<label class="f">${lab}<span class="pcnt${lim&&n>lim?' neg':''}">${n} 字${lim?` / ${lim}`:''}</span><textarea class="in ptx" id="pt-${i}">${esc(t)}</textarea></label><div class="row"><button class="btn sm pri" data-act="post-copy" data-i="${i}">複製${parts.length>1?lab:''}</button></div>`}).join('')}
  <p class="note" style="margin:0">下單截止（即賣貨便截止）、預計抵台、每車至少幾隻可在「團設定」填；沒填的行會自動省略。文字可以直接在這裡改，複製的是你改過的版本。</p></div>
  <footer class="sf"><button class="btn" data-act="edit-group">團設定</button><span class="sp"></span><button class="btn" data-act="close">關閉</button></footer>`,'post');
+ requestAnimationFrame(()=>document.querySelectorAll('#sheet textarea.ptx').forEach(growTa));
 }
 function groupForm(g,isNew){
  const U=(k,l,suf,v,mode)=>`<label class="gfx"><span>${l}</span><span class="ux"><input class="in" id="gf-${k}" inputmode="${mode||'decimal'}" value="${v}"><i>${suf}</i></span></label>`;
@@ -1324,6 +1330,7 @@ document.addEventListener('input',e=>{
  const t=e.target;
  if(/^gf-(rate|card|markup|round)$/.test(t.id)){gfPreview();return}
  if(t.id==='sl-q'){ui.lq=t.value;const p=t.selectionStart;render();const e=$('#sl-q');if(e){e.focus();e.setSelectionRange(p,p)}return}
+ if(t.matches&&t.matches('#sheet textarea.ptx,.set textarea.ptx')){growTa(t)}
  if(t.id==='ni-name'){const h=$('#ni-hint');if(h)h.textContent=shipHint(t.value);return}
  if(t.id==='sn-name'||t.id==='sn-var'||t.id==='sn-jpy'){ui[{'sn-name':'sn','sn-var':'sv','sn-jpy':'sj'}[t.id]]=t.value;const pv=splitV(ui.sv||''),sn=(ui.sn||'').trim(),pe=$('#sn-prev'),bt=document.querySelector('[data-act=add-series]');
   if(pe)pe.textContent=pv.length&&sn?`會建立 ${pv.length} 個品項：${pv.slice(0,4).map(v=>sn+' '+v).join('、')}${pv.length>4?'…':''}`:'填系列名稱、再點選或輸入款式';
