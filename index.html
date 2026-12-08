@@ -578,7 +578,7 @@ td.dl.arm .del span{display:inline}
 .gfdt{grid-template-columns:minmax(0,.8fr) minmax(0,1.1fr) minmax(0,1.1fr)}
 @media(max-width:560px){.gfdt{grid-template-columns:1fr}}
 .gfw{width:auto;flex:0 1 190px;min-height:32px;padding:4px 12px;border-radius:999px;font-size:13px}
-.gfc .vc.on{border-color:var(--blu);color:var(--opc);background:var(--pc)}
+.gfc .vc.on,.gfc .vc[aria-pressed=true]{border-color:var(--blu);color:var(--opc);background:var(--pc)}
 .gfd{display:block;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:#fafbfd}
 .gfd summary{list-style:none;display:flex;align-items:center;gap:12px;cursor:pointer}
 .gfd summary::-webkit-details-marker{display:none}
@@ -623,6 +623,9 @@ td.dl.arm .del span{display:inline}
 .toast button{background:none;border:1px solid color-mix(in srgb,var(--bg) 40%,transparent);color:var(--bg);border-radius:8px;min-height:36px;padding:0 12px;cursor:pointer;font-weight:700}
 @media(max-width:759px){.toast{bottom:96px}}
 #sheet textarea.ptx,.set textarea.ptx{overflow:hidden;resize:none}
+.cell.over{background:color-mix(in srgb,#c0392b 14%,transparent)!important;color:#c0392b!important;font-weight:700}
+.limt{display:grid;gap:6px;margin-top:10px}.limh,.limr{display:grid;grid-template-columns:minmax(0,1fr) 6.5em 7.5em;gap:8px;align-items:center}.limh{font-size:12px;font-weight:700;color:var(--mut)}.limr .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.opc{padding:8px 0;border-top:1px solid var(--line)}.opc ul{margin:4px 0 0;padding-left:18px}.opc .bad{color:#c0392b;font-size:14px;margin-top:2px}#op-pv{margin-top:4px}
 .ptx{min-height:11em;line-height:1.55;white-space:pre-wrap;font-family:inherit;resize:vertical}.pcnt{font-weight:400;color:var(--mut);margin-left:8px}.pcnt.neg{color:#c0392b;font-weight:700}.pset{border-top:1px solid var(--line);padding-top:12px;margin-top:12px;display:grid;gap:10px}
 </style>
 <div class="ov" id="ov" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t" id="sheet"></div></div>
@@ -648,7 +651,7 @@ const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const STS=['收單中','已下單','已到貨','結團'];
 const PICK=['未交','已取','已寄'];
 const SELF='c_self';
-const DEF={rate:0.21,card:0.015,markup:0.1,taxr:0,shopee:0.075,flow:0.075,round:5,limit:1,domCart:210,pack:2,cats:[{n:'吊飾',s:25},{n:'S娃',s:55},{n:'小物',s:15},{n:'貼紙',s:10},{n:'包',s:60}],sites:[],works:['吉伊卡哇','自嘲熊','寶可夢','三麗鷗'],cur:'JPY',fx:{JPY:0.208,KRW:0.02719,USD:33.07,CNY:4.981,HKD:4.247,THB:0.9987,EUR:36.035,GBP:43.195,TWD:1},fxAt:'2026/12/05 09:25 臺灣銀行即期賣出（韓元為現金賣出）',fwd:{name:'',tel:'',addr:''},lastDueTime:'23:00',posts:[{"id": "line", "name": "LINE", "lim": "", "tpl": "【{編號}】{名稱}\n?📍結單時間：{收單}\n?📍賣貨便下單截止時間：{賣貨便截止}\n📍價格已包含國際運，湊免運優先，{每車最少}如有境內產生為 {境內運}/車，依當車數量均分\n※匯率如有高幅度調整會改金額，價格內收\n※優先湊受註確保免運，有非受註的商品會另外湊\n\n{品項}\n\n【喊單格式】\n[回覆表單確認用暱稱]+商品+數量\n可均分境內({境內運}/車)：是/否\n\n範例：\n阿緋\n{範例品項}*1\n可均分境內({境內運}/車)：是\n\n?【抵台時間】{抵台}\n【付款方式】賣貨便到付，限會員\n【寄送方式】賣貨便到付，限會員"}, {"id": "plurk", "name": "噗浪", "lim": 360, "tpl": "{標籤} 【{編號}】{名稱}\n?📍結單時間：{收單0}\n?📍賣貨便下單截止時間：{賣貨便截止}\n📍價格已包含國際運，湊免運優先，{每車最少}如有境內產生 {境內運}/車，依當車數量均分\n※匯率如有高幅度調整會改金額，品項多，價格內收\n\n※其他官網現貨也可一起湊單\n=====\n{名稱}\n{品項}\n\n?【抵台時間】{抵台}\n【付款方式】賣貨便到付，限會員\n【寄送方式】賣貨便到付，限會員"}]};
+const DEF={rate:0.21,card:0.015,markup:0.1,taxr:0,shopee:0.075,flow:0.075,round:5,limit:1,domCart:210,pack:2,cats:[{n:'吊飾',s:25},{n:'S娃',s:55},{n:'小物',s:15},{n:'貼紙',s:10},{n:'包',s:60}],sites:[],works:['吉伊卡哇','自嘲熊','寶可夢','三麗鷗'],cur:'JPY',fx:{JPY:0.208,KRW:0.02719,USD:33.07,CNY:4.981,HKD:4.247,THB:0.9987,EUR:36.035,GBP:43.195,TWD:1},fxAt:'2026/12/05 09:25 臺灣銀行即期賣出（韓元為現金賣出）',fwd:{name:'',tel:'',addr:''},lastDueTime:'23:00',sources:['LINE','噗浪','FB','IG','蝦皮','朋友介紹'],posts:[{"id": "line", "name": "LINE", "lim": "", "tpl": "【{編號}】{名稱}\n?📍結單時間：{收單}\n?📍賣貨便下單截止時間：{賣貨便截止}\n📍價格已包含國際運，湊免運優先，{每車最少}如有境內產生為 {境內運}/車，依當車數量均分\n※匯率如有高幅度調整會改金額，價格內收\n※優先湊受註確保免運，有非受註的商品會另外湊\n\n{品項}\n\n【喊單格式】\n[回覆表單確認用暱稱]+商品+數量\n可均分境內({境內運}/車)：是/否\n\n範例：\n阿緋\n{範例品項}*1\n可均分境內({境內運}/車)：是\n\n?【抵台時間】{抵台}\n【付款方式】賣貨便到付，限會員\n【寄送方式】賣貨便到付，限會員"}, {"id": "plurk", "name": "噗浪", "lim": 360, "tpl": "{標籤} 【{編號}】{名稱}\n?📍結單時間：{收單0}\n?📍賣貨便下單截止時間：{賣貨便截止}\n📍價格已包含國際運，湊免運優先，{每車最少}如有境內產生 {境內運}/車，依當車數量均分\n※匯率如有高幅度調整會改金額，品項多，價格內收\n\n※其他官網現貨也可一起湊單\n=====\n{名稱}\n{品項}\n\n?【抵台時間】{抵台}\n【付款方式】賣貨便到付，限會員\n【寄送方式】賣貨便到付，限會員"}]};
 const LK='daigou-v2';
 
 let SL=[],G=new Map(),CU={},ST=plain(DEF),db=null,ready=false,canImport=false,importing='';
@@ -929,11 +932,47 @@ function tItems(g,s){
   <div class="kv"><span>成本匯率</span><b class="n">${rateUp(g.rate)}</b><span>加價</span><b class="n">${pct(g.markup)}</b><span>品項／有人訂</span><b class="n">${its.length}／${its.filter(it=>s.dem[it.id]).length}</b><span>蝦皮通路價</span><b class="n">團價 +${pct(ST.shopee)}</b><span>平均淨利／件</span><b class="n pos">${nt(its.length?its.reduce((a,it)=>a+s.P[it.id].profit,0)/its.length:0)}</b></div></section>
  </aside></div>`;
 }
+function parseOrders(g,text){
+ const its=g.items||[],nz=t=>String(t).replace(/[\s\u3000]+/g,'').toLowerCase();
+ const find=t=>{const k=nz(t);if(!k)return{};let m=its.filter(it=>nz(it.name)===k);if(!m.length)m=its.filter(it=>nz(it.name).includes(k)||k.includes(nz(it.name)));return m.length===1?{it:m[0]}:{amb:m.length}};
+ const out=[];let cur=null;
+ for(const raw of String(text).split(/\n/)){const l=raw.trim();
+  if(!l||/可均分|境內|^【|^範例|^\[|喚單格式|^※|^📍/.test(l))continue;
+  const m=l.match(/^(.*?)[\s\u3000]*[*＊xX×][\s\u3000]*(\d+)\s*(隻|個|件|入|盒|組|套)?$/);
+  if(m&&m[1].trim()){if(!cur){cur={name:'',items:[],bad:[]};out.push(cur)}
+   const f=find(m[1]);if(f.it)cur.items.push({it:f.it,q:+m[2]});else cur.bad.push(l+(f.amb?'（符合多個品項）':'（找不到品項）'));continue}
+  const f=find(l);
+  if(f.it&&cur){cur.items.push({it:f.it,q:1});continue}
+  cur={name:l.replace(/^(暱稱|名稱|ID)[:：\s]*/,'').trim(),items:[],bad:[]};out.push(cur)}
+ return out.filter(c=>c.items.length||c.bad.length)
+}
+let opBusy=false;
+async function opReadImages(files){
+ const g=curG(),st=$('#op-st'),ta=$('#op-t');if(!g||!ta||!st||opBusy)return;
+ files=[...files].filter(f=>/^image\//.test(f.type));if(!files.length)return;
+ let sm=null;try{sm=window.claude&&await claude.use('sample')}catch(e){}
+ if(!sm){st.textContent='這個環境無法讀取截圖，請改貼文字。';return}
+ opBusy=true;st.textContent='讀取截圖中…（第一次會詢問是否允許使用 Claude）';
+ try{
+  const lim=await sm.limits().catch(()=>null),mx=lim?.images?.maxCount||5,names=(g.items||[]).map(i=>i.name).join('、');
+  const prompt='這是客人在 LINE 或噪浪傳來的「喚單」截圖。請把截圖裡每位客人的喚單轉成純文字，格式：\n暱稱\n品項*數量\n品項*數量\n（一個品項一行；不同客人之間空一行）\n\n這團的品項有：'+names+'\n\n規則：暱稱用客人喚單裡填的暱稱，沒填就用截圖上顯示的名稱；品項名稱盡量對應到上面的品項全名，對不起來就照截圖原文；數量沒寫就是 1；「可均分境內」那行不用輸出；只輸出轉好的文字，不要任何說明。';
+  const {text}=await sm(prompt,{images:files.slice(0,mx),cache:false});
+  const t=String(text||'').replace(/^```\w*\n?|```$/g,'').trim();
+  if(!t){st.textContent='截圖裡沒有讀到喚單。';return}
+  ta.value=(ta.value.trim()?ta.value.trim()+'\n\n':'')+t;opPreview();
+  st.textContent='已讀入截圖，請確認下方解讀結果'+(files.length>mx?'（只讀了前 '+mx+' 張）':'')+'。'
+ }catch(e){st.textContent=e&&e.code==='not_granted'?'你沒有允許使用 Claude，所以無法讀截圖。':e&&e.code==='images_unavailable'?'這個環境無法讀取截圖，請改貼文字。':e&&e.code==='rate_limited'?'太頻繁了，等一下再試。':'讀取失敗，請再試一次或改貼文字。'}
+ finally{opBusy=false}
+}
+document.addEventListener('paste',e=>{if(modal!=='paste')return;const cd=e.clipboardData;if(!cd)return;const fs=[...(cd.files||[])].filter(f=>/^image\//.test(f.type));if(fs.length&&!cd.getData('text/plain')){e.preventDefault();opReadImages(fs)}});
+function opPreview(){const g=curG(),el=$('#op-pv'),bt=document.querySelector('[data-act=op-ok]');if(!g||!el)return;const P=parseOrders(g,$('#op-t').value),ok=P.filter(c=>c.name&&c.items.length);
+ el.innerHTML=P.length?P.map(c=>`<div class="opc"><b>${esc(c.name||'（沒有暱稱）')}</b> <small class="mut">${c.name?(findCust(c.name)?'已有客人':'新客人'):''}</small>${c.items.length?`<ul>${c.items.map(x=>`<li>${esc(x.it.name)} × ${x.q}</li>`).join('')}</ul>`:''}${c.bad.map(b=>`<div class="bad">⚠ ${esc(b)}</div>`).join('')}</div>`).join(''):'<p class="mut" style="margin:0">貼上客人的喚單文字，這裡會即時顯示解讀結果。</p>';
+ if(bt){bt.disabled=!ok.length;bt.textContent=ok.length?`加入 ${ok.length} 位客人、${ok.reduce((a,c)=>a+c.items.reduce((x,y)=>x+y.q,0),0)} 件`:'加入'}}
 function tOrders(g,s){
  const its=g.items||[],B=s.B,mode=ui.omode||(innerWidth<760?'cust':'grid');
  const seg=`<div class="seg"><button data-act="omode" data-m="grid" aria-pressed="${mode==='grid'}">表格</button><button data-act="omode" data-m="cust" aria-pressed="${mode==='cust'}">依客人</button></div>`;
  if(mode==='cust')return tOrdersCust(g,s,seg);
- return `<div class="tools">${seg}<input class="in" id="nb" list="dl-cust" placeholder="輸入客人暱稱加入這團" style="width:16em" autocomplete="off" aria-label="加入客人"><button class="btn pri" data-act="add-buyer">加入客人</button></div>
+ return `<div class="tools">${seg}<input class="in" id="nb" list="dl-cust" placeholder="輸入客人暱稱加入這團" style="width:16em" autocomplete="off" aria-label="加入客人"><button class="btn pri" data-act="add-buyer">加入客人</button><button class="btn" data-act="paste-order">貼上喚單</button></div>
  ${its.length?`<p class="note" style="margin:0 0 8px">${B.filter(x=>x.b.cid!==SELF).length} 位客人 · 已有人訂 ${its.filter(it=>s.dem[it.id]).length}／${its.length} 項 · 點格子直接輸入數量，按 Tab 或 Enter 跳下一格</p><div class="tw mxw" data-scroll="orders"><table class="grid mx"><thead><tr><th class="st">品項</th><th class="r">團價</th><th class="r">需求</th>${B.map(x=>`<th class="bh"><button data-act="buyer-menu" data-c="${esc(x.b.cid)}" title="${esc(cname(x.b.cid))}">${esc(cname(x.b.cid))}</button></th>`).join('')}<th class="addc" rowspan="2"><input class="in" id="nb2" list="dl-cust" placeholder="＋ 加客人" autocomplete="off" aria-label="加入客人"></th></tr>
  <tr class="th2"><th class="st">應付金額</th><th></th><th class="r n">${s.qty}</th>${B.map(x=>`<th class="r n">${x.b.cid===SELF?'自留':nt(x.rev)}</th>`).join('')}</tr></thead>
  <tbody>
@@ -950,7 +989,7 @@ function orderSide(g,s){
 }
 function tOrdersCust(g,s,seg){
  const its=g.items||[],B=s.B,cur=B.find(x=>x.b.cid===ui.ob)||B[0];
- return `<div class="tools">${seg}<input class="in" id="nb" list="dl-cust" placeholder="輸入客人暱稱加入這團" style="width:14em" autocomplete="off" aria-label="加入客人"><button class="btn pri sm" data-act="add-buyer">加入客人</button></div>
+ return `<div class="tools">${seg}<input class="in" id="nb" list="dl-cust" placeholder="輸入客人暱稱加入這團" style="width:14em" autocomplete="off" aria-label="加入客人"><button class="btn pri sm" data-act="add-buyer">加入客人</button><button class="btn sm" data-act="paste-order">貼上喚單</button></div>
  ${B.length?`<div class="seg" style="margin-bottom:14px">${B.map(x=>`<button data-act="ob" data-c="${esc(x.b.cid)}" aria-pressed="${x===cur}">${esc(cname(x.b.cid))}${x.qty?`<em>${x.qty}</em>`:''}</button>`).join('')}</div>`:''}
  ${cur?`<div class="card"><h2>${esc(cname(cur.b.cid))}<small>${cur.qty} 件 · ${cur.b.cid===SELF?'自留':'應付 '+nt(cur.rev)}</small></h2>
  ${its.length?`<ul class="lst">${its.map(it=>{const q=num(cur.b.q?.[it.id]);return `<li style="display:flex;align-items:center;gap:10px;padding:8px 0"><span class="grow" style="flex:1${q?';font-weight:700':''}">${esc(it.name)}<small class="mut" style="display:block;font-weight:500">${nt(s.P[it.id].price)}</small></span>
@@ -969,14 +1008,14 @@ function tCarts(g,s){
  if(isStock(g))return tStockQty(g,s);
  const its=(g.items||[]).filter(it=>s.dem[it.id]||(it.cq||[]).some(x=>x)),C=g.carts||[];
  const sub=C.map((c,ci)=>its.reduce((a,it)=>a+num((it.cq||[])[ci])*num(it.jpy),0));
- const bad=its.filter(it=>(it.cq||[]).reduce((a,x)=>a+num(x),0)!==(s.dem[it.id]||0));
- return `<div class="tools"><label class="f" style="flex-direction:row;align-items:center;gap:8px">每車限購<input class="in" id="g-limit" data-gf="limit" inputmode="numeric" value="${num(g.limit)||1}" style="width:5em"></label>
+ const bad=its.filter(it=>(it.cq||[]).reduce((a,x)=>a+num(x),0)!==(s.dem[it.id]||0)),ov=cartIssues(g);
+ return `<div class="tools"><label class="f" style="flex-direction:row;align-items:center;gap:8px">預設每車限購<input class="in" id="g-limit" data-gf="limit" inputmode="numeric" value="${num(g.limit)||1}" style="width:5em"></label>
  <label class="f" style="flex-direction:row;align-items:center;gap:8px">境內運費 NT$<input class="in" id="g-dfee" data-gf="domFee" inputmode="decimal" value="${g.domFee??''}" placeholder="${num(ST.domCart)}" style="width:5.5em">／車</label>
  <label class="f" style="flex-direction:row;align-items:center;gap:8px">滿 ${CS()}<input class="in" id="g-free" data-gf="freeOver" inputmode="decimal" value="${g.freeOver??''}" placeholder="不設定" style="width:7em">免運</label>
- <button class="btn pri sm" data-act="auto-split">依需求自動分車</button><button class="btn sm" data-act="add-cart">＋ 加一車</button>
- ${bad.length?`<span class="warn">${bad.length} 項的分車數量和需求不一致</span>`:its.length?'<span class="note pos" style="margin:0">分車數量都對上了</span>':''}</div>
+ <button class="btn sm" data-act="lim-rules">限購規則</button><button class="btn pri sm" data-act="auto-split">依需求自動分車</button><button class="btn sm" data-act="add-cart">＋ 加一車</button>
+ ${ov.size?`<span class="warn">${ov.size} 格超過限購或違反「擇一種類」</span>`:''}${bad.length?`<span class="warn">${bad.length} 項的分車數量和需求不一致</span>`:its.length?'<span class="note pos" style="margin:0">分車數量都對上了</span>':''}</div>
  <div class="ow">${its.length?`<div class="tw" data-scroll="carts"><table class="grid ct"><thead><tr><th class="st">品項</th><th class="r">${CN()}</th><th class="r">需求</th><th class="r">已分</th>${C.map((c,ci)=>`<th class="cc">${ci+1} 車 <button class="x" data-act="del-cart" data-ci="${ci}" aria-label="刪除第 ${ci+1} 車" style="width:24px;height:24px;font-size:14px">×</button></th>`).join('')}<th class="fill"></th></tr></thead><tbody>
- ${its.map(it=>{const a=(it.cq||[]).reduce((x,y)=>x+num(y),0),d=s.dem[it.id]||0;return `<tr class="${a!==d?'bad':''}"><td class="st" title="${esc(it.name)}">${esc(it.name)}</td><td class="r n mut">${yen(num(it.jpy))}</td><td class="r n"><b>${d}</b></td><td class="r n ${a!==d?'neg':''}">${a}</td>${C.map((c,ci)=>{const q=num((it.cq||[])[ci]);return `<td class="cc"><input class="cell q${q?' has':''}" id="c-${esc(it.id)}-${ci}" data-cq data-it="${esc(it.id)}" data-ci="${ci}" inputmode="numeric" value="${q||''}" aria-label="${esc(it.name)} 第 ${ci+1} 車"></td>`}).join('')}<td class="fill"></td></tr>`}).join('')}
+ ${its.map(it=>{const a=(it.cq||[]).reduce((x,y)=>x+num(y),0),d=s.dem[it.id]||0;return `<tr class="${a!==d?'bad':''}"><td class="st" title="${esc(it.name)}">${esc(it.name)}</td><td class="r n mut">${yen(num(it.jpy))}</td><td class="r n"><b>${d}</b></td><td class="r n ${a!==d?'neg':''}">${a}</td>${C.map((c,ci)=>{const q=num((it.cq||[])[ci]);return `<td class="cc"><input class="cell q${q?' has':''}${ov.has(it.id+':'+ci)?' over':''}" id="c-${esc(it.id)}-${ci}" data-cq data-it="${esc(it.id)}" data-ci="${ci}" inputmode="numeric" value="${q||''}" aria-label="${esc(it.name)} 第 ${ci+1} 車"></td>`}).join('')}<td class="fill"></td></tr>`}).join('')}
  <tr class="tot"><td class="st">${CN()}小計</td><td></td><td></td><td></td>${sub.map((x,ci)=>{const k=s.CS[ci]||{};return `<td class="cc n">${yen(x)}${k.free?'<small class="free">免運</small>':k.gap>0?`<small class="gap">差 ${yen(k.gap)} 免運</small>`:''}</td>`}).join('')}<td class="fill"></td></tr>
  <tr class="tot"><td class="st">已下單</td><td></td><td></td><td></td>${C.map((c,ci)=>`<td class="cc"><input type="checkbox" class="ck" data-act="cart-done" data-ci="${ci}" ${c.done?'checked':''} aria-label="第 ${ci+1} 車已下單"></td>`).join('')}<td class="fill"></td></tr>
  <tr class="fee first"><td class="st">境內運費 <small>NT$</small></td><td colspan="3" class="mut fs">${filled(g.domFee)?'空白＝自動（滿額免運）':'先在上方設定每車運費'}</td>${C.map((c,ci)=>`<td class="cc"><input class="cell fq" id="cf-dom-${ci}" data-cf="dom" data-ci="${ci}" inputmode="decimal" value="${c.dom??''}" placeholder="${s.CS[ci]?.free?'免運':(s.CS[ci]?.ad||0)}" aria-label="第 ${ci+1} 車境內運費"></td>`).join('')}<td class="fill"></td></tr>
@@ -1059,24 +1098,25 @@ function custStats(){const m={};for(const g of G.values()){const s=gs(g);for(con
 function dupPairs(){
  const by=new Map(),out=[],nk=n=>String(n).replace(/[-－]?(噗|噗浪|line|fb|ig)$/i,'').replace(/[\s*＊]/g,'').toLowerCase();
  const ck=u=>String(u||'').replace(/[?&]mibextid=[^&#]*/,'').replace(/#.*$/,'').replace(/\/+$/,'').toLowerCase();
- for(const [id,c] of Object.entries(CU)){if(id===SELF)continue;for(const k of [c.contact&&/^https?:/.test(c.contact)?'u:'+ck(c.contact):'', 'n:'+nk(c.name)]){if(!k||k==='n:')continue;if(!by.has(k))by.set(k,[]);by.get(k).push(id)}}
+ for(const [id,c] of Object.entries(CU)){if(id===SELF)continue;for(const k of [c.contact&&/^https?:/.test(c.contact)?'u:'+ck(c.contact):'', c.url?'u:'+ck(c.url):'', 'n:'+nk(c.name)]){if(!k||k==='n:')continue;if(!by.has(k))by.set(k,[]);by.get(k).push(id)}}
  const seen=new Set();for(const ids of by.values())if(ids.length>1){const key=[...ids].sort().join('|');if(seen.has(key))continue;seen.add(key);out.push(ids)}
  return out.filter(ids=>!(ui.skipDup||[]).includes([...ids].sort().join('|')));
 }
 function vCustomers(){
  const st=custStats(),q=ui.cq.trim().toLowerCase(),dups=dupPairs();
- const rows=Object.entries(CU).filter(([id,c])=>!q||(c.name+' '+(c.note||'')+' '+(c.channel||'')).toLowerCase().includes(q)).map(([id,c])=>({id,c,s:st[id]||{n:0,q:0,rev:0,owed:0,last:''}})).sort((a,b)=>b.s.rev-a.s.rev);
+ const rows=Object.entries(CU).filter(([id,c])=>(!ui.csrc||(c.channel||'')===ui.csrc)&&(!q||(c.name+' '+(c.note||'')+' '+(c.channel||'')).toLowerCase().includes(q))).map(([id,c])=>({id,c,s:st[id]||{n:0,q:0,rev:0,owed:0,last:''}})).sort((a,b)=>b.s.rev-a.s.rev);
  const shown=rows.slice(0,300);
  return `<div class="vh"><div><h1>客人</h1><p>${Object.keys(CU).length} 位 · 依累計消費排序</p></div></div>${importBanner()}
  ${dups.length?`<section class="card" style="margin-bottom:16px"><h2>可能是同一個人<small>${dups.length} 組 · 個人頁網址或暱稱相同</small></h2><ul class="lst">${dups.slice(0,8).map(ids=>{const ord=[...ids].sort((a,b)=>(st[b]?.n||0)-(st[a]?.n||0));return `<li style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0"><span style="flex:1 1 14em">${ord.map(id=>`<b>${esc(CU[id].name)}</b> <span class="mut">${st[id]?.n||0} 團</span>`).join('　')}</span><button class="btn sm pri" data-act="merge-dup" data-ids="${esc(ord.join('|'))}">合併成「${esc(CU[ord[0]].name)}」</button><button class="btn sm" data-act="skip-dup" data-ids="${esc([...ids].sort().join('|'))}">不是同一人</button></li>`}).join('')}</ul></section>`:''}
- <div class="filters"><input class="in search" id="cq" type="search" placeholder="搜尋暱稱、管道、備註…" value="${esc(ui.cq)}" aria-label="搜尋客人"></div>
- ${rows.length?`<div class="tw" data-scroll="clist"><table class="tbl stack"><thead><tr><th>客人</th><th>管道</th><th class="r">參團</th><th class="r">件數</th><th class="r">累計消費</th><th class="r">未收</th><th>最近參團</th></tr></thead><tbody>
- ${shown.map(({id,c,s})=>`<tr class="click" data-act="cust" data-c="${esc(id)}" tabindex="0"><td>${esc(c.name)}${c.note?`<small>${esc(c.note)}</small>`:''}</td><td data-l="管道">${esc(c.channel||'—')}</td><td data-l="參團" class="r n">${s.n}</td><td data-l="件數" class="r n">${s.q}</td><td data-l="累計消費" class="r n">${nt(s.rev)}</td><td data-l="未收" class="r n ${s.owed>0.5?'neg':'mut'}">${s.owed>0.5?nt(s.owed):'—'}</td><td data-l="最近參團" class="n">${esc(s.last||'—')}</td></tr>`).join('')}</tbody></table></div>${rows.length>300?`<p class="note">只列出前 300 位，請用搜尋找其他客人。</p>`:''}`:'<div class="empty"><p>沒有符合的客人。在團裡「加入客人」時輸入新暱稱就會建立。</p></div>'}`;
+ ${(()=>{const cnt={};for(const [id,c] of Object.entries(CU))if(id!==SELF&&c.channel)cnt[c.channel]=(cnt[c.channel]||0)+1;const names=[...new Set([...srcList(),...Object.keys(cnt)])].filter(x=>cnt[x]||srcList().includes(x));return names.length?`<div class="gfc" role="group" aria-label="依來源篩選" style="margin-bottom:8px"><button type="button" class="vc" data-act="csrc" data-v="" aria-pressed="${!ui.csrc}">全部</button>${names.map(x=>`<button type="button" class="vc" data-act="csrc" data-v="${esc(x)}" aria-pressed="${ui.csrc===x}">${esc(x)}${cnt[x]?' '+cnt[x]:''}</button>`).join('')}</div>`:''})()}
+ <div class="filters"><input class="in search" id="cq" type="search" placeholder="搜尋暱稱、來源、備註…" value="${esc(ui.cq)}" aria-label="搜尋客人"></div>
+ ${rows.length?`<div class="tw" data-scroll="clist"><table class="tbl stack"><thead><tr><th>客人</th><th>來源</th><th class="r">參團</th><th class="r">件數</th><th class="r">累計消費</th><th class="r">未收</th><th>最近參團</th></tr></thead><tbody>
+ ${shown.map(({id,c,s})=>`<tr class="click" data-act="cust" data-c="${esc(id)}" tabindex="0"><td>${esc(c.name)}${/^https?:\/\//.test(c.url||'')?` <a class="lk" href="${esc(c.url)}" target="_blank" rel="noopener" title="開啟個人頁" aria-label="開啟 ${esc(c.name)} 的個人頁">↗</a>`:''}${c.note?`<small>${esc(c.note)}</small>`:''}</td><td data-l="來源">${esc(c.channel||'—')}</td><td data-l="參團" class="r n">${s.n}</td><td data-l="件數" class="r n">${s.q}</td><td data-l="累計消費" class="r n">${nt(s.rev)}</td><td data-l="未收" class="r n ${s.owed>0.5?'neg':'mut'}">${s.owed>0.5?nt(s.owed):'—'}</td><td data-l="最近參團" class="n">${esc(s.last||'—')}</td></tr>`).join('')}</tbody></table></div>${rows.length>300?`<p class="note">只列出前 300 位，請用搜尋找其他客人。</p>`:''}`:'<div class="empty"><p>沒有符合的客人。在團裡「加入客人」時輸入新暱稱就會建立。</p></div>'}`;
 }
 
 /* ---------- 設定 ---------- */
 function vSetup(){
- const T=ui.stab||'price',TABS=[['price','定價與匯率'],['ship','運費'],['post','開團文格式'],['site','官網與地址'],['backup','備份']];
+ const T=ui.stab||'price',TABS=[['price','定價與匯率'],['ship','運費'],['post','開團文格式'],['site','官網與地址'],['cust','客戶來源'],['backup','備份']];
  const f=(k,l,p)=>`<label class="f">${l}<input class="in" id="sf-${k}" data-sf="${k}" data-p="${p?1:''}" inputmode="decimal" value="${p?+(num(ST[k])*100).toFixed(3):num(ST[k])}"></label>`;
  return `<div class="vh"><div><h1>設定</h1><p>新開團會套用這些預設值；每團也可以在「團設定」個別調整</p></div></div>${importBanner()}
  <div class="seg stabs" role="tablist" aria-label="設定分類">${TABS.map(([k,n])=>`<button role="tab" data-act="stab" data-t="${k}" aria-pressed="${T===k}">${n}</button>`).join('')}</div>
@@ -1100,7 +1140,7 @@ function vSetup(){
   <div class="row" style="margin-top:6px"><button class="btn sm" data-act="add-site">＋ 加官網</button>${(ST.sites||[]).filter(s=>/^https:\/\//.test(s.url)).map(s=>`<a class="btn sm" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name||'開啟')}</a>`).join('')}</div></section>
  <section class="card"><h2>日本轉運地址</h2><div class="g3" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><label class="f">收件人<input class="in" id="fw-name" data-fw="name" value="${esc(ST.fwd?.name)}"></label><label class="f">電話<input class="in" id="fw-tel" data-fw="tel" value="${esc(ST.fwd?.tel)}"></label></div>
   <label class="f" style="margin-top:10px">地址<input class="in" id="fw-addr" data-fw="addr" value="${esc(ST.fwd?.addr)}"></label><div class="row" style="margin-top:10px"><button class="btn sm" data-act="copy-fwd">複製轉運地址</button></div></section>
- `:''}${T==='backup'?`<section class="card"><h2>備份</h2><p class="note">${db?'資料存在這個網頁的雲端資料庫，只有你看得到。':'目前只存在這個瀏覽器。'}</p>
+ `:''}${T==='cust'?`<section class="card"><h2>客戶來源</h2><p class="note">客人是從哪裡來的（LINE、噗浪…）。新增或編輯客人時可以直接點選；貼上個人頁網址時，也會自動判斷來源。改名會一起更新已經選了這個來源的客人。</p><div class="srcl" style="display:grid;gap:8px">${srcList().map((x,i)=>`<div class="row" style="flex-wrap:nowrap;gap:8px"><input class="in" id="sr-${i}" data-sr="${i}" value="${esc(x)}" aria-label="來源名稱"><button class="x" data-act="src-del" data-i="${i}" aria-label="刪除 ${esc(x)}">×</button></div>`).join('')}</div><div class="row" style="margin-top:12px;gap:8px;flex-wrap:nowrap"><input class="in" id="src-new" placeholder="新增來源，例如 Threads" style="flex:1;min-width:0"><button class="btn sm pri" data-act="src-add">新增</button></div><div class="row" style="margin-top:10px"><button class="btn sm" data-act="src-reset">還原預設</button></div></section>`:''}${T==='backup'?`<section class="card"><h2>備份</h2><p class="note">${db?'資料存在這個網頁的雲端資料庫，只有你看得到。':'目前只存在這個瀏覽器。'}</p>
   <div class="row"><button class="btn sm" data-act="backup">複製完整備份</button></div>
   <label class="f" style="margin-top:12px">貼上備份還原（同 id 的團會被覆蓋）<textarea class="in" id="rest"></textarea></label><div class="row" style="margin-top:8px"><button class="btn sm" data-act="restore">還原</button></div></section>`:''}
  </div>`;
@@ -1194,13 +1234,32 @@ function saveGroup(){
  if(location.hash!=='#t-'+g.id)location.hash='t-'+g.id;else render();
  toast('已儲存');
 }
+const srcList=()=>Array.isArray(ST.sources)?ST.sources:DEF.sources;
+function normUrl(v){v=String(v||'').trim();if(!v)return'';if(/^https?:\/\//i.test(v))return v;if(/^(www\.)?[\w-]+(\.[\w-]+)+(\/|$)/.test(v))return 'https://'+v;return v}
+function urlInfo(u){let h;try{h=new URL(u)}catch(e){return{}}const host=h.hostname.replace(/^(www|m|mobile)\./,''),seg=h.pathname.split('/').filter(Boolean),first=seg[0]||'';
+ if(/(^|\.)plurk\.com$/.test(host))return{src:'噗浪',nick:first&&first!=='p'?first:''};
+ if(/(^|\.)(facebook\.com|fb\.com|fb\.me)$/.test(host))return{src:'FB',nick:first&&!/^(profile\.php|people|groups|pages)$/.test(first)?first:''};
+ if(/(^|\.)instagram\.com$/.test(host))return{src:'IG',nick:first};
+ if(/(^|\.)line\.me$/.test(host))return{src:'LINE',nick:''};
+ if(/(^|\.)shopee\.tw$/.test(host))return{src:'蝦皮',nick:''};
+ if(/(^|\.)(twitter\.com|x\.com)$/.test(host))return{src:'X',nick:first};
+ if(/(^|\.)threads\.(net|com)$/.test(host))return{src:'Threads',nick:first.replace(/^@/,'')};
+ return{}}
+function cuSyncChips(){const v=($('#cu-ch')?.value||'').trim();document.querySelectorAll('#cu-chips [data-act=cu-src]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)))}
+function cuUrlApply(){const u=$('#cu-url');if(!u)return;u.value=normUrl(u.value);const v=u.value,ok=/^https?:\/\//.test(v),o=$('#cu-open');if(o){o.href=ok?v:'#';o.style.display=ok?'':'none'}
+ const i=urlInfo(v),ch=$('#cu-ch'),nm=$('#cu-name');
+ if(i.src&&ch&&!ch.value.trim()){ch.value=srcList().find(x=>x.toLowerCase()===i.src.toLowerCase())||i.src;cuSyncChips()}
+ if(i.nick&&nm&&!nm.disabled&&!nm.value.trim())nm.value=i.nick}
+document.addEventListener('paste',e=>{if(e.target&&e.target.id==='cu-url')setTimeout(cuUrlApply,0)});
+function srcAdd(v){v=String(v||'').trim();if(!v)return;const L=[...srcList()];if(!L.some(x=>x.toLowerCase()===v.toLowerCase())){L.push(v);ST.sources=L;saveS(0)}render();setTimeout(()=>$('#src-new')?.focus(),30)}
 function custModal(cid){
- const c=CU[cid]||{name:cname(cid)},hist=[];
+ const c=CU[cid]||{name:cname(cid)},hist=[],isU=v=>/^https?:\/\//.test(v||''),urlv=c.url||(isU(c.contact)?c.contact:''),ctv=(!c.url&&isU(c.contact))?'':(c.contact||'');
  for(const g of groups()){const s=gs(g);const x=s.B.find(y=>y.b.cid===cid);if(x)hist.push({g,x})}
  show(`${shead(esc(c.name))}<div class="sb">
- <div class="g3" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,12em),1fr))"><label class="f">暱稱<input class="in" id="cu-name" value="${esc(c.name)}" ${cid===SELF?'disabled':''}></label><label class="f">管道<input class="in" id="cu-ch" list="dl-ch" value="${esc(c.channel)}" placeholder="LINE、FB、噗浪、蝦皮"></label><label class="f">聯絡方式<input class="in" id="cu-ct" value="${esc(c.contact)}" placeholder="LINE ID 或個人頁網址"></label></div>
- <label class="f">備註<input class="in" id="cu-note" value="${esc(c.note)}" placeholder="取貨方式、尺寸偏好…"></label>
- ${/^https:\/\//.test(c.contact||'')?`<a class="btn sm" style="align-self:flex-start" href="${esc(c.contact)}" target="_blank" rel="noopener">開啟個人頁</a>`:''}
+ <div class="g3" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,12em),1fr))"><label class="f">暱稱<input class="in" id="cu-name" value="${esc(c.name)}" ${cid===SELF?'disabled':''}></label><label class="f">聯絡方式<input class="in" id="cu-ct" value="${esc(ctv)}" placeholder="LINE ID、手機…"></label></div>
+  <div class="f"><span>來源</span><div class="gfc" id="cu-chips" role="group" aria-label="客戶來源">${srcList().map(x=>`<button type="button" class="vc" data-act="cu-src" data-v="${esc(x)}" aria-pressed="${x===(c.channel||'')}">${esc(x)}</button>`).join('')}</div><input class="in" id="cu-ch" value="${esc(c.channel)}" placeholder="沒有適合的來源，可直接輸入"></div>
+  <label class="f">個人頁面連結<span class="row" style="flex-wrap:nowrap;gap:8px"><input class="in" id="cu-url" type="url" inputmode="url" value="${esc(urlv)}" placeholder="貼上噗浪、FB、IG 個人頁網址" style="flex:1;min-width:0"><button type="button" class="btn sm" data-act="cu-paste">貼上</button><a class="btn sm" id="cu-open" href="${/^https?:\/\//.test(urlv)?esc(urlv):'#'}" target="_blank" rel="noopener" style="${/^https?:\/\//.test(urlv)?'':'display:none'}">開啟</a></span></label>
+  <label class="f">備註<input class="in" id="cu-note" value="${esc(c.note)}" placeholder="取貨方式、尺寸偏好…"></label>
  <h3 style="font-size:17px">參團紀錄（${hist.length} 團，累計 ${nt(hist.reduce((a,h)=>a+h.x.rev,0))}）</h3>
  ${hist.length?`<div class="tw" style="max-height:40vh"><table class="tbl stack"><thead><tr><th>團</th><th class="r">件數</th><th class="r">金額</th><th class="r">未收</th><th>交貨</th></tr></thead><tbody>${hist.map(({g,x})=>`<tr class="click" data-href="#t-${esc(g.id)}"><td>${esc(g.name)}<small>${esc(g.date)} · ${esc(Object.entries(x.b.q||{}).filter(([k,q])=>num(q)).map(([k,q])=>((g.items||[]).find(i=>i.id===k)?.name||'')+'×'+q).join('、'))}</small></td><td data-l="件數" class="r n">${x.qty}</td><td data-l="金額" class="r n">${cid===SELF?'自留':nt(x.rev)}</td><td data-l="未收" class="r n ${x.owed>0.5?'neg':'mut'}">${x.owed>0.5?nt(x.owed):'—'}</td><td data-l="交貨">${esc(x.b.pick||'未交')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mut">還沒參加過任何團。</p>'}
  ${cid!==SELF?`<div class="row"><input class="in" id="cu-merge" list="dl-cust" placeholder="同一個人的另一個暱稱" style="width:14em"><button class="btn sm" data-act="merge-cust">合併到這位客人</button></div><p class="note" style="margin:0">合併後，另一個暱稱的所有參團紀錄都會移到這裡。</p>`:''}
@@ -1210,7 +1269,7 @@ function custModal(cid){
 }
 function mergeCust(cid,other){
  for(const g2 of G.values()){const ob=(g2.buyers||[]).find(b=>b.cid===other);if(!ob)continue;const mb=g2.buyers.find(b=>b.cid===cid);if(mb){mb.q=mb.q||{};for(const k in ob.q||{})mb.q[k]=num(mb.q[k])+num(ob.q[k]);mb.paid=num(mb.paid)+num(ob.paid);mb.note=[mb.note,ob.note].filter(Boolean).join(' ');g2.buyers=g2.buyers.filter(b=>b!==ob)}else ob.cid=cid;saveG(g2,0)}
- const k=CU[cid],o=CU[other];if(k&&o){if(!k.contact)k.contact=o.contact;if(!k.channel)k.channel=o.channel;if(o.note&&!String(k.note).includes(o.note))k.note=[k.note,o.note].filter(Boolean).join(' ')}
+ const k=CU[cid],o=CU[other];if(k&&o){if(!k.contact)k.contact=o.contact;if(!k.url)k.url=o.url;if(!k.channel)k.channel=o.channel;if(o.note&&!String(k.note).includes(o.note))k.note=[k.note,o.note].filter(Boolean).join(' ')}
  delete CU[other];saveC(0);
 }
 function findCust(name){const k=name.replace(/\s+/g,'').toLowerCase();if(k==='自己'||k==='自留')return SELF;return Object.keys(CU).find(id=>CU[id].name.replace(/\s+/g,'').toLowerCase()===k)}
@@ -1221,12 +1280,47 @@ let rT=0;function touch(g,d){G.set(g.id,g);saveG(g,d);clearTimeout(rT);rT=setTim
 function bill(g,b){const s=gs(g),x=s.B.find(y=>y.b.cid===b.cid);const lines=(g.items||[]).filter(it=>num(b.q?.[it.id])).map(it=>`・${it.name} ×${num(b.q[it.id])}　${nt(num(b.q[it.id])*s.P[it.id].price)}`);
  return `${cname(b.cid)} 您好～【${g.name}】明細\n${lines.join('\n')}\n合計 ${nt(x.rev)}${num(b.paid)?`（已收 ${nt(num(b.paid))}，尚需 ${nt(x.owed)}）`:''}`}
 async function copy(t,ok){try{await navigator.clipboard.writeText(t);toast(ok)}catch(e){toast('瀏覽器不允許複製')}}
-function autoSplit(g){const s=gs(g),lim=Math.max(1,num(g.limit)||1);let n=0;for(const it of g.items||[])n=Math.max(n,ceil((s.dem[it.id]||0)/lim));
+const limOf=(g,it)=>Math.max(1,Math.round(num(it.lim))||Math.round(num(g.limit))||1);
+const serMap=g=>{const m=new Map();for(const it of g.items||[]){const k=seriesOf(it);if(!m.has(k))m.set(k,[]);m.get(k).push(it)}return m};
+const modeOf=it=>String(it.mode||'').trim();
+const modeLim=(g,list,m)=>Math.max(...list.filter(it=>modeOf(it)===m).map(it=>limOf(g,it)));
+function cartPlan(g,s){
+ const plan=new Map();let n=0;
+ for(const list of serMap(g).values()){
+  const modes=[...new Set(list.map(modeOf).filter(Boolean))],start={};let off=0;
+  for(const m of modes){const L=modeLim(g,list,m);let j=0,left=L,used=0;
+   for(const it of list.filter(x=>modeOf(x)===m)){let rem=s.dem[it.id]||0;const parts=[];
+    while(rem>0){const take=Math.min(left,rem);parts[j]=(parts[j]||0)+take;rem-=take;left-=take;used=Math.max(used,j+1);if(left===0){j++;left=L}}
+    plan.set(it.id,{parts:Array.from(parts,x=>x||0)})}
+   start[m]=modes.length>1?off:0;if(modes.length>1)off+=used;
+   for(const it of list.filter(x=>modeOf(x)===m)){const x=plan.get(it.id);x.st=start[m]}}
+  for(const it of list.filter(x=>!modeOf(x))){const d=s.dem[it.id]||0,lim=limOf(g,it);plan.set(it.id,{st:0,parts:Array.from({length:ceil(d/lim)},(_,i)=>Math.min(lim,d-i*lim))})}
+  for(const it of list){const x=plan.get(it.id);if(x.parts.some(q=>q>0))n=Math.max(n,x.st+x.parts.length)}
+ }
+ return{plan,n}
+}
+function autoSplit(g){const s=gs(g),{plan,n}=cartPlan(g,s);
  const old=g.carts||[];g.carts=Array.from({length:n},(_,i)=>({done:!!old[i]?.done}));
- for(const it of g.items||[]){const d=s.dem[it.id]||0;it.cq=Array.from({length:n},(_,i)=>Math.max(0,Math.min(lim,d-i*lim)))}}
+ for(const it of g.items||[]){const x=plan.get(it.id);it.cq=Array.from({length:n},(_,i)=>{const j=i-x.st;return j<0?0:(x.parts[j]||0)})}}
+function cartIssues(g){const bad=new Set(),C=g.carts||[];
+ for(const list of serMap(g).values()){
+  const modes=[...new Set(list.map(modeOf).filter(Boolean))];
+  for(const it of list.filter(x=>!modeOf(x)))(it.cq||[]).forEach((q,ci)=>{if(num(q)>limOf(g,it))bad.add(it.id+':'+ci)});
+  for(let ci=0;ci<C.length;ci++){
+   const hit=list.filter(it=>modeOf(it)&&num((it.cq||[])[ci])>0);
+   if(new Set(hit.map(modeOf)).size>1)hit.forEach(it=>bad.add(it.id+':'+ci));
+   for(const m of modes){const L=modeLim(g,list,m),inm=hit.filter(it=>modeOf(it)===m);if(inm.reduce((a,it)=>a+num(it.cq[ci]),0)>L)inm.forEach(it=>bad.add(it.id+':'+ci))}}}
+ return bad}
+function limModal(g){
+ const its=g.items||[];
+ show(`${shead('\u6bcf\u8eca\u9650\u8cfc\u898f\u5247')}<div class="sb"><p class="note" style="margin:0">\u300c\u6bcf\u8eca\u9650\u8cfc\u300d\u7559\u7a7a\u5c31\u7528\u9019\u5718\u7684\u9810\u8a2d\uff08${num(g.limit)||1}\uff09\u3002\u300c\u64c7\u4e00\u7a2e\u985e\u300d\uff1a\u540c\u7cfb\u5217\u88e1\u586b\u4e86\u4e0d\u540c\u7a2e\u985e\uff08\u4f8b\u5982 BOX\u3001\u55ae\u62bd\uff09\u7684\u54c1\u9805\uff0c\u540c\u4e00\u8eca\u53ea\u80fd\u653e\u5176\u4e2d\u4e00\u7a2e\u3002\u540c\u4e00\u7a2e\u985e\u7684\u54c1\u9805\u5171\u7528\u9650\u8cfc\u6578\uff08\u4f8b\u5982\u55ae\u62bd\u9650\u8cfc 7\uff0c\u662f\u6240\u6709\u55ae\u62bd\u52a0\u8d77\u4f86 7 \u500b\uff09\u3002</p>
+ <div class="row"><button class="btn sm" data-act="lim-auto">\u81ea\u52d5\u5075\u6e2c BOX\uff0f\u55ae\u62bd</button></div>
+ <div class="limt"><div class="limh"><span>\u54c1\u9805</span><span>\u6bcf\u8eca\u9650\u8cfc</span><span>\u64c7\u4e00\u7a2e\u985e</span></div>${its.map(it=>`<div class="limr"><span class="nm" title="${esc(it.name)}">${esc(it.name)}</span><input class="in" id="lm-l-${esc(it.id)}" data-lim="${esc(it.id)}" inputmode="numeric" value="${it.lim||''}" placeholder="${num(g.limit)||1}" aria-label="${esc(it.name)} \u6bcf\u8eca\u9650\u8cfc"><input class="in" id="lm-m-${esc(it.id)}" data-mode="${esc(it.id)}" value="${esc(it.mode||'')}" placeholder="\u4e0d\u5206" aria-label="${esc(it.name)} \u7a2e\u985e"></div>`).join('')}</div></div>
+ <footer class="sf"><span class="sp"></span><button class="btn" data-act="close">\u5b8c\u6210</button><button class="btn pri" data-act="lim-split">\u4f9d\u898f\u5247\u91cd\u65b0\u5206\u8eca</button></footer>`,'lim')}
 
 document.addEventListener('click',e=>{
  const tr=e.target.closest('tr[data-href]');if(tr&&!e.target.closest('button,input,select,a')){if(modal)hide();location.hash=tr.dataset.href.slice(1);return}
+ if(e.target.closest('a[href]'))return;
  const t=e.target.closest('[data-act]');if(!t)return;const a=t.dataset.act,g=curG();
  if(a==='close')hide();
  else if(a==='new-group')groupForm({name:'',date:today(),site:ST.sites?.[0]?.url||'',cur:ST.cur||'JPY',rate:num((ST.fx||DEF.fx)[ST.cur||'JPY'])||ST.rate,card:ST.card,markup:ST.markup,taxr:ST.taxr,round:ST.round,limit:ST.limit},true);
@@ -1242,6 +1336,11 @@ document.addEventListener('click',e=>{
  else if(a==='gstatus'&&g){g.status=t.dataset.s;const k=DKEY[g.status];if(k&&!g[k])g[k]=today();touch(g,0)}
  else if(a==='add-item'&&g){const n=$('#ni-name').value.trim();if(!n){$('#ni-name').focus();return}
   (g.items=g.items||[]).push({id:uid('i'),name:n,jpy:num($('#ni-jpy').value),pack:num(ST.pack),ship:shipFor(n,$('#ni-cat').value),dom:0,tax:0,extra:0,price:0,auto:true,cq:[]});touch(g,0);const el=$('#ni-name');if(el)el.focus()}
+ else if(a==='paste-order'&&g){show(`${shead('貼上喚單')}<div class="sb"><p class="note" style="margin:0">直接貼客人傳來的喚單文字，或直接貼截圖（Ctrl+V，手機可按「選擇截圖」），不同客人之間空一行。品項名稱不用打全，打得出是哪一項就行。</p><div class="row" id="op-ir"><button class="btn sm" data-act="op-img">📷 選擇截圖</button><input type="file" id="op-f" accept="image/*" multiple hidden><span class="note" id="op-st" style="margin:0" role="status"></span></div><textarea class="in" id="op-t" style="min-height:140px;font-family:inherit;font-size:16px" placeholder="阿緒&#10;麵包吉*1&#10;小八*2&#10;可均分境內：是"></textarea><div id="op-pv"></div></div><footer class="sf"><span class="sp"></span><button class="btn" data-act="close">取消</button><button class="btn pri" data-act="op-ok" disabled>加入</button></footer>`,'paste');opPreview();setTimeout(()=>$('#op-t')?.focus(),30);(async()=>{let ok=false;try{const sm=window.claude&&await claude.use('sample');ok=!!(sm&&(await sm.limits()).images)}catch(e){}const r=$('#op-ir');if(r&&!ok)r.style.display='none'})()}
+ else if(a==='op-img'){$('#op-f')?.click()}
+ else if(a==='op-ok'&&g){const P=parseOrders(g,$('#op-t').value).filter(c=>c.name&&c.items.length);let n=0,q=0;for(const c of P){let cid=findCust(c.name);if(!cid){cid=uid('c');CU[cid]={name:c.name,channel:'',contact:'',note:''};saveC(0)}else if(cid===SELF&&!CU[SELF]){CU[SELF]={name:'自己',channel:'',contact:'',note:'自留／現貨'};saveC(0)}
+  let b=(g.buyers=g.buyers||[]).find(x=>x.cid===cid);if(!b){b={cid,q:{},paid:0,pick:'未交',note:''};g.buyers.push(b)}b.q=b.q||{};for(const x of c.items){b.q[x.it.id]=num(b.q[x.it.id])+x.q;q+=x.q}n++}
+  hide();touch(g,0);toast(`已加入 ${n} 位客人、${q} 件`)}
  else if(a==='bulk-items'&&g){show(`${shead('一次貼上多個品項')}<div class="sb"><p class="note" style="margin:0">一行一個品項，名稱和${CN()}價格用空白或 Tab 隔開，例如「牙齒 小八 1540」。可直接從官網或試算表複製。</p><textarea class="in" id="bk" style="min-height:200px;font-family:inherit;font-size:16px" placeholder="牙齒 小八	1540&#10;牙齒 吉伊	1540&#10;X光磁鐵 兔兔	1,650"></textarea><label class="f">國際運費<select class="in" id="bk-cat"><option value="auto">依過去經驗（每個品項自動判斷）</option>${(ST.cats||[]).map((c,i)=>`<option value="${i}">${esc(c.n)} +${num(c.s)}</option>`).join('')}<option value="-1">其他 +0</option></select></label></div><footer class="sf"><span class="sp"></span><button class="btn" data-act="close">取消</button><button class="btn pri" data-act="bulk-add">加入</button></footer>`,'bulk')}
  else if(a==='bulk-add'&&g){const sel=$('#bk-cat').value;let n=0;for(const line of $('#bk').value.split(/\n/)){const m=line.trim().match(/^(.*?)[\s\t]*[¥￥]?\s*([\d,]+(?:\.\d+)?)\s*(円|yen)?$/i);if(!m||!m[1].trim())continue;(g.items=g.items||[]).push({id:uid('i'),name:m[1].trim(),jpy:num(m[2]),pack:num(ST.pack),ship:shipFor(m[1].trim(),sel),dom:0,tax:0,extra:0,price:0,auto:true,cq:[]});n++}hide();touch(g,0);toast(`已加入 ${n} 個品項`)}
  else if(a==='ship-review'&&g){
@@ -1292,6 +1391,17 @@ document.addEventListener('click',e=>{
   if((g.buyers||[]).some(b=>b.cid===cid)){toast(cname(cid)+' 已經在這團了');return}(g.buyers=g.buyers||[]).push({cid,q:{},paid:0,pick:'未交',note:''});touch(g,0);const nb=$('#nb');if(nb){nb.value='';nb.focus()}}
  else if(a==='buyer-menu'&&g){const cid=t.dataset.c,x=gs(g).B.find(y=>y.b.cid===cid);show(`${shead(esc(cname(cid)))}<div class="sb"><p style="margin:0">這團訂了 <b>${x?.qty||0}</b> 件，應付 <b>${nt(x?.rev||0)}</b>。</p></div><footer class="sf"><button class="btn dan" data-act="rm-buyer" data-c="${esc(cid)}">從這團移除</button><span class="sp"></span><button class="btn" data-act="cust" data-c="${esc(cid)}">客人資料</button><button class="btn pri" data-act="close">完成</button></footer>`,'buyer')}
  else if(a==='rm-buyer'&&g){const before=plain(g);g.buyers=g.buyers.filter(b=>b.cid!==t.dataset.c);hide();touch(g,0);toast('已移除 '+cname(t.dataset.c),()=>{G.set(g.id,before);saveG(before,0);render()})}
+ else if(a==='cu-src'){const el=$('#cu-ch');if(el){el.value=el.value.trim()===t.dataset.v?'':t.dataset.v;cuSyncChips()}}
+ else if(a==='cu-paste'){navigator.clipboard.readText().then(x=>{$('#cu-url').value=x.trim();cuUrlApply()}).catch(()=>{toast('無法讀取剪貼簿，請長按輸入框貼上');$('#cu-url')?.focus()})}
+ else if(a==='csrc'){ui.csrc=t.dataset.v;render()}
+ else if(a==='src-add'){const el=$('#src-new');srcAdd(el&&el.value)}
+ else if(a==='src-del'){const L=[...srcList()];L.splice(+t.dataset.i,1);ST.sources=L;saveS(0);render()}
+ else if(a==='src-reset'){ST.sources=[...DEF.sources];saveS(0);render();toast('已還原預設來源')}
+ else if(a==='lim-rules'&&g){limModal(g)}
+ else if(a==='lim-split'&&g){const before=plain(g);hide();autoSplit(g);touch(g,0);toast(`已依限購規則分成 ${g.carts.length} 車`,()=>{G.set(g.id,before);saveG(before,0);render()})}
+ else if(a==='lim-auto'&&g){let n=0;const bySer=new Map();for(const it of g.items||[]){const k=seriesOf(it);if(!bySer.has(k))bySer.set(k,[]);bySer.get(k).push(it)}
+  for(const list of bySer.values()){const isBox=it=>/box|盒/i.test(variantOf(it)||it.name),bx=list.filter(isBox),sg=list.filter(it=>!isBox(it));if(!bx.length||!sg.length)continue;bx.forEach(it=>{it.mode='BOX';if(!it.lim)it.lim=1});sg.forEach(it=>{it.mode='單抽'});n++}
+  touch(g,0);limModal(g);toast(n?`已設定 ${n} 個系列，BOX 預設限購 1，請在下方填單抽的限購數`:'沒有同時有 BOX 和單抽的系列')}
  else if(a==='auto-split'&&g){const before=plain(g);autoSplit(g);touch(g,0);toast(`已分成 ${g.carts.length} 車`,()=>{G.set(g.id,before);saveG(before,0);render()})}
  else if(a==='add-cart'&&g){(g.carts=g.carts||[]).push({done:false});touch(g,0)}
  else if(a==='del-cart'&&g){const ci=+t.dataset.ci,before=plain(g);g.carts.splice(ci,1);for(const it of g.items||[])if(it.cq)it.cq.splice(ci,1);touch(g,0);toast(`已刪除第 ${ci+1} 車`,()=>{G.set(g.id,before);saveG(before,0);render()})}
@@ -1302,7 +1412,7 @@ document.addEventListener('click',e=>{
  else if(a==='copy-bill'&&g){const b=g.buyers.find(x=>x.cid===t.dataset.c);if(b)copy(bill(g,b),'明細已複製，可以貼到 LINE')}
  else if(a==='cust')custModal(t.dataset.c);
  else if(a==='save-cust'){const cid=draft.cid,n=cid===SELF?'自己':$('#cu-name').value.trim();if(!n)return;const dup=findCust(n);if(dup&&dup!==cid){toast('已經有叫「'+n+'」的客人，可以用下方的合併');return}
-  CU[cid]={...(CU[cid]||{}),name:n,channel:$('#cu-ch').value.trim(),contact:$('#cu-ct').value.trim(),note:$('#cu-note').value.trim()};saveC(0);hide();render();toast('已儲存')}
+  CU[cid]={...(CU[cid]||{}),name:n,channel:$('#cu-ch').value.trim(),contact:$('#cu-ct').value.trim(),url:normUrl($('#cu-url').value),note:$('#cu-note').value.trim()};saveC(0);hide();render();toast('已儲存')}
  else if(a==='merge-cust'){const cid=draft.cid,other=findCust($('#cu-merge').value.trim());if(!other||other===cid||other===SELF){toast('找不到這個暱稱');return}
   const on=CU[other].name;mergeCust(cid,other);custModal(cid);render();toast('已把「'+on+'」合併進來')}
  else if(a==='merge-dup'){const [keep,...rest]=t.dataset.ids.split('|');for(const o of rest)if(CU[o])mergeCust(keep,o);render();toast('已合併成「'+CU[keep].name+'」')}
@@ -1330,6 +1440,8 @@ document.addEventListener('input',e=>{
  const t=e.target;
  if(/^gf-(rate|card|markup|round)$/.test(t.id)){gfPreview();return}
  if(t.id==='sl-q'){ui.lq=t.value;const p=t.selectionStart;render();const e=$('#sl-q');if(e){e.focus();e.setSelectionRange(p,p)}return}
+ if(t.id==='cu-ch'){cuSyncChips();return}
+ if(t.id==='op-t'){opPreview();return}
  if(t.matches&&t.matches('#sheet textarea.ptx,.set textarea.ptx')){growTa(t)}
  if(t.id==='ni-name'){const h=$('#ni-hint');if(h)h.textContent=shipHint(t.value);return}
  if(t.id==='sn-name'||t.id==='sn-var'||t.id==='sn-jpy'){ui[{'sn-name':'sn','sn-var':'sv','sn-jpy':'sj'}[t.id]]=t.value;const pv=splitV(ui.sv||''),sn=(ui.sn||'').trim(),pe=$('#sn-prev'),bt=document.querySelector('[data-act=add-series]');
@@ -1340,6 +1452,11 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{
  const t=e.target,g=curG();
+ if(g&&(t.dataset.lim!==undefined||t.dataset.mode!==undefined)){const iid=t.dataset.lim!==undefined?t.dataset.lim:t.dataset.mode,it=(g.items||[]).find(i=>i.id===iid);if(!it)return;if(t.dataset.lim!==undefined){it.lim=num(t.value)>0?Math.round(num(t.value)):'';if(modeOf(it))for(const o of g.items)if(o!==it&&seriesOf(o)===seriesOf(it)&&modeOf(o)===modeOf(it)){o.lim=it.lim;const e=$('#lm-l-'+o.id);if(e)e.value=it.lim||''}}else it.mode=t.value.trim();touch(g,400);return}
+ if(t.dataset.sr!==undefined){const i=+t.dataset.sr,L=[...srcList()],old=L[i],nv=t.value.trim();if(!nv||old===undefined){render();return}if(nv!==old){let ch=false;for(const c of Object.values(CU))if(c.channel===old){c.channel=nv;ch=true}if(ch)saveC(0);L[i]=nv;ST.sources=L;saveS(0);if(ui.csrc===old)ui.csrc=nv}return}
+ if(t.id==='src-new'){srcAdd(t.value);return}
+ if(t.id==='cu-url'){cuUrlApply();return}
+ if(t.id==='op-f'){opReadImages(t.files);t.value='';return}
  if(t.id==='gf-due'){let v=t.value;const prev=t.dataset.prev||'';if(v&&!prev&&v.slice(11,16)==='00:00'&&ST.lastDueTime){v=v.slice(0,11)+ST.lastDueTime;t.value=v}if(v){const tm=v.slice(11,16);if(ST.lastDueTime!==tm){ST.lastDueTime=tm;saveS(0)}}const o=$('#gf-odue');if(o&&(!o.value||o.value===addD(prev,3)))o.value=addD(v,3);t.dataset.prev=v;return}
  if(t.dataset.pt!==undefined){const p=(ST.posts||[])[+t.dataset.pt];if(p){const k=t.dataset.k;p[k]=k==='lim'?(num(t.value)||''):t.value;saveS(0)}return}
  if(t.id==='gyr'){ui.yr=t.value;render();return}
