@@ -9,7 +9,8 @@
 ## 一、建立 Firebase 專案（免費）
 
 1. 到 https://console.firebase.google.com ，用 Google 帳號登入，按「建立專案」，名字隨意（例如 daigou）。Google Analytics 可以關掉。
-2. 左邊選單 **建構 → Authentication → 開始使用 → 登入方式 → 電子郵件／密碼**，啟用第一個選項後儲存。
+2. 左邊選單 **建構 → Authentication → 開始使用 → 登入方式**，啟用 **Google**（要用「用 Google 登入」按鈕時）和／或 **電子郵件／密碼**，儲存。
+   Google 登入需要再做一步：Authentication → **設定 → 授權網域 → 新增網域**，加入你放網頁的網域（例如 `你的帳號.github.io` 或 `xxx.pages.dev`）。
 3. 左邊選單 **建構 → Firestore Database → 建立資料庫**
    - 位置選 `asia-east1`（台灣）
    - 模式選「正式版模式」
@@ -35,7 +36,8 @@
 
 ## 三、第一次使用
 
-1. 開啟網址，會出現登入視窗，輸入 Email 和密碼，按「第一次使用？建立帳號」。
+1. 開啟網址，會出現登入視窗。按「用 Google 登入」選你的 Google 帳號；或用 Email 和密碼，按「第一次使用？建立帳號」。
+   注意：Google 登入和 Email 登入算不同的帳號，資料是分開的，請固定用同一種方式登入每個裝置。
 2. 之後每個裝置用同一組 Email／密碼登入即可。右上角的狀態燈顯示「已同步雲端」就代表連上了。
 
 ## 四、把現有資料搬過來

@@ -639,7 +639,7 @@ td.dl.arm .del span{display:inline}
 <div class="toast" id="toast" hidden><span id="toast-t"></span><button id="toast-u" hidden>復原</button></div>
 <datalist id="dl-cust"></datalist><datalist id="dl-site"></datalist>
 
-<div class="ov" id="login" hidden style="z-index:99"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="lg-t" style="max-width:380px"><div class="sb" style="padding:24px;display:grid;gap:14px"><h2 id="lg-t" style="margin:0">登入代購帳本</h2><p class="note" style="margin:0">登入後，手機、平板、電腦的資料會自動同步。</p><form id="login-f" style="display:grid;gap:12px"><label class="f">Email<input class="in" id="lg-e" type="email" autocomplete="username" inputmode="email"></label><label class="f">密碼<input class="in" id="lg-p" type="password" autocomplete="current-password"></label><div id="login-err" role="alert" style="color:#c0392b;font-size:14px;min-height:1.2em"></div><button class="btn pri" type="submit" id="lg-in">登入</button><button class="btn" type="button" id="lg-new">第一次使用？建立帳號</button></form></div></div></div>
+<div class="ov" id="login" hidden style="z-index:99"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="lg-t" style="max-width:380px"><div class="sb" style="padding:24px;display:grid;gap:14px"><h2 id="lg-t" style="margin:0">登入代購帳本</h2><p class="note" style="margin:0">登入後，手機、平板、電腦的資料會自動同步。</p><button class="btn pri" type="button" id="lg-g">用 Google 登入</button><div class="note" style="margin:0;text-align:center">或用 Email 登入</div><form id="login-f" style="display:grid;gap:12px"><label class="f">Email<input class="in" id="lg-e" type="email" autocomplete="username" inputmode="email"></label><label class="f">密碼<input class="in" id="lg-p" type="password" autocomplete="current-password"></label><div id="login-err" role="alert" style="color:#c0392b;font-size:14px;min-height:1.2em"></div><button class="btn" type="submit" id="lg-in">登入</button><button class="btn" type="button" id="lg-new">第一次使用？建立帳號</button></form></div></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -767,7 +767,7 @@ const saveL=d=>save('app/shiplog',()=>({v:SL}),d);
 function keepShip(g){const seen=new Set(SL.map(r=>r[0]+'|'+r[1]));let n=0;for(const it of g.items||[]){const v=num(it.ship);if(!it.name||v<=0)continue;const k=it.name+'|'+v;if(seen.has(k))continue;seen.add(k);SL.push([it.name,v,g.date||'',(g.works||[]).join('、')]);n++}if(n)saveL(0)}
 function delG(id){G.delete(id);cache();if(db)chain('groups/'+id,()=>db.doc('groups/'+id).delete())}
 function setSync(k,t){const s=$('#sync');s.className='sync '+k;s.title=t;s.querySelector('span').textContent=t}
-const FBERR={'auth/invalid-credential':'帳號或密碼不對','auth/wrong-password':'帳號或密碼不對','auth/user-not-found':'帳號或密碼不對','auth/email-already-in-use':'這個 Email 已經註冊過了，請直接登入','auth/weak-password':'密碼至少 6 個字','auth/invalid-email':'Email 格式不對','auth/missing-password':'請輸入密碼','auth/too-many-requests':'嘗試太多次，請稍後再試','auth/network-request-failed':'連不上網路','auth/operation-not-allowed':'Firebase 還沒開啟 Email／密碼登入，請看設定說明'};
+const FBERR={'auth/invalid-credential':'帳號或密碼不對','auth/wrong-password':'帳號或密碼不對','auth/user-not-found':'帳號或密碼不對','auth/email-already-in-use':'這個 Email 已經註冊過了，請直接登入','auth/weak-password':'密碼至少 6 個字','auth/invalid-email':'Email 格式不對','auth/missing-password':'請輸入密碼','auth/too-many-requests':'嘗試太多次，請稍後再試','auth/network-request-failed':'連不上網路','auth/operation-not-allowed':'Firebase 還沒開啟這種登入方式，請看設定說明','auth/unauthorized-domain':'這個網址還沒加入 Firebase 的授權網域，請看設定說明','auth/account-exists-with-different-credential':'這個 Email 已經用別種方式註冊過，請改用原本的登入方式'};
 function fbLogin(){return new Promise(resolve=>{
  const cfg=window.FIREBASE_CONFIG;
  if(!cfg||!cfg.apiKey||/YOUR_|貼上/.test(cfg.apiKey)||typeof firebase==='undefined'){resolve(null);return}
@@ -776,6 +776,10 @@ function fbLogin(){return new Promise(resolve=>{
  fs.enablePersistence({synchronizeTabs:true}).catch(()=>{});
  const err=$('#login-err'),go=mode=>{const e=$('#lg-e').value.trim(),p=$('#lg-p').value;err.textContent='';if(!e||!p){err.textContent='請輸入 Email 和密碼';return}
   (mode==='new'?auth.createUserWithEmailAndPassword(e,p):auth.signInWithEmailAndPassword(e,p)).catch(x=>{err.textContent=FBERR[x.code]||('登入失敗（'+x.code+'）')})};
+ const shErr=x=>{if(x&&x.code!=='auth/popup-closed-by-user'&&x.code!=='auth/cancelled-popup-request')err.textContent=FBERR[x.code]||('登入失敗（'+x.code+'）')};
+ $('#lg-g').onclick=()=>{err.textContent='';const pr=new firebase.auth.GoogleAuthProvider(),sa=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
+  (sa?auth.signInWithRedirect(pr):auth.signInWithPopup(pr)).catch(x=>{if(x.code==='auth/popup-blocked'||x.code==='auth/operation-not-supported-in-this-environment')auth.signInWithRedirect(pr).catch(shErr);else shErr(x)})};
+ try{auth.getRedirectResult().catch(shErr)}catch(e){}
  $('#login-f').onsubmit=ev=>{ev.preventDefault();go('in')};$('#lg-new').onclick=()=>go('new');
  let done=false;
  auth.onAuthStateChanged(u=>{
