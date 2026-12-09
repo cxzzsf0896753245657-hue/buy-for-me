@@ -666,7 +666,7 @@ const SELF='c_self';
 const DEF={rate:0.21,card:0.015,markup:0.1,taxr:0,shopee:0.075,flow:0.075,round:5,limit:1,domCart:210,pack:2,cats:[{n:'吊飾',s:25},{n:'S娃',s:55},{n:'小物',s:15},{n:'貼紙',s:10},{n:'包',s:60}],sites:[],works:['吉伊卡哇','自嘲熊','寶可夢','三麗鷗'],cur:'JPY',fx:{JPY:0.208,KRW:0.02719,USD:33.07,CNY:4.981,HKD:4.247,THB:0.9987,EUR:36.035,GBP:43.195,TWD:1},fxAt:'2026/12/05 09:25 臺灣銀行即期賣出（韓元為現金賣出）',fwd:{name:'',tel:'',addr:''},lastDueTime:'23:00',sources:['LINE','噗浪','FB','IG','蝦皮','朋友介紹'],posts:[{"id": "line", "name": "LINE", "lim": "", "tpl": "【{編號}】{名稱}\n?📍結單時間：{收單}\n?📍賣貨便下單截止時間：{賣貨便截止}\n📍價格已包含國際運，湊免運優先，{每車最少}如有境內產生為 {境內運}/車，依當車數量均分\n※匯率如有高幅度調整會改金額，價格內收\n※優先湊受註確保免運，有非受註的商品會另外湊\n\n{品項}\n\n【喊單格式】\n[回覆表單確認用暱稱]+商品+數量\n可均分境內({境內運}/車)：是/否\n\n範例：\n阿緋\n{範例品項}*1\n可均分境內({境內運}/車)：是\n\n?【抵台時間】{抵台}\n【付款方式】賣貨便到付，限會員\n【寄送方式】賣貨便到付，限會員"}, {"id": "plurk", "name": "噗浪", "lim": 360, "tpl": "{標籤} 【{編號}】{名稱}\n?📍結單時間：{收單0}\n?📍賣貨便下單截止時間：{賣貨便截止}\n📍價格已包含國際運，湊免運優先，{每車最少}如有境內產生 {境內運}/車，依當車數量均分\n※匯率如有高幅度調整會改金額，品項多，價格內收\n\n※其他官網現貨也可一起湊單\n=====\n{名稱}\n{品項}\n\n?【抵台時間】{抵台}\n【付款方式】賣貨便到付，限會員\n【寄送方式】賣貨便到付，限會員"}]};
 const LK='daigou-v2';
 
-let SL=[],G=new Map(),CU={},ST=plain(DEF),db=null,ready=false,canImport=false,importing='',offerUpload=false,firstSnap=true;
+let SL=[],G=new Map(),CU={},ST=plain(DEF),db=null,ready=false,canImport=false,importing='',offerUpload=false,holdLocal=false,firstSnap=true;
 let ui={gtab:'items',gst:'進行中',gq:'',yr:'',cq:'',wk:'',lw:'',lq:''},modal=null,draft=null,undoFn=null,toastT=0;
 
 /* ---------- 計算 ---------- */
@@ -768,6 +768,13 @@ function keepShip(g){const seen=new Set(SL.map(r=>r[0]+'|'+r[1]));let n=0;for(co
 function delG(id){G.delete(id);cache();if(db)chain('groups/'+id,()=>db.doc('groups/'+id).delete())}
 function setSync(k,t){const s=$('#sync');s.className='sync '+k;s.title=t;s.querySelector('span').textContent=t}
 const FBERR={'auth/invalid-credential':'帳號或密碼不對','auth/wrong-password':'帳號或密碼不對','auth/user-not-found':'帳號或密碼不對','auth/email-already-in-use':'這個 Email 已經註冊過了，請直接登入','auth/weak-password':'密碼至少 6 個字','auth/invalid-email':'Email 格式不對','auth/missing-password':'請輸入密碼','auth/too-many-requests':'嘗試太多次，請稍後再試','auth/network-request-failed':'連不上網路','auth/operation-not-allowed':'Firebase 還沒開啟這種登入方式，請看設定說明','auth/unauthorized-domain':'這個網址還沒加入 Firebase 的授權網域，請看設定說明','auth/account-exists-with-different-credential':'這個 Email 已經用別種方式註冊過，請改用原本的登入方式'};
+const fbEnc=v=>Array.isArray(v)?v.map(x=>Array.isArray(x)?{__a:fbEnc(x)}:fbEnc(x)):(v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,fbEnc(x)])):v);
+const fbDec=v=>Array.isArray(v)?v.map(fbDec):(v&&typeof v==='object'?(Object.keys(v).length===1&&Array.isArray(v.__a)?v.__a.map(fbDec):Object.fromEntries(Object.entries(v).map(([k,x])=>[k,fbDec(x)]))):v);
+function fbWrap(fs,b){
+ const ws=d=>({id:d.id,exists:d.exists,metadata:d.metadata,data:()=>fbDec(d.data())});
+ return{collection:n=>{const c=fs.collection(b+n);return{onSnapshot:(ok,er)=>c.onSnapshot(sn=>ok({docs:sn.docs.map(ws),empty:sn.empty,metadata:sn.metadata}),er)}},
+  doc:p=>{const r=fs.doc(b+p);return{set:d=>r.set(fbEnc(d)),delete:()=>r.delete(),onSnapshot:(ok,er)=>r.onSnapshot(sn=>ok(ws(sn)),er)}}}
+}
 function fbLogin(){return new Promise(resolve=>{
  const cfg=window.FIREBASE_CONFIG;
  if(!cfg||!cfg.apiKey||/YOUR_|貼上/.test(cfg.apiKey)||typeof firebase==='undefined'){resolve(null);return}
@@ -784,7 +791,7 @@ function fbLogin(){return new Promise(resolve=>{
  let done=false;
  $('#lg-skip').onclick=()=>{if(done)return;done=true;$('#login').hidden=true;resolve(null)};
  auth.onAuthStateChanged(u=>{
-  if(u){$('#login').hidden=true;document.body.style.overflow='';if(!done){done=true;const b='users/'+u.uid+'/';resolve({collection:n=>fs.collection(b+n),doc:p=>fs.doc(b+p)})}}
+  if(u){$('#login').hidden=true;document.body.style.overflow='';if(!done){done=true;const b='users/'+u.uid+'/';resolve(fbWrap(fs,b))}}
   else{if(done){location.reload();return}setSync('','請先登入');$('#login').hidden=false;setTimeout(()=>$('#lg-e')?.focus(),30)}})
 })}
 async function connect(){
@@ -795,11 +802,12 @@ async function connect(){
  db.collection('groups').onSnapshot(s=>{
   const m=new Map(s.docs.map(d=>[d.id,{...plain(d.data()),id:d.id}]));
   for(const [p] of pending)if(p.startsWith('groups/')){const id=p.slice(7);if(G.has(id))m.set(id,G.get(id))}
-  if(firstSnap&&!s.metadata.fromCache){firstSnap=false;if(s.empty&&G.size&&!pending.size){clearTimeout(t);ready=true;offerUpload=true;canImport=true;setSync('ok','已連上雲端（雲端還是空的）');render();return}}
+  if(holdLocal&&s.empty)return;if(!s.empty)holdLocal=false;
+   if(firstSnap&&!s.metadata.fromCache){firstSnap=false;if(s.empty&&G.size&&!pending.size){clearTimeout(t);ready=true;offerUpload=true;holdLocal=true;canImport=true;setSync('ok','已連上雲端（雲端還是空的）');render();return}}
    G=m;if(!s.metadata.fromCache){clearTimeout(t);ready=true;if(!pending.size)setSync('ok','已同步雲端');canImport=s.empty}cache();render();
  },e=>{clearTimeout(t);db=null;setSync('err','雲端連線中斷，變更暫存於此瀏覽器');ready=true;render()});
- db.doc('app/customers').onSnapshot(d=>{if(pending.has('app/customers'))return;CU=(d.exists&&d.data().m)?plain(d.data().m):CU;cache();render()},()=>{});
- db.doc('app/shiplog').onSnapshot(d=>{if(pending.has('app/shiplog'))return;SL=(d.exists&&Array.isArray(d.data().v))?plain(d.data().v):SL;if(d.exists&&Array.isArray(d.data().tags)){for(const [a,b,w] of d.data().tags)for(let i=a;i<=b&&i<SL.length;i++)if(!SL[i][3])SL[i][3]=w;saveL(0)}cache();render()},()=>{});
+ db.doc('app/customers').onSnapshot(d=>{if(pending.has('app/customers'))return;if(!d.exists&&Object.keys(CU).length){saveC(0);return}CU=(d.exists&&d.data().m)?plain(d.data().m):CU;cache();render()},()=>{});
+ db.doc('app/shiplog').onSnapshot(d=>{if(pending.has('app/shiplog'))return;if(!d.exists&&SL.length){saveL(0);return}SL=(d.exists&&Array.isArray(d.data().v))?plain(d.data().v):SL;if(d.exists&&Array.isArray(d.data().tags)){for(const [a,b,w] of d.data().tags)for(let i=a;i<=b&&i<SL.length;i++)if(!SL[i][3])SL[i][3]=w;saveL(0)}cache();render()},()=>{});
  db.doc('app/settings').onSnapshot(d=>{if(pending.has('app/settings'))return;if(d.exists)ST={...plain(DEF),...plain(d.data())};cache();render()},()=>{});
 }
 
