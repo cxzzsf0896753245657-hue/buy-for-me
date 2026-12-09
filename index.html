@@ -2,7 +2,14 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2f5f9e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="代購帳本">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <title>代購帳本</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
@@ -632,6 +639,11 @@ td.dl.arm .del span{display:inline}
 <div class="toast" id="toast" hidden><span id="toast-t"></span><button id="toast-u" hidden>復原</button></div>
 <datalist id="dl-cust"></datalist><datalist id="dl-site"></datalist>
 
+<div class="ov" id="login" hidden style="z-index:99"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="lg-t" style="max-width:380px"><div class="sb" style="padding:24px;display:grid;gap:14px"><h2 id="lg-t" style="margin:0">登入代購帳本</h2><p class="note" style="margin:0">登入後，手機、平板、電腦的資料會自動同步。</p><form id="login-f" style="display:grid;gap:12px"><label class="f">Email<input class="in" id="lg-e" type="email" autocomplete="username" inputmode="email"></label><label class="f">密碼<input class="in" id="lg-p" type="password" autocomplete="current-password"></label><div id="login-err" role="alert" style="color:#c0392b;font-size:14px;min-height:1.2em"></div><button class="btn pri" type="submit" id="lg-in">登入</button><button class="btn" type="button" id="lg-new">第一次使用？建立帳號</button></form></div></div></div>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -755,9 +767,23 @@ const saveL=d=>save('app/shiplog',()=>({v:SL}),d);
 function keepShip(g){const seen=new Set(SL.map(r=>r[0]+'|'+r[1]));let n=0;for(const it of g.items||[]){const v=num(it.ship);if(!it.name||v<=0)continue;const k=it.name+'|'+v;if(seen.has(k))continue;seen.add(k);SL.push([it.name,v,g.date||'',(g.works||[]).join('、')]);n++}if(n)saveL(0)}
 function delG(id){G.delete(id);cache();if(db)chain('groups/'+id,()=>db.doc('groups/'+id).delete())}
 function setSync(k,t){const s=$('#sync');s.className='sync '+k;s.title=t;s.querySelector('span').textContent=t}
+const FBERR={'auth/invalid-credential':'帳號或密碼不對','auth/wrong-password':'帳號或密碼不對','auth/user-not-found':'帳號或密碼不對','auth/email-already-in-use':'這個 Email 已經註冊過了，請直接登入','auth/weak-password':'密碼至少 6 個字','auth/invalid-email':'Email 格式不對','auth/missing-password':'請輸入密碼','auth/too-many-requests':'嘗試太多次，請稍後再試','auth/network-request-failed':'連不上網路','auth/operation-not-allowed':'Firebase 還沒開啟 Email／密碼登入，請看設定說明'};
+function fbLogin(){return new Promise(resolve=>{
+ const cfg=window.FIREBASE_CONFIG;
+ if(!cfg||!cfg.apiKey||/YOUR_|貼上/.test(cfg.apiKey)||typeof firebase==='undefined'){resolve(null);return}
+ try{firebase.initializeApp(cfg)}catch(e){}
+ const auth=firebase.auth(),fs=firebase.firestore();
+ fs.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+ const err=$('#login-err'),go=mode=>{const e=$('#lg-e').value.trim(),p=$('#lg-p').value;err.textContent='';if(!e||!p){err.textContent='請輸入 Email 和密碼';return}
+  (mode==='new'?auth.createUserWithEmailAndPassword(e,p):auth.signInWithEmailAndPassword(e,p)).catch(x=>{err.textContent=FBERR[x.code]||('登入失敗（'+x.code+'）')})};
+ $('#login-f').onsubmit=ev=>{ev.preventDefault();go('in')};$('#lg-new').onclick=()=>go('new');
+ let done=false;
+ auth.onAuthStateChanged(u=>{
+  if(u){$('#login').hidden=true;document.body.style.overflow='';if(!done){done=true;const b='users/'+u.uid+'/';resolve({collection:n=>fs.collection(b+n),doc:p=>fs.doc(b+p)})}}
+  else{if(done){location.reload();return}setSync('','請先登入');$('#login').hidden=false;setTimeout(()=>$('#lg-e')?.focus(),30)}})
+})}
 async function connect(){
- if(!window.claude||!claude.use){setSync('','僅存於此瀏覽器');ready=true;render();return}
- try{db=await claude.use('db')}catch(e){db=null}
+ if(window.claude&&claude.use){try{db=await claude.use('db')}catch(e){db=null}}else{db=await fbLogin()}
  if(!db){setSync('','僅存於此瀏覽器');ready=true;render();return}
  setSync('','連線雲端中…');
  const t=setTimeout(()=>{setSync('err','雲端暫時連不上，畫面可能不是最新');ready=true;render()},10000);
@@ -1140,7 +1166,7 @@ function vSetup(){
   <div class="row" style="margin-top:6px"><button class="btn sm" data-act="add-site">＋ 加官網</button>${(ST.sites||[]).filter(s=>/^https:\/\//.test(s.url)).map(s=>`<a class="btn sm" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name||'開啟')}</a>`).join('')}</div></section>
  <section class="card"><h2>日本轉運地址</h2><div class="g3" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><label class="f">收件人<input class="in" id="fw-name" data-fw="name" value="${esc(ST.fwd?.name)}"></label><label class="f">電話<input class="in" id="fw-tel" data-fw="tel" value="${esc(ST.fwd?.tel)}"></label></div>
   <label class="f" style="margin-top:10px">地址<input class="in" id="fw-addr" data-fw="addr" value="${esc(ST.fwd?.addr)}"></label><div class="row" style="margin-top:10px"><button class="btn sm" data-act="copy-fwd">複製轉運地址</button></div></section>
- `:''}${T==='cust'?`<section class="card"><h2>客戶來源</h2><p class="note">客人是從哪裡來的（LINE、噗浪…）。新增或編輯客人時可以直接點選；貼上個人頁網址時，也會自動判斷來源。改名會一起更新已經選了這個來源的客人。</p><div class="srcl" style="display:grid;gap:8px">${srcList().map((x,i)=>`<div class="row" style="flex-wrap:nowrap;gap:8px"><input class="in" id="sr-${i}" data-sr="${i}" value="${esc(x)}" aria-label="來源名稱"><button class="x" data-act="src-del" data-i="${i}" aria-label="刪除 ${esc(x)}">×</button></div>`).join('')}</div><div class="row" style="margin-top:12px;gap:8px;flex-wrap:nowrap"><input class="in" id="src-new" placeholder="新增來源，例如 Threads" style="flex:1;min-width:0"><button class="btn sm pri" data-act="src-add">新增</button></div><div class="row" style="margin-top:10px"><button class="btn sm" data-act="src-reset">還原預設</button></div></section>`:''}${T==='backup'?`<section class="card"><h2>備份</h2><p class="note">${db?'資料存在這個網頁的雲端資料庫，只有你看得到。':'目前只存在這個瀏覽器。'}</p>
+ `:''}${T==='cust'?`<section class="card"><h2>客戶來源</h2><p class="note">客人是從哪裡來的（LINE、噗浪…）。新增或編輯客人時可以直接點選；貼上個人頁網址時，也會自動判斷來源。改名會一起更新已經選了這個來源的客人。</p><div class="srcl" style="display:grid;gap:8px">${srcList().map((x,i)=>`<div class="row" style="flex-wrap:nowrap;gap:8px"><input class="in" id="sr-${i}" data-sr="${i}" value="${esc(x)}" aria-label="來源名稱"><button class="x" data-act="src-del" data-i="${i}" aria-label="刪除 ${esc(x)}">×</button></div>`).join('')}</div><div class="row" style="margin-top:12px;gap:8px;flex-wrap:nowrap"><input class="in" id="src-new" placeholder="新增來源，例如 Threads" style="flex:1;min-width:0"><button class="btn sm pri" data-act="src-add">新增</button></div><div class="row" style="margin-top:10px"><button class="btn sm" data-act="src-reset">還原預設</button></div></section>`:''}${T==='backup'?`<section class="card"><h2>備份</h2>${window.FIREBASE_CONFIG&&!window.claude?`<div class="row" style="margin-bottom:12px"><button class="btn sm" data-act="signout">登出這個裝置</button></div>`:''}<p class="note">${db?'資料存在這個網頁的雲端資料庫，只有你看得到。':'目前只存在這個瀏覽器。'}</p>
   <div class="row"><button class="btn sm" data-act="backup">複製完整備份</button></div>
   <label class="f" style="margin-top:12px">貼上備份還原（同 id 的團會被覆蓋）<textarea class="in" id="rest"></textarea></label><div class="row" style="margin-top:8px"><button class="btn sm" data-act="restore">還原</button></div></section>`:''}
  </div>`;
@@ -1397,6 +1423,7 @@ document.addEventListener('click',e=>{
  else if(a==='src-add'){const el=$('#src-new');srcAdd(el&&el.value)}
  else if(a==='src-del'){const L=[...srcList()];L.splice(+t.dataset.i,1);ST.sources=L;saveS(0);render()}
  else if(a==='src-reset'){ST.sources=[...DEF.sources];saveS(0);render();toast('已還原預設來源')}
+ else if(a==='signout'){firebase.auth().signOut()}
  else if(a==='lim-rules'&&g){limModal(g)}
  else if(a==='lim-split'&&g){const before=plain(g);hide();autoSplit(g);touch(g,0);toast(`已依限購規則分成 ${g.carts.length} 車`,()=>{G.set(g.id,before);saveG(before,0);render()})}
  else if(a==='lim-auto'&&g){let n=0;const bySer=new Map();for(const it of g.items||[]){const k=seriesOf(it);if(!bySer.has(k))bySer.set(k,[]);bySer.get(k).push(it)}
@@ -1494,6 +1521,7 @@ let lastG='',nextTab='';window.addEventListener('hashchange',()=>{if(modal)hide(
 
 try{ui.skipDup=JSON.parse(localStorage.getItem('daigou-skipdup')||'[]')}catch(e){}
 if(loadCache())ready=true;render();connect();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')&&!window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
 </body>
