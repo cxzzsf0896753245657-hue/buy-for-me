@@ -639,7 +639,7 @@ td.dl.arm .del span{display:inline}
 <div class="toast" id="toast" hidden><span id="toast-t"></span><button id="toast-u" hidden>復原</button></div>
 <datalist id="dl-cust"></datalist><datalist id="dl-site"></datalist>
 
-<div class="ov" id="login" hidden style="z-index:99"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="lg-t" style="max-width:380px"><div class="sb" style="padding:24px;display:grid;gap:14px"><h2 id="lg-t" style="margin:0">登入代購帳本</h2><p class="note" style="margin:0">登入後，手機、平板、電腦的資料會自動同步。</p><button class="btn pri" type="button" id="lg-g">用 Google 登入</button><div class="note" style="margin:0;text-align:center">或用 Email 登入</div><form id="login-f" style="display:grid;gap:12px"><label class="f">Email<input class="in" id="lg-e" type="email" autocomplete="username" inputmode="email"></label><label class="f">密碼<input class="in" id="lg-p" type="password" autocomplete="current-password"></label><div id="login-err" role="alert" style="color:#c0392b;font-size:14px;min-height:1.2em"></div><button class="btn" type="submit" id="lg-in">登入</button><button class="btn" type="button" id="lg-new">第一次使用？建立帳號</button></form></div></div></div>
+<div class="ov" id="login" hidden style="z-index:99"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="lg-t" style="max-width:380px"><div class="sb" style="padding:24px;display:grid;gap:14px"><h2 id="lg-t" style="margin:0">登入代購帳本</h2><p class="note" style="margin:0">登入後，手機、平板、電腦的資料會自動同步。</p><button class="btn pri" type="button" id="lg-g">用 Google 登入</button><div class="note" style="margin:0;text-align:center">或用 Email 登入</div><form id="login-f" style="display:grid;gap:12px"><label class="f">Email<input class="in" id="lg-e" type="email" autocomplete="username" inputmode="email"></label><label class="f">密碼<input class="in" id="lg-p" type="password" autocomplete="current-password"></label><div id="login-err" role="alert" style="color:#c0392b;font-size:14px;min-height:1.2em"></div><button class="btn" type="submit" id="lg-in">登入</button><button class="btn" type="button" id="lg-new">第一次使用？建立帳號</button><button class="btn" type="button" id="lg-skip" style="border:0;background:none;color:var(--mut);font-size:14px">先不登入，只用這個瀏覽器的資料</button></form></div></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
@@ -666,7 +666,7 @@ const SELF='c_self';
 const DEF={rate:0.21,card:0.015,markup:0.1,taxr:0,shopee:0.075,flow:0.075,round:5,limit:1,domCart:210,pack:2,cats:[{n:'吊飾',s:25},{n:'S娃',s:55},{n:'小物',s:15},{n:'貼紙',s:10},{n:'包',s:60}],sites:[],works:['吉伊卡哇','自嘲熊','寶可夢','三麗鷗'],cur:'JPY',fx:{JPY:0.208,KRW:0.02719,USD:33.07,CNY:4.981,HKD:4.247,THB:0.9987,EUR:36.035,GBP:43.195,TWD:1},fxAt:'2026/12/05 09:25 臺灣銀行即期賣出（韓元為現金賣出）',fwd:{name:'',tel:'',addr:''},lastDueTime:'23:00',sources:['LINE','噗浪','FB','IG','蝦皮','朋友介紹'],posts:[{"id": "line", "name": "LINE", "lim": "", "tpl": "【{編號}】{名稱}\n?📍結單時間：{收單}\n?📍賣貨便下單截止時間：{賣貨便截止}\n📍價格已包含國際運，湊免運優先，{每車最少}如有境內產生為 {境內運}/車，依當車數量均分\n※匯率如有高幅度調整會改金額，價格內收\n※優先湊受註確保免運，有非受註的商品會另外湊\n\n{品項}\n\n【喊單格式】\n[回覆表單確認用暱稱]+商品+數量\n可均分境內({境內運}/車)：是/否\n\n範例：\n阿緋\n{範例品項}*1\n可均分境內({境內運}/車)：是\n\n?【抵台時間】{抵台}\n【付款方式】賣貨便到付，限會員\n【寄送方式】賣貨便到付，限會員"}, {"id": "plurk", "name": "噗浪", "lim": 360, "tpl": "{標籤} 【{編號}】{名稱}\n?📍結單時間：{收單0}\n?📍賣貨便下單截止時間：{賣貨便截止}\n📍價格已包含國際運，湊免運優先，{每車最少}如有境內產生 {境內運}/車，依當車數量均分\n※匯率如有高幅度調整會改金額，品項多，價格內收\n\n※其他官網現貨也可一起湊單\n=====\n{名稱}\n{品項}\n\n?【抵台時間】{抵台}\n【付款方式】賣貨便到付，限會員\n【寄送方式】賣貨便到付，限會員"}]};
 const LK='daigou-v2';
 
-let SL=[],G=new Map(),CU={},ST=plain(DEF),db=null,ready=false,canImport=false,importing='';
+let SL=[],G=new Map(),CU={},ST=plain(DEF),db=null,ready=false,canImport=false,importing='',offerUpload=false,firstSnap=true;
 let ui={gtab:'items',gst:'進行中',gq:'',yr:'',cq:'',wk:'',lw:'',lq:''},modal=null,draft=null,undoFn=null,toastT=0;
 
 /* ---------- 計算 ---------- */
@@ -782,6 +782,7 @@ function fbLogin(){return new Promise(resolve=>{
  try{auth.getRedirectResult().catch(shErr)}catch(e){}
  $('#login-f').onsubmit=ev=>{ev.preventDefault();go('in')};$('#lg-new').onclick=()=>go('new');
  let done=false;
+ $('#lg-skip').onclick=()=>{if(done)return;done=true;$('#login').hidden=true;resolve(null)};
  auth.onAuthStateChanged(u=>{
   if(u){$('#login').hidden=true;document.body.style.overflow='';if(!done){done=true;const b='users/'+u.uid+'/';resolve({collection:n=>fs.collection(b+n),doc:p=>fs.doc(b+p)})}}
   else{if(done){location.reload();return}setSync('','請先登入');$('#login').hidden=false;setTimeout(()=>$('#lg-e')?.focus(),30)}})
@@ -794,7 +795,8 @@ async function connect(){
  db.collection('groups').onSnapshot(s=>{
   const m=new Map(s.docs.map(d=>[d.id,{...plain(d.data()),id:d.id}]));
   for(const [p] of pending)if(p.startsWith('groups/')){const id=p.slice(7);if(G.has(id))m.set(id,G.get(id))}
-  G=m;if(!s.metadata.fromCache){clearTimeout(t);ready=true;if(!pending.size)setSync('ok','已同步雲端');canImport=s.empty}cache();render();
+  if(firstSnap&&!s.metadata.fromCache){firstSnap=false;if(s.empty&&G.size&&!pending.size){clearTimeout(t);ready=true;offerUpload=true;canImport=true;setSync('ok','已連上雲端（雲端還是空的）');render();return}}
+   G=m;if(!s.metadata.fromCache){clearTimeout(t);ready=true;if(!pending.size)setSync('ok','已同步雲端');canImport=s.empty}cache();render();
  },e=>{clearTimeout(t);db=null;setSync('err','雲端連線中斷，變更暫存於此瀏覽器');ready=true;render()});
  db.doc('app/customers').onSnapshot(d=>{if(pending.has('app/customers'))return;CU=(d.exists&&d.data().m)?plain(d.data().m):CU;cache();render()},()=>{});
  db.doc('app/shiplog').onSnapshot(d=>{if(pending.has('app/shiplog'))return;SL=(d.exists&&Array.isArray(d.data().v))?plain(d.data().v):SL;if(d.exists&&Array.isArray(d.data().tags)){for(const [a,b,w] of d.data().tags)for(let i=a;i<=b&&i<SL.length;i++)if(!SL[i][3])SL[i][3]=w;saveL(0)}cache();render()},()=>{});
@@ -821,7 +823,7 @@ function render(){
  fillLists();
  document.querySelectorAll('.set textarea.ptx').forEach(growTa);
 }
-function importBanner(){return ''}
+function importBanner(){return offerUpload?`<section class="card" role="status" style="margin-bottom:16px"><h2 style="margin:0 0 6px">這個瀏覽器有本機資料</h2><p class="note" style="margin:0 0 12px">找到 ${G.size} 團、${Object.keys(CU).length} 位客人的資料，雲端目前還是空的。要把它們上傳到你的雲端帳本嗎？上傳後，其他裝置登入就看得到。</p><div class="row"><button class="btn pri" data-act="up-local">上傳到雲端</button><button class="btn" data-act="up-skip">先不要</button></div></section>`:''}
 
 /* ---------- 總覽 ---------- */
 function vOverview(){
@@ -1427,6 +1429,8 @@ document.addEventListener('click',e=>{
  else if(a==='src-add'){const el=$('#src-new');srcAdd(el&&el.value)}
  else if(a==='src-del'){const L=[...srcList()];L.splice(+t.dataset.i,1);ST.sources=L;saveS(0);render()}
  else if(a==='src-reset'){ST.sources=[...DEF.sources];saveS(0);render();toast('已還原預設來源')}
+ else if(a==='up-local'){offerUpload=false;for(const g2 of G.values())saveG(g2,0);saveC(0);saveS(0);saveL(0);render();toast('已上傳到雲端')}
+ else if(a==='up-skip'){offerUpload=false;render()}
  else if(a==='signout'){firebase.auth().signOut()}
  else if(a==='lim-rules'&&g){limModal(g)}
  else if(a==='lim-split'&&g){const before=plain(g);hide();autoSplit(g);touch(g,0);toast(`已依限購規則分成 ${g.carts.length} 車`,()=>{G.set(g.id,before);saveG(before,0);render()})}
