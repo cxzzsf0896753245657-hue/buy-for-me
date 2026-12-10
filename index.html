@@ -761,9 +761,10 @@ function chain(path,fn){const p=(chains.get(path)||Promise.resolve()).then(fn).c
 function save(path,getObj,delay){
  cache();if(!db)return;
  clearTimeout(pending.get(path)?.t);
- const t=setTimeout(()=>{const data=plain(getObj());setSync('','儲存中…');chain(path,()=>db.doc(path).set(data)).then(()=>{if(pending.get(path)?.t===t)pending.delete(path);if(!pending.size)setSync('ok','已同步雲端')}).catch(err=>{if(pending.get(path)?.t===t)pending.delete(path);setSync('err','儲存失敗');try{toast('雲端儲存失敗：'+(err&&err.message||err||'未知原因')+'，請重新整理再試一次')}catch(e){}})},delay??600);
+ const t=setTimeout(()=>{const data=plain(getObj());setSync('','儲存中…');const warn=setTimeout(()=>{DIAG.werr='寫入超過 8 秒沒有收到雲端回應';setSync('err','變更還沒送到雲端，請檢查網路或廣告攔截器')},8000);chain(path,()=>db.doc(path).set(data)).then(()=>{clearTimeout(warn);delete DIAG.werr;if(pending.get(path)?.t===t)pending.delete(path);if(!pending.size)setSync('ok','已同步雲端')}).catch(err=>{clearTimeout(warn);DIAG.werr=(err&&err.code||'')+' '+(err&&err.message||err||'');if(pending.get(path)?.t===t)pending.delete(path);setSync('err','儲存失敗');try{toast('雲端儲存失敗：'+(err&&err.message||err||'未知原因')+'，請重新整理再試一次')}catch(e){}})},delay??600);
  pending.set(path,{t});
 }
+window.addEventListener('beforeunload',e=>{if(pending.size){e.preventDefault();e.returnValue=''}});
 const saveG=(g,d)=>save('groups/'+g.id,()=>G.get(g.id)||g,d);
 const saveC=d=>save('app/customers',()=>({m:CU}),d);
 const saveS=d=>save('app/settings',()=>ST,d);
@@ -771,6 +772,7 @@ const saveL=d=>save('app/shiplog',()=>({v:SL}),d);
 function keepShip(g){const seen=new Set(SL.map(r=>r[0]+'|'+r[1]));let n=0;for(const it of g.items||[]){const v=num(it.ship);if(!it.name||v<=0)continue;const k=it.name+'|'+v;if(seen.has(k))continue;seen.add(k);SL.push([it.name,v,g.date||'',(g.works||[]).join('、')]);n++}if(n)saveL(0)}
 function delG(id){G.delete(id);cache();if(db)chain('groups/'+id,()=>db.doc('groups/'+id).delete())}
 function setSync(k,t){const s=$('#sync');s.className='sync '+k;s.title=t;s.querySelector('span').textContent=t}
+const DIAG={};
 const FBERR={'auth/invalid-credential':'帳號或密碼不對','auth/wrong-password':'帳號或密碼不對','auth/user-not-found':'帳號或密碼不對','auth/email-already-in-use':'這個 Email 已經註冊過了，請直接登入','auth/weak-password':'密碼至少 6 個字','auth/invalid-email':'Email 格式不對','auth/missing-password':'請輸入密碼','auth/too-many-requests':'嘗試太多次，請稍後再試','auth/network-request-failed':'連不上網路','auth/operation-not-allowed':'Firebase 還沒開啟這種登入方式，請看設定說明','auth/unauthorized-domain':'這個網址還沒加入 Firebase 的授權網域，請看設定說明','auth/account-exists-with-different-credential':'這個 Email 已經用別種方式註冊過，請改用原本的登入方式'};
 const fbEnc=v=>Array.isArray(v)?v.map(x=>Array.isArray(x)?{__a:fbEnc(x)}:fbEnc(x)):(v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,fbEnc(x)])):v);
 const fbDec=v=>Array.isArray(v)?v.map(fbDec):(v&&typeof v==='object'?(Object.keys(v).length===1&&Array.isArray(v.__a)?v.__a.map(fbDec):Object.fromEntries(Object.entries(v).map(([k,x])=>[k,fbDec(x)]))):v);
@@ -783,8 +785,9 @@ function fbLogin(){return new Promise(resolve=>{
  const cfg=window.FIREBASE_CONFIG;
  if(!cfg||!cfg.apiKey||/YOUR_|貼上/.test(cfg.apiKey)||typeof firebase==='undefined'){resolve(null);return}
  try{firebase.initializeApp(cfg)}catch(e){}
- const auth=firebase.auth(),fs=firebase.firestore();
- fs.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+ const auth=firebase.auth(),fs=firebase.firestore();DIAG.project=cfg.projectId;
+ try{const P=firebase.auth.Auth.Persistence;auth.setPersistence(P.LOCAL).then(()=>{DIAG.persist='保存在這個瀏覽器'}).catch(()=>auth.setPersistence(P.SESSION).then(()=>{DIAG.persist='只保存到關閉分頁（瀏覽器擋住了儲存）'}).catch(()=>{DIAG.persist='無法保存（瀏覽器擋住了儲存）'}))}catch(e){}
+ fs.enablePersistence({synchronizeTabs:true}).then(()=>{DIAG.offline='已開啟'}).catch(e=>{DIAG.offline='沒有開啟（'+((e&&e.code)||'未知')+'）'});
  const err=$('#login-err'),go=mode=>{const e=$('#lg-e').value.trim(),p=$('#lg-p').value;err.textContent='';if(!e||!p){err.textContent='請輸入 Email 和密碼';return}
   (mode==='new'?auth.createUserWithEmailAndPassword(e,p):auth.signInWithEmailAndPassword(e,p)).catch(x=>{err.textContent=FBERR[x.code]||('登入失敗（'+x.code+'）')})};
  const shErr=x=>{if(x&&x.code!=='auth/popup-closed-by-user'&&x.code!=='auth/cancelled-popup-request')err.textContent=FBERR[x.code]||('登入失敗（'+x.code+'）')};
@@ -795,7 +798,7 @@ function fbLogin(){return new Promise(resolve=>{
  let done=false;
  $('#lg-skip').onclick=()=>{if(done)return;done=true;$('#login').hidden=true;resolve(null)};
  auth.onAuthStateChanged(u=>{
-  if(u){$('#login').hidden=true;document.body.style.overflow='';if(!done){done=true;const b='users/'+u.uid+'/';resolve(fbWrap(fs,b))}}
+  if(u){DIAG.user=u.email||u.displayName||u.uid;DIAG.uid=u.uid;DIAG.provider=((u.providerData||[])[0]||{}).providerId||'';$('#login').hidden=true;document.body.style.overflow='';if(!done){done=true;const b='users/'+u.uid+'/';resolve(fbWrap(fs,b))}}
   else{if(done){location.reload();return}setSync('','請先登入');$('#login').hidden=false;setTimeout(()=>$('#lg-e')?.focus(),30)}})
 })}
 async function connect(){
@@ -804,12 +807,13 @@ async function connect(){
  setSync('','連線雲端中…');
  const t=setTimeout(()=>{setSync('err','雲端暫時連不上，畫面可能不是最新');ready=true;render()},10000);
  db.collection('groups').onSnapshot(s=>{
+   DIAG.cloud=s.docs.length;DIAG.fromCache=!!(s.metadata&&s.metadata.fromCache);
   const m=new Map(s.docs.map(d=>[d.id,{...plain(d.data()),id:d.id}]));
   for(const [p] of pending)if(p.startsWith('groups/')){const id=p.slice(7);if(G.has(id))m.set(id,G.get(id))}
   if(holdLocal&&s.empty)return;if(!s.empty)holdLocal=false;
    if(firstSnap&&!s.metadata.fromCache){firstSnap=false;if(s.empty&&G.size&&!pending.size){clearTimeout(t);ready=true;offerUpload=true;holdLocal=true;canImport=true;setSync('ok','已連上雲端（雲端還是空的）');render();return}}
    G=m;if(!s.metadata.fromCache){clearTimeout(t);ready=true;if(!pending.size)setSync('ok','已同步雲端');canImport=s.empty}cache();render();
- },e=>{clearTimeout(t);db=null;setSync('err','雲端連線中斷，變更暫存於此瀏覽器');ready=true;render()});
+ },e=>{DIAG.err=((e&&e.code)||'未知')+'：'+((e&&e.message)||'');clearTimeout(t);db=null;setSync('err','雲端連線中斷（'+((e&&e.code)||'未知')+'），變更暫存於此瀏覽器');ready=true;render()});
  db.doc('app/customers').onSnapshot(d=>{if(pending.has('app/customers'))return;if(!d.exists&&Object.keys(CU).length){saveC(0);return}CU=(d.exists&&d.data().m)?plain(d.data().m):CU;cache();render()},()=>{});
  db.doc('app/shiplog').onSnapshot(d=>{if(pending.has('app/shiplog'))return;if(!d.exists&&SL.length){saveL(0);return}SL=(d.exists&&Array.isArray(d.data().v))?plain(d.data().v):SL;if(d.exists&&Array.isArray(d.data().tags)){for(const [a,b,w] of d.data().tags)for(let i=a;i<=b&&i<SL.length;i++)if(!SL[i][3])SL[i][3]=w;saveL(0)}cache();render()},()=>{});
  db.doc('app/settings').onSnapshot(d=>{if(pending.has('app/settings'))return;if(d.exists)ST={...plain(DEF),...plain(d.data())};cache();render()},()=>{});
@@ -1233,7 +1237,7 @@ function vSetup(){
   <div class="row" style="margin-top:6px"><button class="btn sm" data-act="add-site">＋ 加官網</button>${(ST.sites||[]).filter(s=>/^https:\/\//.test(s.url)).map(s=>`<a class="btn sm" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name||'開啟')}</a>`).join('')}</div></section>
  <section class="card"><h2>日本轉運地址</h2><div class="g3" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr)"><label class="f">收件人<input class="in" id="fw-name" data-fw="name" value="${esc(ST.fwd?.name)}"></label><label class="f">電話<input class="in" id="fw-tel" data-fw="tel" value="${esc(ST.fwd?.tel)}"></label></div>
   <label class="f" style="margin-top:10px">地址<input class="in" id="fw-addr" data-fw="addr" value="${esc(ST.fwd?.addr)}"></label><div class="row" style="margin-top:10px"><button class="btn sm" data-act="copy-fwd">複製轉運地址</button></div></section>
- `:''}${T==='cust'?`<section class="card"><h2>客戶來源</h2><p class="note">客人是從哪裡來的（LINE、噗浪…）。新增或編輯客人時可以直接點選；貼上個人頁網址時，也會自動判斷來源。改名會一起更新已經選了這個來源的客人。</p><div class="srcl" style="display:grid;gap:8px">${srcList().map((x,i)=>`<div class="row" style="flex-wrap:nowrap;gap:8px"><input class="in" id="sr-${i}" data-sr="${i}" value="${esc(x)}" aria-label="來源名稱"><button class="x" data-act="src-del" data-i="${i}" aria-label="刪除 ${esc(x)}">×</button></div>`).join('')}</div><div class="row" style="margin-top:12px;gap:8px;flex-wrap:nowrap"><input class="in" id="src-new" placeholder="新增來源，例如 Threads" style="flex:1;min-width:0"><button class="btn sm pri" data-act="src-add">新增</button></div><div class="row" style="margin-top:10px"><button class="btn sm" data-act="src-reset">還原預設</button></div></section>`:''}${T==='mail'?`<section class="card"><h2>信件追蹤（Gmail）</h2><p class="note">自動讀取官網寄到你 Gmail 的訂單確認和發送通知，把訂單編號、物流單號和狀態帶進分車表。只會讀指定官網寄來的信。設定步驟請看資料夾裡 gmail-sync 的說明。</p><label class="f">Apps Script 網址<input class="in" id="ms-url" data-ms="url" value="${esc(ST.mailUrl||'')}" placeholder="https://script.google.com/macros/s/…/exec" inputmode="url"></label><label class="f">密鑰<input class="in" id="ms-key" data-ms="key" type="password" autocomplete="off" value="${esc(ST.mailKey||'')}"></label><div class="row" style="margin-top:10px"><button class="btn sm pri" data-act="mail-sync">立即同步</button></div><p class="note" style="margin:8px 0 0" role="status">${esc(mailMsg||'')}</p></section>`:''}${T==='backup'?`<section class="card"><h2>備份</h2>${window.FIREBASE_CONFIG&&!window.claude?`<div class="row" style="margin-bottom:12px"><button class="btn sm" data-act="signout">登出這個裝置</button></div>`:''}<p class="note">${db?'資料存在這個網頁的雲端資料庫，只有你看得到。':'目前只存在這個瀏覽器。'}</p>
+ `:''}${T==='cust'?`<section class="card"><h2>客戶來源</h2><p class="note">客人是從哪裡來的（LINE、噗浪…）。新增或編輯客人時可以直接點選；貼上個人頁網址時，也會自動判斷來源。改名會一起更新已經選了這個來源的客人。</p><div class="srcl" style="display:grid;gap:8px">${srcList().map((x,i)=>`<div class="row" style="flex-wrap:nowrap;gap:8px"><input class="in" id="sr-${i}" data-sr="${i}" value="${esc(x)}" aria-label="來源名稱"><button class="x" data-act="src-del" data-i="${i}" aria-label="刪除 ${esc(x)}">×</button></div>`).join('')}</div><div class="row" style="margin-top:12px;gap:8px;flex-wrap:nowrap"><input class="in" id="src-new" placeholder="新增來源，例如 Threads" style="flex:1;min-width:0"><button class="btn sm pri" data-act="src-add">新增</button></div><div class="row" style="margin-top:10px"><button class="btn sm" data-act="src-reset">還原預設</button></div></section>`:''}${T==='mail'?`<section class="card"><h2>信件追蹤（Gmail）</h2><p class="note">自動讀取官網寄到你 Gmail 的訂單確認和發送通知，把訂單編號、物流單號和狀態帶進分車表。只會讀指定官網寄來的信。設定步驟請看資料夾裡 gmail-sync 的說明。</p><label class="f">Apps Script 網址<input class="in" id="ms-url" data-ms="url" value="${esc(ST.mailUrl||'')}" placeholder="https://script.google.com/macros/s/…/exec" inputmode="url"></label><label class="f">密鑰<input class="in" id="ms-key" data-ms="key" type="password" autocomplete="off" value="${esc(ST.mailKey||'')}"></label><div class="row" style="margin-top:10px"><button class="btn sm pri" data-act="mail-sync">立即同步</button></div><p class="note" style="margin:8px 0 0" role="status">${esc(mailMsg||'')}</p></section>`:''}${T==='backup'?`<section class="card"><h2>備份</h2>${window.FIREBASE_CONFIG&&!window.claude?`<div class="row" style="margin-bottom:12px"><button class="btn sm" data-act="signout">登出這個裝置</button></div><ul class="note" style="margin:0 0 14px;padding-left:18px;line-height:1.8"><li>登入帳號：${esc(DIAG.user||'—')}${DIAG.provider?'（'+esc(DIAG.provider)+'）':''}</li><li>登入保存：${esc(DIAG.persist||'—')}</li><li>離線快取：${esc(DIAG.offline||'—')}</li><li>雲端上的團：${DIAG.cloud===undefined?'—':DIAG.cloud}　這個瀏覽器的團：${G.size}</li>${DIAG.err||DIAG.werr?`<li class="neg">最近錯誤：${esc(DIAG.err||DIAG.werr)}</li>`:''}</ul>`:''}<p class="note">${db?'資料存在這個網頁的雲端資料庫，只有你看得到。':'目前只存在這個瀏覽器。'}</p>
   <div class="row"><button class="btn sm" data-act="backup">複製完整備份</button></div>
   <label class="f" style="margin-top:12px">貼上備份還原（同 id 的團會被覆蓋）<textarea class="in" id="rest"></textarea></label><div class="row" style="margin-top:8px"><button class="btn sm" data-act="restore">還原</button></div></section>`:''}
  </div>`;
