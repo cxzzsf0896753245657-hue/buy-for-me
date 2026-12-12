@@ -6,6 +6,7 @@ if [ -z "${CLASPRC:-}" ] || [ -z "${SCRIPT_ID:-}" ]; then
   exit 0
 fi
 umask 077
+trap 'rm -f "$HOME/.clasprc.json" gas/.clasp.json .clasp.json' EXIT
 printf '%s' "$CLASPRC" > "$HOME/.clasprc.json"
 cd gas
 printf '{"scriptId":"%s","rootDir":"."}' "$SCRIPT_ID" > .clasp.json

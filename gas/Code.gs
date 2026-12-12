@@ -25,7 +25,7 @@ function doGet(e) {
   GmailApp.search(q, 0, MAX_THREADS).forEach(function (th) {
     th.getMessages().forEach(function (m) {
       read++;
-      const r = parseBody(m.getSubject(), m.getPlainBody(), m.getDate(), m.getBody());
+      const r = parseBody(m.getSubject(), m.getPlainBody(), m.getDate(), function () { return m.getBody(); });
       if (r) { r.id = m.getId(); mails.push(r); }
       else unknown.push({ date: m.getDate().toISOString().slice(0, 10), subject: m.getSubject() });
     });
@@ -107,6 +107,7 @@ function parseBody(subject, body, date, html) {
 
   var items = extractItems(body);
   var text = body;
+  if (!items.length && typeof html === 'function') html = html(); // 只有純文字找不到品項時才讀 HTML 版本
   if (!items.length && html) {
     var t2 = stripHtml(html), it2 = extractItems(t2);
     if (it2.length || body.length < 80) { items = it2; text = t2; }
