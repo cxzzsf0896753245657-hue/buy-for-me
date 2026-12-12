@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#2f5f9e">
+<meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="代購帳本">
@@ -279,8 +279,9 @@ html{overflow-y:scroll;scrollbar-gutter:stable}
 <style>
 .set{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;max-width:780px}
 .stabs{margin:0 0 16px;padding-bottom:12px;border-bottom:1px solid var(--line)}
-.set .sh{font-size:13px;font-weight:700;color:var(--mut);margin:18px 0 8px;letter-spacing:.02em}
-.set .sh:first-of-type{margin-top:10px}
+.subh{margin:0;padding:0;border:0}
+.set .subh{font-size:13px;font-weight:700;color:var(--mut);margin:18px 0 8px;letter-spacing:.02em}
+.set .subh:first-of-type{margin-top:10px}
 .set .card>h2{margin-bottom:6px}
 .set .card>.note{margin:0 0 12px}
 .g3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,9.5em),1fr));gap:10px}
@@ -623,17 +624,9 @@ td.dl.arm .del span{display:inline}
 .gfs+.gfs,.gfs+.gfd,.gfd+.gfs{border-top:1px solid var(--line);padding-top:16px}.gfd+.gfs{border-top:0;padding-top:0}
 </style>
 <style>
-.gsum{padding:14px 16px}
+
 .ow.pw{grid-template-columns:minmax(0,1fr) minmax(15em,18em)}
 @media(max-width:1399px){.ow.pw{grid-template-columns:minmax(0,1fr)}}
-.gsg{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
-.gsg>div{display:flex;justify-content:space-between;align-items:baseline;gap:6px;min-width:0}
-.gsg>div>span{font-size:12px;color:var(--mut);font-weight:600;white-space:nowrap}
-.gsg>div>b{font-size:15px;font-weight:700;white-space:nowrap}
-.gsg>div>small{font-size:12px;color:var(--mut)}
-.gsg>.hl{grid-column:1/-1;justify-content:flex-start;gap:10px;padding-bottom:8px;border-bottom:1px solid var(--line)}
-.gsg>.hl>b{font-size:24px;background:none;padding:0;color:var(--grn)}
-.gsg>.hl>small{margin-left:auto}
 </style>
 <style>
 /* ==== 2026-12 改版：白底墨字、細框卡片、黃色只標淨利；桌面左側文字選單 ==== */
@@ -875,7 +868,6 @@ function gs(g){
  }
  const buy={};let invQ=0,invCost=0,invVal=0;
  if(g.kind==='stock')for(const it of g.items||[]){const n=(it.cq||[]).reduce((a,x)=>a+num(x),0),left=Math.max(0,n-(dem[it.id]||0));buy[it.id]=n;invQ+=left;invCost+=left*P[it.id].cost;invVal+=left*P[it.id].price}
- const filled=v=>v!==null&&v!==undefined&&v!=='';
  const dFee=filled(g.domFee)?num(g.domFee):null,dThr=filled(g.freeOver)?num(g.freeOver):null;
  const CS=(g.carts||[]).map((c,ci)=>{let ec=0,es=0,jy=0;for(const it of g.items||[]){const q=num((it.cq||[])[ci]);if(!q||!P[it.id])continue;ec+=q*(P[it.id].base+P[it.id].fee);es+=q*P[it.id].ship;jy+=q*num(it.jpy)}const free=dThr!==null&&jy>=dThr;return{ec,es,jy,free,ad:dFee===null?0:(free?0:dFee),gap:dThr!==null&&!free?dThr-jy:0}});
  const cc=g.carts||[],perDom=cc.some(c=>filled(c.dom)),perCard=cc.some(c=>filled(c.card)),perIntl=cc.some(c=>filled(c.intl));
@@ -1014,7 +1006,6 @@ async function connect(){
  db.doc('app/settings').onSnapshot(d=>{if(pending.has('app/settings')||dirty.has('app/settings'))return;if(d.exists)ST={...plain(DEF),...plain(d.data())};cache();render()},()=>{});
 }
 
-/* ---------- 匯入試算表 ---------- */
 
 /* ---------- 共用 ---------- */
 function toast(t,undo){$('#toast-t').textContent=t;undoFn=undo||null;$('#toast-u').hidden=!undo;$('#toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{$('#toast').hidden=true;undoFn=null},6000)}
@@ -1120,7 +1111,7 @@ function vGroup(id){
  const body={items:tItems,orders:tOrders,carts:tCarts,pay:tPay}[ui.gtab]||tItems;
  const site2=site?`<a href="${esc(site)}" target="_blank" rel="noopener">官網 ↗</a>`:'';
  const ci=Math.max(0,STS.indexOf(g.status||'收單中')),SD=[g.date,g.orderedAt,g.arrivedAt,g.closedAt];
- const meta=[(g.works||[]).length?`<b>${esc(g.works.join('、'))}</b>`:'',g.due?`收單截止 ${esc(fmtDT(g.due))}`:'',g.orderDue?`下單截止 ${esc(fmtDT(g.orderDue))}`:'',(e=>e.txt?`官方預計出貨 ${esc(e.txt)}`:'')(gEta(g)),`匯率 ${num(g.rate)}`,site2,g.note?esc(g.note):''].filter(Boolean).join(' · ');
+ const meta=[(g.works||[]).length?`<b>${esc(g.works.join('、'))}</b>`:'',g.due?`收單截止 ${esc(fmtDT(g.due))}`:'',g.orderDue?`下單截止 ${esc(fmtDT(g.orderDue))}`:'',(e=>e.txt?`官方預計出貨 ${esc(e.txt)}`:'')(gEta(g)),`匯率 ${rateUp(g.rate)}`,site2,g.note?esc(g.note):''].filter(Boolean).join(' · ');
  return `<section class="gh2">
  <div class="ghr"><a class="gback" href="${st?'#stock':'#groups'}" aria-label="返回${st?'現貨':'開團列表'}">←</a><div class="gtitle"><h1>${esc(g.name)}${st?' <span class="chip">現貨</span>':''}</h1><div class="gmeta">${meta}</div></div>
  <div class="gacts">${dueChip(g)}<button class="btn sm" data-act="edit-group"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>團設定</button></div></div>
@@ -1237,14 +1228,6 @@ function tOrders(g,s){
  </tbody></table></div>`:'<div class="empty"><p>先到「品項定價」加入品項，再回來填每位客人的數量。</p></div>'}`;
 }
 function gStat(g,s){const nb=s.B.filter(x=>x.b.cid!==SELF).length;return `<div class="gstat"><div class="hl"><span>淨利</span><b class="n">${nt(s.profit)}</b><small>利潤率 ${s.rev?Math.round(s.profit/s.rev*100):0}%</small></div><div><span>營收</span><b class="n">${nt(s.rev)}</b></div><div><span>成本</span><b class="n">${nt(s.cost)}</b></div><div><span>已收</span><b class="n">${nt(s.paid)}</b></div><div><span>未收</span><b class="n ${s.owed>0.5?'neg':''}">${nt(s.owed)}</b></div><div><span>件數</span><b class="n">${s.qty}</b><small>${nb} 位客人</small></div><div><span>未交貨</span><b class="n">${s.undel}</b><small>件</small></div></div>`}
-function gSum(g,s){return `<section class="card gsum"><div class="gsg"><div class="hl"><span>淨利</span><b class="n">${nt(s.profit)}</b><small>利潤率 ${s.rev?Math.round(s.profit/s.rev*100):0}%</small></div><div><span>營收</span><b class="n">${nt(s.rev)}</b></div><div><span>成本</span><b class="n">${nt(s.cost)}</b></div><div><span>未收</span><b class="n ${s.owed>0.5?'neg':''}">${nt(s.owed)}</b></div><div><span>已收</span><b class="n">${nt(s.paid)}</b></div><div><span>件數</span><b class="n">${s.qty}（${s.B.filter(x=>x.b.cid!==SELF).length}人）</b></div><div><span>未交貨</span><b class="n">${s.undel}</b></div></div></section>`}
-function orderSide(g,s){
- const B=[...s.B].sort((a,b)=>b.qty-a.qty),D=(g.items||[]).filter(it=>s.dem[it.id]).sort((a,b)=>s.dem[b.id]-s.dem[a.id]);
- return `<aside class="oside ord">
- <section class="card"><h2>客人<small>${B.length} 位 · ${s.qty} 件</small></h2>${B.length?`<ul class="lst">${B.map(x=>`<li><button class="lk" style="padding:7px 0" data-act="buyer-menu" data-c="${esc(x.b.cid)}"><span class="grow"><b>${esc(cname(x.b.cid))}</b><small>${CU[x.b.cid]?.channel?esc(CU[x.b.cid].channel)+' · ':''}${x.qty} 件${x.owed>0.5?` · <span class="neg">差 ${nt(x.owed)}</span>`:''}</small></span><span class="n">${x.b.cid===SELF?'<span class="mut">自留</span>':nt(x.rev)}</span></button></li>`).join('')}</ul>`:'<p class="mut">還沒有客人，從上方加入。</p>'}</section>
- <section class="card"><h2>已有人訂的品項<small>${D.length} / ${(g.items||[]).length} 項</small></h2>${D.length?`<ul class="lst">${D.map(it=>`<li style="display:flex;gap:10px;padding:7px 0"><span style="flex:1">${esc(it.name)}</span><b class="n">${s.dem[it.id]}</b></li>`).join('')}</ul>`:'<p class="mut">還沒有人下單。</p>'}</section>
- </aside>`;
-}
 function cqRow(it,cur,s,label,noPrice,v){const q=num(cur.b.q?.[it.id]),c=esc(cur.b.cid),i=esc(it.id);
  return `<li class="cq${v?' v':''}${q?' on':''}"><span class="nm" title="${esc(it.name)}">${esc(label)}</span>${noPrice?'':`<small class="pr n">${nt(s.P[it.id].price)}</small>`}<span class="stp"><button data-act="qstep" data-it="${i}" data-c="${c}" data-d="-1" aria-label="減少 ${esc(it.name)}" ${q?'':'disabled'}>−</button><b class="n">${q}</b><button data-act="qstep" data-it="${i}" data-c="${c}" data-d="1" aria-label="增加 ${esc(it.name)}">＋</button></span></li>`}
 function tOrdersCust(g,s,seg){
@@ -1346,9 +1329,9 @@ function mailUnknown(){return MAILINFO.unknown.length?`<details style="margin-to
 function mailPanel(g,sub){
  if(!MS().some(x=>x.url))return `<section class="card"><h2>官網訂單信件</h2><p class="note" style="margin:0">到「設定 → 信件追蹤」填入網址，就能自動帶入官網訂單編號、物流單號和狀態。</p></section>`;
  const used=new Set();for(const g2 of G.values())for(const c of g2.carts||[])if(c.ord)used.add(c.ord);
- const un=MAILORD.filter(o=>!used.has(o.no)),free=(g.carts||[]).map((c,ci)=>ci).filter(ci=>!(g.carts[ci].ord));
+ const un=MAILORD.filter(o=>o.st!=='cancel'&&!used.has(o.no)),free=(g.carts||[]).map((c,ci)=>ci).filter(ci=>!(g.carts[ci].ord));
  return `<section class="card"><h2>官網訂單信件</h2><div class="row" style="margin-bottom:8px"><button class="btn sm" data-act="mail-sync">同步信件</button></div><p class="note" style="margin:0 0 6px" role="status">${esc(mailMsg||'尚未同步')}</p>${mailUnknown()}
- ${un.length?`<h3 class="sh" style="font-size:13px;margin:10px 0 4px">還沒配對到車的訂單（${un.length}）</h3>`+un.slice(0,12).map((o,i)=>{
+ ${un.length?`<h3 class="subh" style="font-size:13px;margin:10px 0 4px">還沒配對到車的訂單（${un.length}）</h3>`+un.slice(0,12).map((o,i)=>{
    const ms=mailSig(o),df=new Map(free.map(ci=>[ci,ms.ok?sigDiff(ms,cartSig(g,ci)):null])),same=free.filter(ci=>df.get(ci)&&!df.get(ci).length),rk=[...free].sort((a,b)=>(df.get(a)?df.get(a).length:99)-(df.get(b)?df.get(b).length:99)||Math.abs(ms.sub-(sub[a]||0))-Math.abs(ms.sub-(sub[b]||0))),best=rk.length?rk[0]:'',bd=best!==''?df.get(best):null;
    const why=!ms.ok?'信件裡讀不到完整的品項和單價，沒辦法自動比對。':same.length>1?`有 ${same.length} 車的內容完全一樣，請自己選。`:same.length===1?'內容和金額都一樣，但還有別的訂單也對得上這車，請自己確認。':bd&&bd.length?`最接近第 ${best+1} 車，差在：${bd.slice(0,3).map(esc).join('；')}${bd.length>3?'…':''}`:'';
    return `<div class="opc"><b>${esc(o.no)}</b> <span class="mchip ${o.st}">${MSTX[o.st]}</span><small class="mut" style="display:block">${esc(String(o.date).slice(0,10))}${o.src&&MS().length>1?' · '+esc(o.src):''}${o.total?' · '+yen(o.total):''}${o.items&&o.items.length?' · '+o.items.filter(x=>x.price!==0).length+' 項':''}</small>${why?`<small class="note" style="display:block;margin:2px 0 0">${why}</small>`:''}
@@ -1432,7 +1415,7 @@ function msPanel(g,s){
  const done=s.B.filter(x=>x.b.ms&&x.b.ms.no).length;
  return `<section class="card"><h2>賣貨便下單</h2><div class="row" style="margin-bottom:8px"><button class="btn sm" data-act="mail-sync">同步信件</button></div>
  <p class="note" style="margin:0 0 6px">${MYSHIP.length?`這團 ${done} 位客人已配到賣貨便訂單。`:esc(mailMsg||'按「同步信件」讀取賣貨便的訂單通知。')}</p>
- ${un.length?`<h3 class="sh" style="font-size:13px;margin:10px 0 4px">還沒配對的賣貨便訂單（${un.length}）</h3>`+un.slice(0,12).map((u,k)=>{
+ ${un.length?`<h3 class="subh" style="font-size:13px;margin:10px 0 4px">還沒配對的賣貨便訂單（${un.length}）</h3>`+un.slice(0,12).map((u,k)=>{
    const near=free.filter(x=>u.it.sub!=null&&Math.abs(u.it.sub-x.rev)<=Math.max(5,x.rev*0.02)),best=near.length===1?near[0].b.cid:'';
    return `<div class="opc"><b>${esc(u.it.name)}</b><small class="mut" style="display:block">${esc(String(u.o.date).slice(0,10))} · ${u.it.sub!=null?nt(u.it.sub):''}${u.o.src&&MS().length>1?' · '+esc(u.o.src):''}</small>
    ${free.length?`<div class="row" style="flex-wrap:nowrap;gap:6px;margin-top:4px"><select class="in" id="msl-${k}" aria-label="配對到哪位客人"><option value="">選客人</option>${free.map(x=>`<option value="${esc(x.b.cid)}" ${x.b.cid===best?'selected':''}>${esc(cname(x.b.cid))} ${nt(x.rev)}${near.includes(x)?' ✓金額相同':''}</option>`).join('')}</select><button class="btn sm" data-act="ms-link" data-o="${esc(u.o.no)}" data-i="${u.i}" data-k="${k}">配對</button></div>`:''}</div>`}).join(''):''}
@@ -1560,7 +1543,7 @@ function vSetup(){
  ${T==='price'?`<section class="card"><h2>幣別與匯率</h2><p class="note">每天早上自動更新（市場匯率，來源 open.er-api.com，通常比臺銀即期賣出低一點，可以手動改），開新團時會帶入這裡的匯率並進位到 0.005（例如 0.208 → 0.21）。已經開的團維持開團當時的匯率，不會跟著變。最近更新：${esc(ST.fxAt||DEF.fxAt)}，<a href="https://rate.bot.com.tw/xrt?Lang=zh-TW" target="_blank" rel="noopener">查臺銀最新牌告 ↗</a></p>
   <label class="f" style="max-width:16em">預設幣別<select class="in" id="sf-cur">${CUR.map(c=>`<option value="${c[0]}" ${(ST.cur||'JPY')===c[0]?'selected':''}>${c[1]}（${c[0]}）</option>`).join('')}</select></label>
   <div class="fxg">${CUR.filter(c=>c[0]!=='TWD').map(c=>`<label class="f">${c[1]} ${c[0]}<input class="in" id="fx-${c[0]}" data-fx="${c[0]}" inputmode="decimal" value="${num((ST.fx||DEF.fx)[c[0]])}"></label>`).join('')}</div></section>
- <section class="card"><h2>定價預設</h2><p class="note">新開團會帶入這些數字，每團可以在「團設定」個別調整。</p><h3 class="sh">價格計算</h3><div class="g3">${f('rate','成本匯率（預設幣別）')}${f('card','刷卡手續費 %',1)}${f('markup','加價 %',1)}${f('round','團價湊整到（元）')}</div><h3 class="sh">成本與稅</h3><div class="g3">${f('pack','包裝費（每件）')}${f('taxr','消費稅 %',1)}${f('shopee','蝦皮手續費 %',1)}</div><h3 class="sh">運費與限購</h3><div class="g3">${f('domCart','境內運費（每車 NT$）')}${f('freeOver','滿額免運（日幣，0＝不設定）')}${f('limit','每車限購')}</div></section>
+ <section class="card"><h2>定價預設</h2><p class="note">新開團會帶入這些數字，每團可以在「團設定」個別調整。</p><h3 class="subh">價格計算</h3><div class="g3">${f('rate','成本匯率（預設幣別）')}${f('card','刷卡手續費 %',1)}${f('markup','加價 %',1)}${f('round','團價湊整到（元）')}</div><h3 class="subh">成本與稅</h3><div class="g3">${f('pack','包裝費（每件）')}${f('taxr','消費稅 %',1)}${f('shopee','蝦皮手續費 %',1)}</div><h3 class="subh">運費與限購</h3><div class="g3">${f('domCart','境內運費（每車 NT$）')}${f('freeOver','滿額免運（日幣，0＝不設定）')}${f('limit','每車限購')}</div></section>
  `:''}${T==='ship'?`<section class="card"><h2>國際運費經驗</h2>${(()=>{const m=shipModel();return `<p class="note">已從 ${m.items} 個過去的品項學到運費。新增品項時會先找同名品項，再找名稱裡的類型關鍵字（如「吊飾」「S娃」「貼紙」）。</p>
   <p class="note">${m.nr?`有 ${m.nr} 團填了實際國際運費，實際約為預估的 <b>${Math.round(m.factor*100)}%</b>，建議運費會自動乘上這個比例。`:'在團的「分車」頁填入實際國際運費後，系統會比較預估與實際，自動校正之後的建議。'}</p>
   ${m.nr&&Math.abs(m.factor-1)>0.03?`<button class="btn sm" data-act="cal-cats">類別運費也依 ${Math.round(m.factor*100)}% 調整</button>`:''}${shipLogUI()}`})()}</section>
