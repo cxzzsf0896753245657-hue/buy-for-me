@@ -119,6 +119,21 @@ main{padding-block:22px 56px}
 .legend{display:flex;gap:16px;font-size:13px;color:var(--mut);margin-top:8px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 .lst{list-style:none;margin:0;padding:0}
+.cql{list-style:none;margin:0;padding:0}
+.cql .cqh{display:flex;align-items:baseline;gap:8px;padding:10px 0 2px;border-top:1px solid var(--line)}
+.cql .cqh:first-child{border-top:0;padding-top:2px}
+.cql .cqh b{font-size:14px}.cql .cqh small{color:var(--mut);font-size:12px}
+.cql .cq{display:flex;align-items:center;gap:8px;min-height:34px;padding:2px 0;border-top:1px solid var(--line)}
+.cql .cqh+.cq{border-top:0}
+.cql .cq.v{padding-left:12px}.cql .cq.v+.cq.v{border-top-style:dashed}
+.cql .cq .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.cql .cq.on .nm{font-weight:700}
+.cql .cq .pr{color:var(--mut);font-size:12px;white-space:nowrap}
+.cql .stp{display:flex;align-items:center;flex:none}
+.cql .stp button{width:30px;height:28px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:7px;font-size:15px;line-height:1;padding:0;cursor:pointer}
+.cql .stp button:disabled{opacity:.35;cursor:default}
+.cql .stp b{min-width:1.8em;text-align:center;font-size:14px}
+.cql .cq.on .stp b{background:var(--yel);color:#101418;border-radius:6px}
 .lst li{border-top:1px solid var(--line)}
 .lst li:first-child{border-top:0}
 .lk{display:flex;gap:12px;align-items:center;padding:10px 0;color:inherit;text-decoration:none;width:100%;background:none;border:0;text-align:left;cursor:pointer}
@@ -762,6 +777,7 @@ a{color:var(--blu)}
 @media(max-width:900px){.gstat{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:520px){.gstat{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .grid.mx th.bh{width:7em;min-width:7em;max-width:7em}
+.grid.mx tr.th2 th.bpay{text-align:left;vertical-align:top}
 .grid.mx th.bh button{max-width:100%}
 .grid.mx th.bh .src{display:block;font-size:11.5px;font-weight:500;color:var(--mut);overflow:hidden;text-overflow:ellipsis}
 .tools .btn.sm[data-act=add-buyer],.tools .btn.sm[data-act=paste-order]{min-height:36px;height:36px;min-width:6.5em}
@@ -857,6 +873,7 @@ function gs(g){
  if(g.kind!=='stock'){const sh=domShare(g,cc.map((c,i)=>filled(c.dom)?num(c.dom):(dFee!==null?CS[i].ad:0)));
   for(const x of B){const v=sh.get(x.b)||0;x.dom=v;if(!v||x.b.cid===SELF)continue;x.rev+=v;rev+=v;const ow=Math.max(0,x.rev-num(x.b.paid));owed+=ow-x.owed;x.owed=ow}}
  const profit=rev-cost+(hasIntl?est-intlA:0)+(hasCard?estCard-cardA:0)-domT;
+ if(Array.isArray(g.bOrder)&&g.bOrder.length){const pos=new Map(g.bOrder.map((c,i)=>[c,i]));B.sort((a,b)=>(pos.has(a.b.cid)?pos.get(a.b.cid):1e9)-(pos.has(b.b.cid)?pos.get(b.b.cid):1e9))}
  return{P,dem,rev,cost,selfCost,selfQ,qty,paid,owed,undel,est,estCard,profit,B,hasIntl,hasCard,buy,invQ,invCost,invVal,CS,domT,cardA,intlA};
 }
 // 境內運依當車數量均分：品項依客人順序放進各車，回覆「不均分」的客人不分攤（自留的份由自己吸收）
@@ -1195,7 +1212,7 @@ function tOrders(g,s){
  if(mode==='cust')return tOrdersCust(g,s,seg);
  return `<div class="tools">${seg}<input class="in" id="nb" list="dl-cust" placeholder="輸入客人暱稱加入這團" style="width:16em" autocomplete="off" aria-label="加入客人"><button class="btn sm" data-act="add-buyer">加入客人</button><button class="btn sm" data-act="paste-order">貼上喊單</button></div>
  ${its.length?`<p class="note" style="margin:0 0 8px">點格子直接輸入數量，按 Tab 或 Enter 跳下一格；點客人名字可以改資料。</p><div class="tw mxw" data-scroll="orders"><table class="grid mx"><thead><tr><th class="st">品項</th><th class="r">團價</th><th class="r">需求</th>${B.map(x=>`<th class="bh"><button data-act="buyer-menu" data-c="${esc(x.b.cid)}" title="${esc(cname(x.b.cid))}">${esc(cname(x.b.cid))}</button><small class="src">${esc(CU[x.b.cid]?.channel||(x.b.cid===SELF?'':'未填來源'))}</small></th>`).join('')}<th class="addc" rowspan="2"></th></tr>
- <tr class="th2"><th class="st">應付金額</th><th></th><th class="r n">${s.qty}</th>${B.map(x=>`<th class="r n">${x.b.cid===SELF?'自留':nt(x.rev)+(x.dom?`<small style="display:block;font-weight:500">含境內 ${nt(x.dom)}</small>`:'')}</th>`).join('')}</tr></thead>
+ <tr class="th2"><th class="st">應付金額</th><th></th><th class="r n">${s.qty}</th>${B.map(x=>`<th class="n bpay">${x.b.cid===SELF?'自留':`<span style="display:block">${nt(x.rev)}</span>`+(x.dom?`<small style="display:block;font-weight:500">含境內 ${nt(x.dom)}</small>`:'')}</th>`).join('')}</tr></thead>
  <tbody>
  ${seriesGroups(its).map(sg=>(sg.multi?`<tr class="ser"><td class="st"><b>${esc(sg.k)}</b><span class="cnt">${sg.list.length} 款</span></td><td></td><td class="r n">${sg.list.reduce((a,x)=>a+(s.dem[x.id]||0),0)||''}</td>${B.map(()=>'<td></td>').join('')}<td></td></tr>`:'')+sg.list.map(it=>`<tr class="${sg.multi?'var':''}"><td class="st" title="${esc(it.name)}"><span class="nm">${esc(sg.multi?variantOf(it):it.name)}</span></td><td class="r n mut">${nt(s.P[it.id].price)}</td><td class="r n"><b>${s.dem[it.id]||''}</b></td>${B.map(x=>{const q=num(x.b.q?.[it.id]),z=!q&&x.b.z&&x.b.z[it.id];return `<td><input class="cell q${q?' has':''}${z?' zero':''}" id="q-${esc(it.id)}-${esc(x.b.cid)}" data-q data-it="${esc(it.id)}" data-c="${esc(x.b.cid)}" inputmode="numeric" value="${q||(z?'0':'')}" aria-label="${esc(cname(x.b.cid))} ${esc(it.name)} 數量" placeholder="·"></td>`}).join('')}<td></td></tr>`).join('')).join('')}
  </tbody></table></div>`:'<div class="empty"><p>先到「品項定價」加入品項，再回來填每位客人的數量。</p></div>'}`;
@@ -1209,13 +1226,14 @@ function orderSide(g,s){
  <section class="card"><h2>已有人訂的品項<small>${D.length} / ${(g.items||[]).length} 項</small></h2>${D.length?`<ul class="lst">${D.map(it=>`<li style="display:flex;gap:10px;padding:7px 0"><span style="flex:1">${esc(it.name)}</span><b class="n">${s.dem[it.id]}</b></li>`).join('')}</ul>`:'<p class="mut">還沒有人下單。</p>'}</section>
  </aside>`;
 }
+function cqRow(it,cur,s,label,noPrice,v){const q=num(cur.b.q?.[it.id]),c=esc(cur.b.cid),i=esc(it.id);
+ return `<li class="cq${v?' v':''}${q?' on':''}"><span class="nm" title="${esc(it.name)}">${esc(label)}</span>${noPrice?'':`<small class="pr n">${nt(s.P[it.id].price)}</small>`}<span class="stp"><button data-act="qstep" data-it="${i}" data-c="${c}" data-d="-1" aria-label="減少 ${esc(it.name)}" ${q?'':'disabled'}>−</button><b class="n">${q}</b><button data-act="qstep" data-it="${i}" data-c="${c}" data-d="1" aria-label="增加 ${esc(it.name)}">＋</button></span></li>`}
 function tOrdersCust(g,s,seg){
  const its=g.items||[],B=s.B,cur=B.find(x=>x.b.cid===ui.ob)||B[0];
  return `<div class="tools">${seg}<input class="in" id="nb" list="dl-cust" placeholder="輸入客人暱稱加入這團" style="width:14em" autocomplete="off" aria-label="加入客人"><button class="btn sm" data-act="add-buyer">加入客人</button><button class="btn sm" data-act="paste-order">貼上喊單</button></div>
  ${B.length?`<div class="seg" style="margin-bottom:14px">${B.map(x=>`<button data-act="ob" data-c="${esc(x.b.cid)}" aria-pressed="${x===cur}">${esc(cname(x.b.cid))}${x.qty?`<em>${x.qty}</em>`:''}</button>`).join('')}</div>`:''}
  ${cur?`<div class="card"><h2>${esc(cname(cur.b.cid))}<small>${CU[cur.b.cid]?.channel?esc(CU[cur.b.cid].channel)+' · ':''}${cur.qty} 件 · ${cur.b.cid===SELF?'自留':'應付 '+nt(cur.rev)+(cur.dom?'（含境內 '+nt(cur.dom)+'）':'')}</small></h2>${cur.b.cid===SELF?'':`<div class="row" style="margin:-4px 0 6px"><button class="btn sm" data-act="dsplit" data-c="${esc(cur.b.cid)}" aria-pressed="${cur.b.split!==false}">可均分境內：${cur.b.split===false?'否':'是'}</button></div>`}
- ${its.length?`<ul class="lst">${its.map(it=>{const q=num(cur.b.q?.[it.id]);return `<li style="display:flex;align-items:center;gap:10px;padding:8px 0"><span class="grow" style="flex:1${q?';font-weight:700':''}">${esc(it.name)}<small class="mut" style="display:block;font-weight:500">${nt(s.P[it.id].price)}</small></span>
- <button class="btn sm" data-act="qstep" data-it="${esc(it.id)}" data-c="${esc(cur.b.cid)}" data-d="-1" aria-label="減少" ${q?'':'disabled'}>−</button><b class="n" style="min-width:2em;text-align:center${q?';background:var(--yel);color:#101418;border-radius:6px':''}">${q}</b><button class="btn sm" data-act="qstep" data-it="${esc(it.id)}" data-c="${esc(cur.b.cid)}" data-d="1" aria-label="增加">＋</button></li>`}).join('')}</ul>`:'<p class="mut">先到「品項定價」加入品項。</p>'}</div>`:'<div class="empty"><p>先加入客人，再幫他點選要買的品項。</p></div>'}`;
+ ${its.length?`<ul class="cql">${seriesGroups(its).map(sg=>{const ps=[...new Set(sg.list.map(it=>s.P[it.id].price))],one=ps.length===1;return (sg.multi?`<li class="cqh"><b>${esc(sg.k)}</b><small>${sg.list.length} 款${one?' · '+nt(ps[0]):''}</small></li>`:'')+sg.list.map(it=>cqRow(it,cur,s,sg.multi?variantOf(it):it.name,sg.multi&&one,sg.multi)).join('')}).join('')}</ul>`:'<p class="mut">先到「品項定價」加入品項。</p>'}</div>`:'<div class="empty"><p>先加入客人，再幫他點選要買的品項。</p></div>'}`;
 }
 function tStockQty(g,s){
  const its=g.items||[];
@@ -1367,8 +1385,14 @@ function applyMyship(g){if(!MYSHIP.length)return false;let ch=false;
    if(hit.length!==1)return;
    hit[0].b.ms={no:o.no,i,st:o.st,at:o.at,amt:it.sub,date:o.date,pay:o.pay||''};linked.add(key);ch=true})}
  if(ch)saveG(g,0);return ch}
-function msChip(b){if(!b.ms||!b.ms.no)return '';const m=b.ms;
+function msChip(b){const c=esc(b.cid);
+ if(!b.ms||!b.ms.no)return b.msManual?`<small class="mut" style="display:block"><span class="mchip ordered" title="手動標記">已下單（手動）</span> <button class="lk" style="padding:0;font-size:inherit" data-act="ms-unmark" data-c="${c}" aria-label="取消已下單標記">×</button></small>`:`<small style="display:block"><button class="lk" style="padding:0;font-size:12px" data-act="ms-mark" data-c="${c}">＋標記已下單</button></small>`;
+ const m=b.ms;
  return `<small class="mut" style="display:block"><span class="mchip ${m.st==='cancel'?'cancel':m.st==='picked'?'shipped':'ordered'}" title="${esc(m.no)}${m.pay?' · '+esc(m.pay):''}">${MSST[m.st]||m.st}</span> <button class="lk" style="padding:0;font-size:inherit" data-act="ms-unlink" data-c="${esc(b.cid)}" aria-label="取消配對這筆賣貨便訂單">×</button></small>`}
+function buyerMenu(g,cid){const s=gs(g),L=s.B.map(y=>y.b.cid),x=s.B.find(y=>y.b.cid===cid),i=L.indexOf(cid),c=esc(cid);
+ show(`${shead(esc(cname(cid)))}<div class="sb"><p style="margin:0">這團訂了 <b>${x?.qty||0}</b> 件，應付 <b>${nt(x?.rev||0)}</b>。</p>
+ <div class="row" style="gap:6px;margin-top:10px;align-items:center"><span class="note" style="margin:0">順序：第 ${i+1} 位，共 ${L.length} 位</span><button class="btn sm" data-act="b-move" data-c="${c}" data-d="first" ${i<=0?'disabled':''}>移到最前</button><button class="btn sm" data-act="b-move" data-c="${c}" data-d="-1" ${i<=0?'disabled':''}>往前</button><button class="btn sm" data-act="b-move" data-c="${c}" data-d="1" ${i>=L.length-1?'disabled':''}>往後</button><button class="btn sm" data-act="b-move" data-c="${c}" data-d="last" ${i>=L.length-1?'disabled':''}>移到最後</button></div></div>
+ <footer class="sf"><button class="btn dan" data-act="rm-buyer" data-c="${c}">從這團移除</button><span class="sp"></span><button class="btn" data-act="cust" data-c="${c}">客人資料</button><button class="btn pri" data-act="close">完成</button></footer>`,'buyer')}
 function msPanel(g,s){
  if(!mailOn())return '';
  const linked=msLinked(),skip=new Set(g.msSkip||[]),free=s.B.filter(x=>x.b.cid!==SELF&&x.qty&&!(x.b.ms&&x.b.ms.no)),un=[];
@@ -1501,7 +1525,7 @@ function vSetup(){
  return `<div class="vh"><div><h1>設定</h1><p>新開團會套用這些預設值；每團也可以在「團設定」個別調整</p></div></div>${importBanner()}
  <div class="seg stabs" role="tablist" aria-label="設定分類">${TABS.map(([k,n])=>`<button role="tab" data-act="stab" data-t="${k}" aria-pressed="${T===k}">${n}</button>`).join('')}</div>
  <div class="set">
- ${T==='price'?`<section class="card"><h2>幣別與匯率</h2><p class="note">每天早上自動從臺灣銀行更新，開新團時會帶入這裡的匯率並進位到 0.005（例如 0.208 → 0.21）。已經開的團維持開團當時的匯率，不會跟著變。最近更新：${esc(ST.fxAt||DEF.fxAt)}，<a href="https://rate.bot.com.tw/xrt?Lang=zh-TW" target="_blank" rel="noopener">查臺銀最新牌告 ↗</a></p>
+ ${T==='price'?`<section class="card"><h2>幣別與匯率</h2><p class="note">每天早上自動更新（市場匯率，來源 open.er-api.com，通常比臺銀即期賣出低一點，可以手動改），開新團時會帶入這裡的匯率並進位到 0.005（例如 0.208 → 0.21）。已經開的團維持開團當時的匯率，不會跟著變。最近更新：${esc(ST.fxAt||DEF.fxAt)}，<a href="https://rate.bot.com.tw/xrt?Lang=zh-TW" target="_blank" rel="noopener">查臺銀最新牌告 ↗</a></p>
   <label class="f" style="max-width:16em">預設幣別<select class="in" id="sf-cur">${CUR.map(c=>`<option value="${c[0]}" ${(ST.cur||'JPY')===c[0]?'selected':''}>${c[1]}（${c[0]}）</option>`).join('')}</select></label>
   <div class="fxg">${CUR.filter(c=>c[0]!=='TWD').map(c=>`<label class="f">${c[1]} ${c[0]}<input class="in" id="fx-${c[0]}" data-fx="${c[0]}" inputmode="decimal" value="${num((ST.fx||DEF.fx)[c[0]])}"></label>`).join('')}</div></section>
  <section class="card"><h2>定價預設</h2><p class="note">新開團會帶入這些數字，每團可以在「團設定」個別調整。</p><h3 class="sh">價格計算</h3><div class="g3">${f('rate','成本匯率（預設幣別）')}${f('card','刷卡手續費 %',1)}${f('markup','加價 %',1)}${f('round','團價湊整到（元）')}</div><h3 class="sh">成本與稅</h3><div class="g3">${f('pack','包裝費（每件）')}${f('taxr','消費稅 %',1)}${f('shopee','蝦皮手續費 %',1)}</div><h3 class="sh">運費與限購</h3><div class="g3">${f('domCart','境內運費（每車 NT$）')}${f('freeOver','滿額免運（日幣，0＝不設定）')}${f('limit','每車限購')}</div></section>
@@ -1533,7 +1557,7 @@ const R={overview:vOverview,groups:vGroups,stock:vStock,customers:vCustomers,sta
 function show(html,kind){$('#sheet').innerHTML=html;$('#ov').hidden=false;document.body.style.overflow='hidden';modal=kind}
 function hide(){$('#ov').hidden=true;document.body.style.overflow='';modal=null;draft=null}
 const shead=t=>`<header class="sh"><h2 id="sh-t">${t}</h2><button class="x" data-act="close" aria-label="關閉">×</button></header>`;
-function fxHint(c){const r=num((ST.fx||DEF.fx)[c]);return c==='TWD'?'台幣不換算，匯率固定 1':r?`臺銀匯率 ${r}，開團用進位後的 ${rateUp(r)}（${String(ST.fxAt||DEF.fxAt).split(' ')[0]}）`:'這個幣別還沒有匯率，到設定填入'}
+function fxHint(c){const r=num((ST.fx||DEF.fx)[c]);return c==='TWD'?'台幣不換算，匯率固定 1':r?`今天匯率 ${r}，開團用進位後的 ${rateUp(r)}（${String(ST.fxAt||DEF.fxAt).split(' ')[0]}）`:'這個幣別還沒有匯率，到設定填入'}
 function gfPreview(){const el=$('#gf-pv');if(!el)return;const r=rateUp($('#gf-rate').value),c=num($('#gf-card').value)/100,m=num($('#gf-markup').value)/100,rd=num($('#gf-round').value)||1,pk=num(ST.pack),sh=25,cc=$('#gf-cur')?.value||'JPY',j={JPY:1650,KRW:15000,USD:20,CNY:100,HKD:100,THB:500,EUR:20,GBP:20,TWD:500}[cc]||100;const base=ceil(j*r),fee=c?ceil(base*c):0,add=fee+pk+sh,p=Math.floor((ceil(base*(1+m))+add)/rd+0.5)*rd;el.innerHTML=r>0?`例：${curOf($('#gf-cur')?.value)[1]} ${curOf($('#gf-cur')?.value)[2]}${j.toLocaleString()}、運費 ${sh} → 團價 <b>NT$${p.toLocaleString()}</b>，每件約賺 <b>NT$${(p-base-add).toLocaleString()}</b>`:'填入匯率後會顯示試算'}
 function allWorks(){const w=[...(ST.works||DEF.works)];for(const g of G.values())for(const x of g.works||[])if(!w.includes(x))w.push(x);return w}
 function worksChips(){const sel=draft?.works||[];return allWorks().map(w=>`<button type="button" class="vc${sel.includes(w)?' on':''}" data-act="gf-work" data-w="${esc(w)}" aria-pressed="${sel.includes(w)}">${esc(w)}</button>`).join('')+`<input class="in gfw" id="gf-wnew" placeholder="＋ 其他作品，按 Enter" aria-label="新增作品">`}
@@ -1778,7 +1802,8 @@ document.addEventListener('click',e=>{
  else if(a==='del-item'&&g){ARM=null;const i=g.items.findIndex(x=>x.id===t.dataset.it);if(i<0)return;const before=plain(g);const it=g.items.splice(i,1)[0];for(const b of g.buyers||[])if(b.q)delete b.q[it.id];touch(g,0);toast('已刪除「'+it.name+'」',()=>{G.set(g.id,before);saveG(before,0);render()})}
  else if(a==='add-buyer'&&g){const el=t.dataset.src?$('#'+t.dataset.src):$('#nb'),n=el.value.trim();if(!n){el.focus();return}let cid=findCust(n);if(!cid){cid=uid('c');CU[cid]={name:n,channel:'',contact:'',note:''};saveC(0)}else if(cid===SELF&&!CU[SELF]){CU[SELF]={name:'自己',channel:'',contact:'',note:'自留／現貨'};saveC(0)}
   if((g.buyers||[]).some(b=>b.cid===cid)){toast(cname(cid)+' 已經在這團了');return}(g.buyers=g.buyers||[]).push({cid,q:{},paid:0,pick:'未交',note:''});touch(g,0);const nb=$('#nb');if(nb){nb.value='';nb.focus()}}
- else if(a==='buyer-menu'&&g){const cid=t.dataset.c,x=gs(g).B.find(y=>y.b.cid===cid);show(`${shead(esc(cname(cid)))}<div class="sb"><p style="margin:0">這團訂了 <b>${x?.qty||0}</b> 件，應付 <b>${nt(x?.rev||0)}</b>。</p></div><footer class="sf"><button class="btn dan" data-act="rm-buyer" data-c="${esc(cid)}">從這團移除</button><span class="sp"></span><button class="btn" data-act="cust" data-c="${esc(cid)}">客人資料</button><button class="btn pri" data-act="close">完成</button></footer>`,'buyer')}
+ else if(a==='buyer-menu'&&g)buyerMenu(g,t.dataset.c);
+ else if(a==='b-move'&&g){const L=gs(g).B.map(x=>x.b.cid),i=L.indexOf(t.dataset.c),j=t.dataset.d==='first'?0:t.dataset.d==='last'?L.length-1:i+(+t.dataset.d);if(i<0||j<0||j>=L.length||i===j)return;L.splice(j,0,L.splice(i,1)[0]);g.bOrder=L;saveG(g,0);render();buyerMenu(g,t.dataset.c)}
  else if(a==='rm-buyer'&&g){const before=plain(g);g.buyers=g.buyers.filter(b=>b.cid!==t.dataset.c);hide();touch(g,0);toast('已移除 '+cname(t.dataset.c),()=>{G.set(g.id,before);saveG(before,0);render()})}
  else if(a==='cu-src'){const el=$('#cu-ch');if(el){el.value=el.value.trim()===t.dataset.v?'':t.dataset.v;cuSyncChips()}}
  else if(a==='cu-paste'){navigator.clipboard.readText().then(x=>{$('#cu-url').value=x.trim();cuUrlApply()}).catch(()=>{toast('無法讀取剪貼簿，請長按輸入框貼上');$('#cu-url')?.focus()})}
@@ -1802,6 +1827,7 @@ document.addEventListener('click',e=>{
  else if(a==='ms-link'&&g){const sel=$('#msl-'+t.dataset.k),b=(g.buyers||[]).find(x=>x.cid===(sel&&sel.value));if(!b){toast('請先選客人');return}
   const o=MYSHIP.find(x=>x.no===t.dataset.o),i=+t.dataset.i,it=o&&o.items[i];if(!it)return;
   b.ms={no:o.no,i,st:o.st,at:o.at,amt:it.sub,date:o.date,pay:o.pay||''};g.msSkip=(g.msSkip||[]).filter(k=>k!==o.no+'|'+i);saveG(g,0);render();toast('已配對給 '+cname(b.cid))}
+ else if((a==='ms-mark'||a==='ms-unmark')&&g){const b=(g.buyers||[]).find(x=>x.cid===t.dataset.c);if(!b)return;if(a==='ms-mark')b.msManual=true;else delete b.msManual;saveG(g,0);render()}
  else if(a==='ms-unlink'&&g){const b=(g.buyers||[]).find(x=>x.cid===t.dataset.c);if(!b||!b.ms)return;const old=b.ms,key=old.no+'|'+(old.i||0);delete b.ms;g.msSkip=[...new Set([...(g.msSkip||[]),key])];saveG(g,0);render();
   toast('已取消配對',()=>{b.ms=old;g.msSkip=(g.msSkip||[]).filter(k=>k!==key);saveG(g,0);render()})}
  else if(a==='mail-link'&&g){const sel=$('#ml-'+t.dataset.i),ci=sel?+sel.value:-1,c=(g.carts||[])[ci];if(!c)return;c.ord=t.dataset.o;applyMail(g);saveG(g,0);toast('已配對到第 '+(ci+1)+' 車');render()}
