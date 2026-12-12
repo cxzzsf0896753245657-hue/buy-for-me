@@ -1,0 +1,26 @@
+name: 每日更新匯率
+
+on:
+  schedule:
+    - cron: '40 1 * * *'   # 台灣時間每天 09:40（臺銀早上開盤後）
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fx:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 抓臺灣銀行匯率
+        run: python3 scripts/fx.py
+      - name: 有變動才存檔
+        run: |
+          git config user.name "fx-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add fx.json
+          if git diff --cached --quiet; then echo "匯率沒變"; exit 0; fi
+          git commit -m "每日匯率 $(TZ=Asia/Taipei date +%F)"
+          git pull --rebase origin main
+          git push origin HEAD:main

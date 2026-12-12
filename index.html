@@ -1501,7 +1501,7 @@ function vSetup(){
  return `<div class="vh"><div><h1>設定</h1><p>新開團會套用這些預設值；每團也可以在「團設定」個別調整</p></div></div>${importBanner()}
  <div class="seg stabs" role="tablist" aria-label="設定分類">${TABS.map(([k,n])=>`<button role="tab" data-act="stab" data-t="${k}" aria-pressed="${T===k}">${n}</button>`).join('')}</div>
  <div class="set">
- ${T==='price'?`<section class="card"><h2>幣別與匯率</h2><p class="note">開新團選幣別後，成本匯率會自動帶入這裡的匯率。匯率更新於 ${esc(ST.fxAt||DEF.fxAt)}，<a href="https://rate.bot.com.tw/xrt?Lang=zh-TW" target="_blank" rel="noopener">查臺銀最新牌告 ↗</a></p>
+ ${T==='price'?`<section class="card"><h2>幣別與匯率</h2><p class="note">每天早上自動從臺灣銀行更新，開新團時會帶入這裡的匯率並進位到 0.005（例如 0.208 → 0.21）。已經開的團維持開團當時的匯率，不會跟著變。最近更新：${esc(ST.fxAt||DEF.fxAt)}，<a href="https://rate.bot.com.tw/xrt?Lang=zh-TW" target="_blank" rel="noopener">查臺銀最新牌告 ↗</a></p>
   <label class="f" style="max-width:16em">預設幣別<select class="in" id="sf-cur">${CUR.map(c=>`<option value="${c[0]}" ${(ST.cur||'JPY')===c[0]?'selected':''}>${c[1]}（${c[0]}）</option>`).join('')}</select></label>
   <div class="fxg">${CUR.filter(c=>c[0]!=='TWD').map(c=>`<label class="f">${c[1]} ${c[0]}<input class="in" id="fx-${c[0]}" data-fx="${c[0]}" inputmode="decimal" value="${num((ST.fx||DEF.fx)[c[0]])}"></label>`).join('')}</div></section>
  <section class="card"><h2>定價預設</h2><p class="note">新開團會帶入這些數字，每團可以在「團設定」個別調整。</p><h3 class="sh">價格計算</h3><div class="g3">${f('rate','成本匯率（預設幣別）')}${f('card','刷卡手續費 %',1)}${f('markup','加價 %',1)}${f('round','團價湊整到（元）')}</div><h3 class="sh">成本與稅</h3><div class="g3">${f('pack','包裝費（每件）')}${f('taxr','消費稅 %',1)}${f('shopee','蝦皮手續費 %',1)}</div><h3 class="sh">運費與限購</h3><div class="g3">${f('domCart','境內運費（每車 NT$）')}${f('freeOver','滿額免運（日幣，0＝不設定）')}${f('limit','每車限購')}</div></section>
@@ -1533,7 +1533,7 @@ const R={overview:vOverview,groups:vGroups,stock:vStock,customers:vCustomers,sta
 function show(html,kind){$('#sheet').innerHTML=html;$('#ov').hidden=false;document.body.style.overflow='hidden';modal=kind}
 function hide(){$('#ov').hidden=true;document.body.style.overflow='';modal=null;draft=null}
 const shead=t=>`<header class="sh"><h2 id="sh-t">${t}</h2><button class="x" data-act="close" aria-label="關閉">×</button></header>`;
-function fxHint(c){const r=num((ST.fx||DEF.fx)[c]);return c==='TWD'?'台幣不換算，匯率固定 1':r?`現在匯率 1 ${curOf(c)[1]} ≈ NT$${r}（${String(ST.fxAt||DEF.fxAt).split(' ')[0]}）`:'這個幣別還沒有匯率，到設定填入'}
+function fxHint(c){const r=num((ST.fx||DEF.fx)[c]);return c==='TWD'?'台幣不換算，匯率固定 1':r?`臺銀匯率 ${r}，開團用進位後的 ${rateUp(r)}（${String(ST.fxAt||DEF.fxAt).split(' ')[0]}）`:'這個幣別還沒有匯率，到設定填入'}
 function gfPreview(){const el=$('#gf-pv');if(!el)return;const r=rateUp($('#gf-rate').value),c=num($('#gf-card').value)/100,m=num($('#gf-markup').value)/100,rd=num($('#gf-round').value)||1,pk=num(ST.pack),sh=25,cc=$('#gf-cur')?.value||'JPY',j={JPY:1650,KRW:15000,USD:20,CNY:100,HKD:100,THB:500,EUR:20,GBP:20,TWD:500}[cc]||100;const base=ceil(j*r),fee=c?ceil(base*c):0,add=fee+pk+sh,p=Math.floor((ceil(base*(1+m))+add)/rd+0.5)*rd;el.innerHTML=r>0?`例：${curOf($('#gf-cur')?.value)[1]} ${curOf($('#gf-cur')?.value)[2]}${j.toLocaleString()}、運費 ${sh} → 團價 <b>NT$${p.toLocaleString()}</b>，每件約賺 <b>NT$${(p-base-add).toLocaleString()}</b>`:'填入匯率後會顯示試算'}
 function allWorks(){const w=[...(ST.works||DEF.works)];for(const g of G.values())for(const x of g.works||[])if(!w.includes(x))w.push(x);return w}
 function worksChips(){const sel=draft?.works||[];return allWorks().map(w=>`<button type="button" class="vc${sel.includes(w)?' on':''}" data-act="gf-work" data-w="${esc(w)}" aria-pressed="${sel.includes(w)}">${esc(w)}</button>`).join('')+`<input class="in gfw" id="gf-wnew" placeholder="＋ 其他作品，按 Enter" aria-label="新增作品">`}
@@ -1587,7 +1587,7 @@ function groupForm(g,isNew){
  const pct=k=>+(num(g[k])*100).toFixed(3);
  const sites=(ST.sites||[]).filter(x=>x.url).slice(0,6);
  const stock=g.kind==='stock',cur=g.cur||ST.cur||'JPY';
- const sum=`${curOf(cur)[1]} · 匯率 ${num(g.rate)} · 刷卡 ${pct('card')}% · 加價 ${pct('markup')}% · 湊整 ${num(g.round)} 元 · 每車限購 ${num(g.limit)||1}`;
+ const sum=`${curOf(cur)[1]} · 匯率 ${rateUp(g.rate)} · 刷卡 ${pct('card')}% · 加價 ${pct('markup')}% · 湊整 ${num(g.round)} 元 · 每車限購 ${num(g.limit)||1}`;
  show(`${shead(isNew?(stock?'新增進貨':'開新團'):'團設定')}<div class="sb gfm">
  ${isNew?`<div class="gfk" role="radiogroup" aria-label="類型"><label class="gk"><input type="radio" name="gf-kind" value="" ${stock?'':'checked'}><b>代購開團</b><small>先收單再去官網下單</small></label><label class="gk"><input type="radio" name="gf-kind" value="stock" ${stock?'checked':''}><b>現貨進貨</b><small>先買回來再賣</small></label></div>`:''}
  <section class="gfs">
@@ -1601,7 +1601,7 @@ function groupForm(g,isNew){
   ${sites.length?`<div class="gfc">${sites.map(x=>`<button type="button" class="vc" data-act="gf-site" data-u="${esc(x.url)}">${esc(x.name||x.url)}</button>`).join('')}</div>`:''}
  </section>
  <details class="gfs gfd"${isNew?'':' open'}><summary><span><h3>定價</h3><small>${isNew?'已套用設定頁的預設值，':''}${sum}</small></span><b class="gfe">修改</b></summary>
-  <div class="gfr3">${U('rate','成本匯率（自動進位到 0.005）','台幣/'+curOf(cur)[1],num(g.rate))}${U('card','刷卡手續費','%',pct('card'))}${U('markup','加價','%',pct('markup'))}${U('taxr','消費稅','%',pct('taxr'))}${U('round','團價湊整到','元',num(g.round))}${U('limit','每車限購','件',num(g.limit)||1,'numeric')}</div>
+  <div class="gfr3">${U('rate','成本匯率（自動進位到 0.005）','台幣/'+curOf(cur)[1],rateUp(g.rate))}${U('card','刷卡手續費','%',pct('card'))}${U('markup','加價','%',pct('markup'))}${U('taxr','消費稅','%',pct('taxr'))}${U('round','團價湊整到','元',num(g.round))}${U('limit','每車限購','件',num(g.limit)||1,'numeric')}</div>
   <p class="gfp" id="gf-pv"></p>
  </details>
  ${isNew?`<section class="gfs"><label class="gfx"><span>從舊團複製品項 <em>選填</em></span><select class="in" id="gf-copy"><option value="">不複製，建立後再加品項</option>${groups().slice(0,30).map(x=>`<option value="${esc(x.id)}">${esc(x.name)}（${(x.items||[]).length} 項）</option>`).join('')}</select></label></section>`:`<section class="gfs"><h3>進度與備註</h3><div class="gfr3"><label class="gfx"><span>下單日</span><input class="in" id="gf-ord" type="date" value="${esc(g.orderedAt||'')}"></label><label class="gfx"><span>到貨日</span><input class="in" id="gf-arr" type="date" value="${esc(g.arrivedAt||'')}"></label><label class="gfx"><span>結團日</span><input class="in" id="gf-cls" type="date" value="${esc(g.closedAt||'')}"></label></div><label class="gfx"><span>備註</span><input class="in" id="gf-note" value="${esc(g.note)}"></label><p class="note" style="margin:0">改匯率或加價後，「自動」計價的品項團價會跟著更新，手動價不變。</p></section>`}
@@ -1613,7 +1613,7 @@ function saveGroup(){
  const name=$('#gf-name').value.trim();if(!name){const e=$('#gf-err');e.textContent='請填寫團名';e.hidden=false;return}
  const g=draft.isNew?{id:uid('g'),status:'收單中',items:[],buyers:[],carts:[],note:'',domTotal:'',intl:''}:plain(G.get(draft.id));
  if(draft.isNew){g.domFee=num(ST.domCart)||'';g.freeOver=num(ST.freeOver)||''}
- Object.assign(g,{name,due:$('#gf-due').value,orderDue:$('#gf-odue').value,arriveEst:$('#gf-arrive').value.trim(),minCart:num($('#gf-minc').value)||'',date:$('#gf-date').value||today(),site:$('#gf-site').value.trim(),cur:$('#gf-cur').value,works:[...(draft.works||[])],rate:num($('#gf-rate').value),card:num($('#gf-card').value)/100,markup:num($('#gf-markup').value)/100,taxr:num($('#gf-taxr').value)/100,round:num($('#gf-round').value)||1,limit:num($('#gf-limit').value)||1});
+ Object.assign(g,{name,due:$('#gf-due').value,orderDue:$('#gf-odue').value,arriveEst:$('#gf-arrive').value.trim(),minCart:num($('#gf-minc').value)||'',date:$('#gf-date').value||today(),site:$('#gf-site').value.trim(),cur:$('#gf-cur').value,works:[...(draft.works||[])],rate:rateUp($('#gf-rate').value),card:num($('#gf-card').value)/100,markup:num($('#gf-markup').value)/100,taxr:num($('#gf-taxr').value)/100,round:num($('#gf-round').value)||1,limit:num($('#gf-limit').value)||1});
  if(draft.isNew){if(($('input[name=gf-kind]:checked')||{}).value==='stock'){g.kind='stock';g.domFee='';g.freeOver='';g.status='已下單';g.carts=[{done:true}]}const src=G.get($('#gf-copy').value);if(src)g.items=(src.items||[]).map(it=>({...plain(it),auto:true,extra:0,tax:0,dom:0,cq:[]}))}
  else{g.note=$('#gf-note').value.trim();g.orderedAt=$('#gf-ord').value;g.arrivedAt=$('#gf-arr').value;g.closedAt=$('#gf-cls').value}
  {const W=ST.works||(ST.works=[...DEF.works]);let add=false;for(const w of g.works)if(!W.includes(w)){W.push(w);add=true}if(add)saveS(0)}
@@ -1710,7 +1710,7 @@ document.addEventListener('click',e=>{
  const ah=e.target.closest('a[href]');if(ah&&!ah.matches('[data-act]'))return;
  const t=e.target.closest('[data-act]');if(!t)return;if(ah)e.preventDefault();const a=t.dataset.act,g=curG();
  if(a==='close')hide();
- else if(a==='new-group')groupForm({name:'',date:today(),...lastSetup(today()),site:ST.sites?.[0]?.url||'',cur:ST.cur||'JPY',rate:num((ST.fx||DEF.fx)[ST.cur||'JPY'])||ST.rate,card:ST.card,markup:ST.markup,taxr:ST.taxr,round:ST.round,limit:ST.limit},true);
+ else if(a==='new-group')groupForm({name:'',date:today(),...lastSetup(today()),site:ST.sites?.[0]?.url||'',cur:ST.cur||'JPY',rate:rateUp(num((ST.fx||DEF.fx)[ST.cur||'JPY'])||ST.rate),card:ST.card,markup:ST.markup,taxr:ST.taxr,round:ST.round,limit:ST.limit},true);
  else if(a==='edit-group'&&g)groupForm(g,false);
  else if(a==='save-group')saveGroup();
  else if(a==='gf-work'&&draft){const w=t.dataset.w,i=draft.works.indexOf(w);if(i<0)draft.works.push(w);else draft.works.splice(i,1);t.classList.toggle('on',i<0);t.setAttribute('aria-pressed',i<0)}
@@ -1896,7 +1896,7 @@ document.addEventListener('change',e=>{
  if(t.dataset.sli!==undefined){const i=+t.dataset.sli;if(SL[i]){SL[i][3]=t.value;saveL();render()}return}
  if(t.id==='sl-bulk'&&t.value){const w=t.value,q=ui.lq.trim().toLowerCase();let n=0;SL.forEach(r=>{if((!ui.lw||(ui.lw==='未標'?!r[3]:String(r[3]||'').split('、').includes(ui.lw)))&&(!q||String(r[0]).toLowerCase().includes(q))){r[3]=w;n++}});saveL(0);render();toast(`已把 ${n} 筆標為「${w}」`);return}
  if(t.id==='sf-cur'){ST.cur=t.value;ST.rate=num((ST.fx||DEF.fx)[t.value])||ST.rate;saveS();render();return}
- if(t.id==='gf-cur'){const c=t.value,r=num((ST.fx||DEF.fx)[c]);if(r)$('#gf-rate').value=r;const u=$('#gf-rate')?.nextElementSibling;if(u)u.textContent='台幣/'+curOf(c)[1];const h=$('#gf-fxh');if(h)h.textContent=fxHint(c)+'，已帶入成本匯率';const sm=document.querySelector('.gfd summary small');if(sm)sm.textContent=sm.textContent.replace(/^(已套用設定頁的預設值，)?[^·]+· 匯率 [\d.]+/,`$1${curOf(c)[1]} · 匯率 ${r||num($('#gf-rate').value)}`);gfPreview();return}
+ if(t.id==='gf-cur'){const c=t.value,r=num((ST.fx||DEF.fx)[c]);if(r)$('#gf-rate').value=rateUp(r);const u=$('#gf-rate')?.nextElementSibling;if(u)u.textContent='台幣/'+curOf(c)[1];const h=$('#gf-fxh');if(h)h.textContent=fxHint(c)+'，已帶入成本匯率';const sm=document.querySelector('.gfd summary small');if(sm)sm.textContent=sm.textContent.replace(/^(已套用設定頁的預設值，)?[^·]+· 匯率 [\d.]+/,`$1${curOf(c)[1]} · 匯率 ${r||num($('#gf-rate').value)}`);gfPreview();return}
  if(t.dataset.sf){ST[t.dataset.sf]=t.dataset.p?num(t.value)/100:num(t.value);saveS();render();return}
  if(t.dataset.cat!==undefined){const c=ST.cats[+t.dataset.cat];c[t.dataset.k]=t.dataset.k==='s'?num(t.value):t.value.trim();saveS();return}
  if(t.dataset.site!==undefined){ST.sites[+t.dataset.site][t.dataset.k]=t.value.trim();saveS();render();return}
@@ -1907,6 +1907,9 @@ let lastG='',nextTab='';window.addEventListener('hashchange',()=>{if(modal)hide(
 
 try{ui.skipDup=JSON.parse(localStorage.getItem('daigou-skipdup')||'[]')}catch(e){}
 if(loadCache())ready=true;render();connect();
+async function fxAuto(){try{const r=await fetch('fx.json?d='+today(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
+ if(!j||!j.fx||!j.day||j.day===ST.fxDay)return;ST.fx={...(ST.fx||DEF.fx),...j.fx};ST.fxAt=j.at;ST.fxDay=j.day;const c=ST.cur||'JPY';if(num(ST.fx[c]))ST.rate=num(ST.fx[c]);saveS(0);render()}catch(e){}}
+let fxTry=0;const fxTimer=setInterval(()=>{if(++fxTry>25){clearInterval(fxTimer);return}if(ready){clearInterval(fxTimer);fxAuto()}},1500);
 let mailTry=0;const mailTimer=setInterval(()=>{if(++mailTry>25){clearInterval(mailTimer);return}if(ready&&mailOn()){clearInterval(mailTimer);mailSync(true)}},1500);
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')&&!window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
