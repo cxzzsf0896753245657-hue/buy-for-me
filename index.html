@@ -757,6 +757,12 @@ a{color:var(--blu)}
 .srt[aria-sort=ascending] i,.srt[aria-sort=descending] i{opacity:1}
 .srt button:hover{color:var(--ink,currentColor)}.srt button:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:4px}
 @media(min-width:641px){#gso{display:none}}
+.gstat{grid-template-columns:repeat(7,minmax(0,1fr))}
+@media(max-width:900px){.gstat{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:520px){.gstat{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.grid.mx th.bh{width:7em;min-width:7em;max-width:7em}
+.grid.mx th.bh button{max-width:100%}
+.grid.mx th.bh .src{display:block;font-size:11.5px;font-weight:500;color:var(--mut);overflow:hidden;text-overflow:ellipsis}
 </style>
 <main class="wrap" id="main"><p class="mut">載入中…</p></main>
 
@@ -1186,7 +1192,7 @@ function tOrders(g,s){
  const seg=`<div class="seg"><button data-act="omode" data-m="grid" aria-pressed="${mode==='grid'}">表格</button><button data-act="omode" data-m="cust" aria-pressed="${mode==='cust'}">依客人</button></div>`;
  if(mode==='cust')return tOrdersCust(g,s,seg);
  return `<div class="tools">${seg}<input class="in" id="nb" list="dl-cust" placeholder="輸入客人暱稱加入這團" style="width:16em" autocomplete="off" aria-label="加入客人"><button class="btn pri" data-act="add-buyer">加入客人</button><button class="btn" data-act="paste-order">貼上喊單</button></div>
- ${its.length?`<p class="note" style="margin:0 0 8px">點格子直接輸入數量，按 Tab 或 Enter 跳下一格；點客人名字可以改資料。</p><div class="tw mxw" data-scroll="orders"><table class="grid mx"><thead><tr><th class="st">品項</th><th class="r">團價</th><th class="r">需求</th>${B.map(x=>`<th class="bh"><button data-act="buyer-menu" data-c="${esc(x.b.cid)}" title="${esc(cname(x.b.cid))}">${esc(cname(x.b.cid))}</button></th>`).join('')}<th class="addc" rowspan="2"></th></tr>
+ ${its.length?`<p class="note" style="margin:0 0 8px">點格子直接輸入數量，按 Tab 或 Enter 跳下一格；點客人名字可以改資料。</p><div class="tw mxw" data-scroll="orders"><table class="grid mx"><thead><tr><th class="st">品項</th><th class="r">團價</th><th class="r">需求</th>${B.map(x=>`<th class="bh"><button data-act="buyer-menu" data-c="${esc(x.b.cid)}" title="${esc(cname(x.b.cid))}">${esc(cname(x.b.cid))}</button><small class="src">${esc(CU[x.b.cid]?.channel||(x.b.cid===SELF?'':'未填來源'))}</small></th>`).join('')}<th class="addc" rowspan="2"></th></tr>
  <tr class="th2"><th class="st">應付金額</th><th></th><th class="r n">${s.qty}</th>${B.map(x=>`<th class="r n">${x.b.cid===SELF?'自留':nt(x.rev)+(x.dom?`<small style="display:block;font-weight:500">含境內 ${nt(x.dom)}</small>`:'')}</th>`).join('')}</tr></thead>
  <tbody>
  ${seriesGroups(its).map(sg=>(sg.multi?`<tr class="ser"><td class="st"><b>${esc(sg.k)}</b><span class="cnt">${sg.list.length} 款</span></td><td></td><td class="r n">${sg.list.reduce((a,x)=>a+(s.dem[x.id]||0),0)||''}</td>${B.map(()=>'<td></td>').join('')}<td></td></tr>`:'')+sg.list.map(it=>`<tr class="${sg.multi?'var':''}"><td class="st" title="${esc(it.name)}"><span class="nm">${esc(sg.multi?variantOf(it):it.name)}</span></td><td class="r n mut">${nt(s.P[it.id].price)}</td><td class="r n"><b>${s.dem[it.id]||''}</b></td>${B.map(x=>{const q=num(x.b.q?.[it.id]),z=!q&&x.b.z&&x.b.z[it.id];return `<td><input class="cell q${q?' has':''}${z?' zero':''}" id="q-${esc(it.id)}-${esc(x.b.cid)}" data-q data-it="${esc(it.id)}" data-c="${esc(x.b.cid)}" inputmode="numeric" value="${q||(z?'0':'')}" aria-label="${esc(cname(x.b.cid))} ${esc(it.name)} 數量" placeholder="·"></td>`}).join('')}<td></td></tr>`).join('')).join('')}
@@ -1197,7 +1203,7 @@ function gSum(g,s){return `<section class="card gsum"><div class="gsg"><div clas
 function orderSide(g,s){
  const B=[...s.B].sort((a,b)=>b.qty-a.qty),D=(g.items||[]).filter(it=>s.dem[it.id]).sort((a,b)=>s.dem[b.id]-s.dem[a.id]);
  return `<aside class="oside ord">
- <section class="card"><h2>客人<small>${B.length} 位 · ${s.qty} 件</small></h2>${B.length?`<ul class="lst">${B.map(x=>`<li><button class="lk" style="padding:7px 0" data-act="buyer-menu" data-c="${esc(x.b.cid)}"><span class="grow"><b>${esc(cname(x.b.cid))}</b><small>${x.qty} 件${x.owed>0.5?` · <span class="neg">差 ${nt(x.owed)}</span>`:''}</small></span><span class="n">${x.b.cid===SELF?'<span class="mut">自留</span>':nt(x.rev)}</span></button></li>`).join('')}</ul>`:'<p class="mut">還沒有客人，從上方加入。</p>'}</section>
+ <section class="card"><h2>客人<small>${B.length} 位 · ${s.qty} 件</small></h2>${B.length?`<ul class="lst">${B.map(x=>`<li><button class="lk" style="padding:7px 0" data-act="buyer-menu" data-c="${esc(x.b.cid)}"><span class="grow"><b>${esc(cname(x.b.cid))}</b><small>${CU[x.b.cid]?.channel?esc(CU[x.b.cid].channel)+' · ':''}${x.qty} 件${x.owed>0.5?` · <span class="neg">差 ${nt(x.owed)}</span>`:''}</small></span><span class="n">${x.b.cid===SELF?'<span class="mut">自留</span>':nt(x.rev)}</span></button></li>`).join('')}</ul>`:'<p class="mut">還沒有客人，從上方加入。</p>'}</section>
  <section class="card"><h2>已有人訂的品項<small>${D.length} / ${(g.items||[]).length} 項</small></h2>${D.length?`<ul class="lst">${D.map(it=>`<li style="display:flex;gap:10px;padding:7px 0"><span style="flex:1">${esc(it.name)}</span><b class="n">${s.dem[it.id]}</b></li>`).join('')}</ul>`:'<p class="mut">還沒有人下單。</p>'}</section>
  </aside>`;
 }
@@ -1205,7 +1211,7 @@ function tOrdersCust(g,s,seg){
  const its=g.items||[],B=s.B,cur=B.find(x=>x.b.cid===ui.ob)||B[0];
  return `<div class="tools">${seg}<input class="in" id="nb" list="dl-cust" placeholder="輸入客人暱稱加入這團" style="width:14em" autocomplete="off" aria-label="加入客人"><button class="btn pri sm" data-act="add-buyer">加入客人</button><button class="btn sm" data-act="paste-order">貼上喊單</button></div>
  ${B.length?`<div class="seg" style="margin-bottom:14px">${B.map(x=>`<button data-act="ob" data-c="${esc(x.b.cid)}" aria-pressed="${x===cur}">${esc(cname(x.b.cid))}${x.qty?`<em>${x.qty}</em>`:''}</button>`).join('')}</div>`:''}
- ${cur?`<div class="card"><h2>${esc(cname(cur.b.cid))}<small>${cur.qty} 件 · ${cur.b.cid===SELF?'自留':'應付 '+nt(cur.rev)+(cur.dom?'（含境內 '+nt(cur.dom)+'）':'')}</small></h2>${cur.b.cid===SELF?'':`<div class="row" style="margin:-4px 0 6px"><button class="btn sm" data-act="dsplit" data-c="${esc(cur.b.cid)}" aria-pressed="${cur.b.split!==false}">可均分境內：${cur.b.split===false?'否':'是'}</button></div>`}
+ ${cur?`<div class="card"><h2>${esc(cname(cur.b.cid))}<small>${CU[cur.b.cid]?.channel?esc(CU[cur.b.cid].channel)+' · ':''}${cur.qty} 件 · ${cur.b.cid===SELF?'自留':'應付 '+nt(cur.rev)+(cur.dom?'（含境內 '+nt(cur.dom)+'）':'')}</small></h2>${cur.b.cid===SELF?'':`<div class="row" style="margin:-4px 0 6px"><button class="btn sm" data-act="dsplit" data-c="${esc(cur.b.cid)}" aria-pressed="${cur.b.split!==false}">可均分境內：${cur.b.split===false?'否':'是'}</button></div>`}
  ${its.length?`<ul class="lst">${its.map(it=>{const q=num(cur.b.q?.[it.id]);return `<li style="display:flex;align-items:center;gap:10px;padding:8px 0"><span class="grow" style="flex:1${q?';font-weight:700':''}">${esc(it.name)}<small class="mut" style="display:block;font-weight:500">${nt(s.P[it.id].price)}</small></span>
  <button class="btn sm" data-act="qstep" data-it="${esc(it.id)}" data-c="${esc(cur.b.cid)}" data-d="-1" aria-label="減少" ${q?'':'disabled'}>−</button><b class="n" style="min-width:2em;text-align:center${q?';background:var(--yel);color:#101418;border-radius:6px':''}">${q}</b><button class="btn sm" data-act="qstep" data-it="${esc(it.id)}" data-c="${esc(cur.b.cid)}" data-d="1" aria-label="增加">＋</button></li>`}).join('')}</ul>`:'<p class="mut">先到「品項定價」加入品項。</p>'}</div>`:'<div class="empty"><p>先加入客人，再幫他點選要買的品項。</p></div>'}`;
 }
