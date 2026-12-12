@@ -8,12 +8,9 @@ WANT = ['JPY', 'KRW', 'USD', 'CNY', 'HKD', 'THB', 'EUR', 'GBP']
 req = urllib.request.Request(URL, headers={'User-Agent': 'Mozilla/5.0'})
 raw = urllib.request.urlopen(req, timeout=30).read().decode('utf-8-sig')
 rows = list(csv.reader(io.StringIO(raw)))
-head = [h.strip() for h in rows[0]]
-# 標題列：幣別,匯率,現金,即期,遠期…,匯率,現金,即期,遠期…（前半是本行買入，後半是本行賣出）
-sell = [i for i, h in enumerate(head) if h == '匯率'][1]
-cash_i = head.index('現金', sell)
-spot_i = head.index('即期', sell)
-
+# 每列是：幣別,本行買入,現金,即期,遠期…,本行賣出,現金,即期,遠期…；用「本行賣出」那格往後找，不依賴標題列
+if not any('本行賣出' in [c.strip() for c in r] for r in rows):
+    sys.exit('臺銀回傳的格式看不懂，前 300 字：' + raw[:300])
 def val(r, i):
     try:
         v = float(r[i])
@@ -28,9 +25,13 @@ for r in rows[1:]:
     code = r[0].strip()[:3]
     if code not in WANT:
         continue
-    v = val(r, spot_i)
+    cells = [c.strip() for c in r]
+    if '本行賣出' not in cells:
+        continue
+    k = cells.index('本行賣出')
+    v = val(cells, k + 2)
     if v is None:
-        v = val(r, cash_i)
+        v = val(cells, k + 1)
         if v is not None:
             used_cash.append(code)
     if v is not None:
