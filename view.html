@@ -40,18 +40,7 @@ td.ck{text-align:center}
 .s-0{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
 .s-1{background:color-mix(in srgb,var(--blu) 13%,transparent);color:var(--blu)}
 .warn{color:var(--red);font-weight:600}
-.facts{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13.5px;margin:2px 0 8px}.facts b{color:var(--mut);font-weight:600;margin-right:4px}
-h3{font-size:13.5px;margin:10px 0 4px;color:var(--mut)}
-.items{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:2px 16px;font-size:13.5px}
-.items li{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--line);padding:2px 0}
-.items .p{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
-.carts{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
-.cart{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13.5px;background:var(--bg)}
-.cart .h{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:4px}
-.row{display:flex;justify-content:space-between;gap:8px;padding:1px 0}
-.row .t{overflow-wrap:anywhere}.row .q{white-space:nowrap;font-variant-numeric:tabular-nums}
-.left{color:var(--grn);font-weight:700}.full{color:var(--mut)}
-.note{font-size:12.5px;color:var(--mut);margin:6px 0 0}
+h3{font-size:15px;margin:20px 0 6px}
 .empty{text-align:center;color:var(--mut);padding:36px 10px}
 footer{color:var(--mut);font-size:12.5px;text-align:center;margin-top:18px}
 .mp{display:none}
@@ -60,14 +49,57 @@ footer{color:var(--mut);font-size:12.5px;text-align:center;margin-top:18px}
 .dv{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:16px}
 .dv h2{font-size:20px;margin:0;line-height:1.3}
 .dv .top{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;margin-bottom:4px}
-.stg{list-style:none;margin:14px 0 6px;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
-.stg li{font-size:12.5px;text-align:center;color:var(--mut)}
-.stg li::before{content:'';display:block;height:6px;border-radius:3px;background:var(--pan2);margin-bottom:5px}
-.stg li.on{color:var(--ink);font-weight:600}.stg li.on::before{background:var(--grn)}
-.stg small{display:block;font-weight:400;color:var(--mut);font-size:11.5px}
 @media(max-width:600px){main{padding:12px 6px 32px}col.ship{width:52px}col.ck,th.ckh,td.ck{display:none}thead th{font-size:12px;padding:7px 2px}td{padding:7px 3px}td.nm{padding-left:6px}.gn{font-size:14.5px}td.sh{font-size:12.5px}
  .mp{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut);margin-top:3px}
- .stg{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:10px}.dv{padding:14px 12px}}
+ .dv{padding:14px 12px}}
+.stp{list-style:none;margin:16px 0 4px;padding:0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));position:relative}
+.stp li{position:relative;text-align:center;font-size:12.5px;color:var(--mut);padding:0 2px}
+.stp li::before{content:'';position:absolute;top:13px;left:-50%;width:100%;height:3px;background:var(--pan2);z-index:0}
+.stp li:first-child::before{display:none}
+.stp li.on::before,.stp li.cur::before{background:var(--grn)}
+.stp .dot{position:relative;z-index:1;display:grid;place-items:center;width:28px;height:28px;margin:0 auto 4px;border-radius:50%;background:var(--pan2);color:var(--mut);font-weight:700;font-size:13px;border:2px solid var(--bg)}
+.stp li.on .dot{background:var(--grn);color:#fff}
+.stp li.cur .dot{background:var(--bg);color:var(--grn);border-color:var(--grn);box-shadow:0 0 0 3px color-mix(in srgb,var(--grn) 20%,transparent)}
+.stp .lb{display:block;font-weight:600;line-height:1.3}.stp li.on .lb{color:var(--ink)}.stp li.cur .lb{color:var(--grn);font-weight:800}
+.stp em{display:block;font-style:normal;font-size:11px;font-weight:700}
+.stp small{display:block;font-size:11.5px;color:var(--mut);min-height:1em}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:14px 0 4px}
+.tile{background:var(--pan);border-radius:12px;padding:10px 12px}
+.tile b{display:block;font-size:12.5px;color:var(--mut);font-weight:600}
+.tile strong{display:block;font-size:18px;line-height:1.3;margin-top:2px}
+.tile small{display:block;font-size:12.5px;color:var(--mut)}
+.tile.hot{background:color-mix(in srgb,var(--red) 10%,transparent)}.tile.hot strong{color:var(--red)}
+.lg{font-size:12.5px;color:var(--mut);margin:0 0 8px}
+.mx{overflow-x:auto;border:1px solid var(--line);border-radius:12px;-webkit-overflow-scrolling:touch}
+table.slots{border-collapse:separate;border-spacing:0;width:100%;table-layout:auto;font-size:14px}
+table.slots th,table.slots td{padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+table.slots tbody tr:last-child>*{border-bottom:0}
+table.slots thead th{position:static;background:var(--pan);color:var(--ink);font-size:13px;text-align:center;vertical-align:bottom}
+table.slots thead th.it{text-align:left}
+table.slots th.it{position:sticky;left:0;z-index:1;background:var(--bg);text-align:left;font-weight:500;white-space:normal;min-width:120px}
+table.slots thead th.it{background:var(--pan)}
+table.slots td.pr{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+table.slots.only td.pr{width:1%}
+table.slots .cc{text-align:center;min-width:76px}
+table.slots th.cc span{display:block}
+table.slots th.cc small{display:block;font-size:11.5px;font-weight:600;margin-top:1px}
+small.need{color:var(--red)}small.ok{color:var(--grn)}
+td.op{background:color-mix(in srgb,var(--grn) 9%,transparent);color:var(--grn)}td.op small{color:var(--mut);margin-left:2px}
+td.fl{color:var(--mut);font-size:13px}
+td.na{color:var(--line)}
+.mpr{display:none}
+@media(max-width:600px){
+ .stp{grid-template-columns:1fr;gap:0;margin:14px 0 4px}
+ .stp li{display:grid;grid-template-columns:28px 1fr auto;align-items:center;gap:10px;text-align:left;padding:3px 0}
+ .stp li::before{top:-50%;left:13px;width:3px;height:100%}
+ .stp .dot{margin:0;width:26px;height:26px;font-size:12px}
+ .stp em{display:inline;margin-left:6px}
+ .stp li:not(.on):not(.cur) small{display:none}
+ table.slots td.pr,table.slots th.pr{display:none}
+ .mpr{display:block;font-size:12.5px;color:var(--mut);font-weight:600}
+ table.slots th,table.slots td{padding:7px 8px}
+ table.slots .cc{min-width:64px}
+}
 </style>
 </head>
 <body>
@@ -103,23 +135,29 @@ const COLS=[['下單',(g,i)=>i>=1,'orderedAt'],['官方出貨',(g,i)=>i>=2||(i>=
 const stage=g=>{const i=ix(g);if(i===0)return '收單中';if(i===7)return '已結團';let n='';COLS.forEach(([t,f])=>{if(f(g,i))n=t});return n}
 let L=[],ids=[],flt='進行中';
 function detail(g){
- const i=ix(g),facts=[];
- if(g.status==='收單中'&&g.due)facts.push(['收單截止',`${dt(g.due)}　${left(g.due)}`]);
- if((g.status==='收單中'||g.status==='已下單')&&g.orderDue)facts.push(['下單截止',dt(g.orderDue)]);
- if(g.eta)facts.push(['官方預計出貨',esc(g.eta)]);
- if(g.arriveEst)facts.push(['預計抵台',esc(g.arriveEst)]);
- const items=(g.items||[]).filter(it=>it.t);
- const carts=g.status==='結團'?'':(g.carts||[]).map(c=>{
-  const rows=(c.rows||[]).map(r=>{const cap=num(r.c),u=Math.min(num(r.u),cap),rest=cap-u;
-   const q=r.x?'<span class="full">這車已選別種</span>':rest>0?`<span class="left">剩 ${rest}</span> / ${cap}`:`<span class="full">已滿</span> / ${cap}`;
-   return `<div class="row"><span class="t">${esc(r.t)}</span><span class="q">${q}</span></div>`}).join('');
-  const min=num(g.minCart),tag=c.ok?'<span class="chip s-1">已下單</span>':min&&g.live?(num(c.tot)>=min?'<span class="chip">夠下單了</span>':`<span class="chip">還差 ${min-num(c.tot)} 個</span>`):'';
-  return `<div class="cart"><div class="h"><span>第 ${num(c.n)} 車</span>${tag}</div>${rows||'<p class="note">還沒有品項</p>'}</div>`}).join('');
+ const i=ix(g),closed=i===7,live=i===0;
+ // 進度：收單中加上七個欄位，最後一個打勾的就是目前階段
+ const ST=[['收單中',()=>true,'date'],...COLS],done=ST.map(([t,f])=>f(g,i)),cur=closed?-1:done.lastIndexOf(true);
+ const steps=`<ol class="stp">${ST.map(([t,f,k],j)=>`<li class="${j===cur?'cur':done[j]?'on':''}"><span class="dot">${done[j]&&j!==cur?'✓':j+1}</span><span class="lb">${t}${j===cur?'<em>目前</em>':''}</span><small>${done[j]&&k&&g[k]?dt(g[k]):''}</small></li>`).join('')}</ol>`;
+ // 重要日期
+ const T=[];
+ if(live&&g.due){const ms=endOf(g.due)-Date.now();T.push(['收單截止',ms<0?'已截止':ms<864e5?`剩 ${Math.max(1,Math.floor(ms/36e5))} 小時`:`剩 ${Math.floor(ms/864e5)} 天`,dt(g.due),ms>=0&&ms<2*864e5?'hot':''])}
+ if(i<=1&&g.orderDue)T.push(['下單截止',dt(g.orderDue),'','']);
+ if(g.eta&&!closed)T.push(['官方預計出貨',esc(g.eta),'','']);
+ if(g.arriveEst&&!closed)T.push(['預計抵台',esc(g.arriveEst),'','']);
+ const tiles=T.length?`<div class="tiles">${T.map(([a,b,c,h])=>`<div class="tile ${h}"><b>${a}</b><strong>${b}</strong>${c?`<small>${c}</small>`:''}</div>`).join('')}</div>`:'';
+ // 品項和名額放同一張表：每列一個品項，每欄一車
+ const P=new Map((g.items||[]).map(it=>[it.t,it.p])),C=live?(g.carts||[]):[],R=[];
+ const seen=new Map();for(const c of C)for(const r of c.rows||[])if(!seen.has(r.t)){seen.set(r.t,R.length);R.push({t:r.t,p:r.p??P.get(r.t)})}
+ if(!R.length)for(const it of g.items||[])if(it.t)R.push({t:it.t,p:it.p});
+ const pr=p=>p===undefined||p===''||p===0?'':typeof p==='number'?'$'+p.toLocaleString():'$'+esc(p);
+ const min=num(g.minCart);
+ const head=C.map(c=>{const t=num(c.tot),need=min?min-t:0;return `<th class="cc"><span>第 ${num(c.n)} 車</span><small class="${need>0?'need':'ok'}">${need>0?`還差 ${need} 個`:min?'可以下單':`已登記 ${t} 個`}</small></th>`}).join('');
+ const body=R.map(r=>`<tr><th class="it">${esc(r.t)}<span class="mpr">${pr(r.p)}</span></th><td class="pr">${pr(r.p)}</td>${C.map(c=>{const x=(c.rows||[]).find(y=>y.t===r.t);if(!x)return '<td class="cc na">—</td>';if(x.x)return '<td class="cc na" title="這一車已經選了同系列的另一種">—</td>';const cap=num(x.c),rest=cap-Math.min(num(x.u),cap);return rest>0?`<td class="cc op"><b>剩 ${rest}</b>${cap>1?`<small>/${cap}</small>`:''}</td>`:'<td class="cc fl">已滿</td>'}).join('')}</tr>`).join('');
+ const legend=live&&C.length?`<p class="lg">${min?`每車登記滿 ${min} 個才會下單。`:''}綠色是還能登記的名額，最後一車滿了會再開下一車。${C.some(c=>(c.rows||[]).some(r=>r.x))?'「—」是這一車已經選了同系列的另一種。':''}</p>`:'';
+ const table=R.length?`<h3>${live&&C.length?'品項和每車剩下的名額':'品項'}</h3>${legend}<div class="mx"><table class="slots${C.length?'':' only'}"><thead><tr><th class="it">品項</th><th class="pr">團價</th>${head}</tr></thead><tbody>${body}</tbody></table></div>`:'';
  return `<a class="back" href="#">← 回到全部團</a><div class="dv"><div class="top"><div><h2>${esc(g.name)}</h2>${(g.works||[]).length?`<div class="gs">${esc(g.works.join('、'))}</div>`:''}</div><span class="chip${i===0?' s-0':i<7?' s-1':''}">${esc(stage(g))}</span></div>
- <ol class="stg">${COLS.map(([t,f,k])=>`<li class="${f(g,i)?'on':''}">${t}<small>${f(g,i)&&k&&g[k]?dt(g[k]):'&nbsp;'}</small></li>`).join('')}</ol>
- ${facts.length?`<div class="facts">${facts.map(([a,b])=>`<span><b>${a}</b>${b}</span>`).join('')}</div>`:''}
- ${items.length?`<h3>品項</h3><ul class="items">${items.map(it=>`<li><span>${esc(it.t)}</span>${num(it.p)>0?`<span class="p">$${num(it.p).toLocaleString()}</span>`:''}</li>`).join('')}</ul>`:''}
- ${carts?`<h3>每車名額</h3><div class="carts">${carts}</div>${g.live&&g.status==='收單中'?`<p class="note">${num(g.minCart)?`每車至少 ${num(g.minCart)} 個才會下單。`:''}最後一車滿了會再開下一車。</p>`:''}`:''}</div>`}
+ ${steps}${tiles}${table}</div>`}
 function row(g,k){
  const i=ix(g),sh=ship(g);
  const sub=[i===0?`<span class="chip s-0">收單中</span>${g.due?' '+left(g.due):''}`:'',(g.works||[]).length?esc(g.works.join('、')):''].filter(Boolean).join(' · ');

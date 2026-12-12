@@ -902,13 +902,13 @@ function pubDoc(g){
  let n,used;
  if(live){const p=cartPlan(g,s);n=Math.max(1,p.n);used=(it,ci)=>{const x=p.plan.get(it.id);if(!x)return 0;const j=ci-x.st;return j<0?0:(x.parts[j]||0)}}
  else{n=C.length;used=(it,ci)=>Math.max(0,Math.round(num((it.cq||[])[ci])))}
- const carts=[];
+ const PR=it=>Math.round(num(s.P[it.id]?.price))||0,carts=[];
  for(let ci=0;ci<n;ci++){const rows=[];let tot=0;
   for(const [ser,list] of serMap(g)){
-   for(const it of list.filter(x=>!modeOf(x))){const u=used(it,ci);tot+=u;rows.push({t:String(it.name||''),u,c:limOf(g,it)})}
+   for(const it of list.filter(x=>!modeOf(x))){const u=used(it,ci);tot+=u;rows.push({t:String(it.name||''),u,c:limOf(g,it),p:PR(it)})}
    const modes=[...new Set(list.map(modeOf).filter(Boolean))],pick=modes.filter(m=>list.some(it=>modeOf(it)===m&&used(it,ci)>0));
    for(const m of modes){const inm=list.filter(it=>modeOf(it)===m),u=inm.reduce((a,it)=>a+used(it,ci),0);tot+=u;
-    rows.push({t:String(ser)+' '+m,u,c:modeLim(g,list,m),i:inm.length>1?inm.map(it=>variantOf(it)||String(it.name||'')).join('、'):'',x:pick.length&&!pick.includes(m)?1:0})}}
+    rows.push({t:String(ser)+' '+m,u,c:modeLim(g,list,m),p:(a=>a.length>1?Math.min(...a)+'～'+Math.max(...a):a[0]||0)([...new Set(inm.map(PR))]),i:inm.length>1?inm.map(it=>variantOf(it)||String(it.name||'')).join('、'):'',x:pick.length&&!pick.includes(m)?1:0})}}
   carts.push({n:ci+1,tot,ok:!live&&!!(C[ci]&&C[ci].done),rows})}
  const e=gEta(g),str=v=>v?String(v):'',oc=C.filter(c=>c.ord&&!(c.mail&&c.mail.st==='cancel')),ref=g.orderedAt||g.date;
  const etas=[...new Set(oc.map(c=>c.mail&&c.mail.eta).filter(Boolean))].sort((a,b)=>(etaKey(a,ref)??9e15)-(etaKey(b,ref)??9e15));
