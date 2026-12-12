@@ -22,10 +22,11 @@ h1{font-size:21px;margin:2px 0}
 .seg em{font-style:normal;opacity:.6;margin-left:4px}
 .tw{background:var(--bg);border:1px solid var(--line);border-radius:12px;overflow:hidden}
 table{width:100%;border-collapse:collapse;table-layout:fixed}
-thead th{position:sticky;top:0;z-index:2;background:var(--hd);color:#fff;font-size:13px;font-weight:700;padding:8px 4px;text-align:center}
+thead th{position:sticky;top:0;z-index:2;background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line);box-shadow:0 1px 0 var(--line);font-size:13px;font-weight:700;padding:8px 4px;text-align:center}
 thead th.nm{text-align:left;padding-left:10px}
 col.ship{width:76px}
 thead th{white-space:nowrap}
+thead th.ckh{background:var(--bg);color:var(--ink);border-top:4px solid var(--pan2);font-size:13px;text-align:center;padding:9px 2px 8px}
 @media(max-width:820px){thead th.ckh{font-size:12px;padding:8px 2px}}
 tbody tr.g{cursor:pointer;border-top:1px solid var(--line)}
 tbody tr.g:hover{background:var(--pan)}
@@ -54,7 +55,7 @@ footer{color:var(--mut);font-size:12.5px;text-align:center;margin-top:18px}
 @media(max-width:600px){main{padding:12px 6px 32px}col.ship{width:52px}col.ck,th.ckh,td.ck{display:none}thead th{font-size:12px;padding:7px 2px}td{padding:7px 3px}td.nm{padding-left:6px}.gn{font-size:14.5px}td.sh{font-size:12.5px}
  .mp{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut);margin-top:3px}
  .dv{padding:14px 12px}}
-.stp{list-style:none;margin:16px 0 4px;padding:0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));position:relative}
+.stp{list-style:none;margin:16px 0 4px;padding:0;display:grid;grid-template-columns:repeat(9,minmax(0,1fr));position:relative}
 .stp li{position:relative;text-align:center;font-size:12.5px;color:var(--mut);padding:0 2px}
 .stp li::before{content:'';position:absolute;top:13px;left:-50%;width:100%;height:3px;background:var(--pan2);z-index:0}
 .stp li:first-child::before{display:none}
@@ -134,13 +135,14 @@ function ship(g){const t=String(g.eta1||g.eta||'').replace(/[０-９]/g,c=>Strin
  const x={上:'上旬',初:'上旬',中:'中旬',下:'下旬',末:'下旬'}[m[2]]||'';return{m:+m[1],x}}
 // 進度欄：下單、官方出貨、抵台、寄出
 const ix=g=>Math.max(0,STS.indexOf(g.status));
-const COLS=[['下單',(g,i)=>i>=1,'orderedAt'],['官方出貨',(g,i)=>i>=2||(i>=1&&!!g.offShip),''],['抵達集運',(g,i)=>i>=2,'fwdAt'],['申請打包',(g,i)=>i>=3,'packAt'],['抵台整理中',(g,i)=>i>=4,'arrivedAt'],['通知團員',(g,i)=>i>=5,'notifyAt'],['出貨',(g,i)=>i>=6,'shippedAt']];
-const stage=g=>{const i=ix(g);if(i===0)return '收單中';if(i===7)return '已結團';let n='';COLS.forEach(([t,f])=>{if(f(g,i))n=t});return n}
+// 名稱跟帳本的進度一樣；官方出貨是看官方信件自動打勾
+const COLS=[['已下單',(g,i)=>i>=1,'orderedAt'],['官方出貨',(g,i)=>i>=2||(i>=1&&!!g.offShip),''],['抵達集運',(g,i)=>i>=2,'fwdAt'],['申請打包',(g,i)=>i>=3,'packAt'],['已到貨',(g,i)=>i>=4,'arrivedAt'],['通知團員',(g,i)=>i>=5,'notifyAt'],['已寄出',(g,i)=>i>=6,'shippedAt'],['結團',(g,i)=>i>=7,'closedAt']];
+const stage=g=>{const i=ix(g);if(i===0)return '收單中';let n='';COLS.forEach(([t,f])=>{if(f(g,i))n=t});return n}
 let L=[],ids=[],flt='進行中';
 function detail(g){
  const i=ix(g),closed=i===7,live=i===0;
  // 進度：收單中加上七個欄位，最後一個打勾的就是目前階段
- const ST=[['收單中',()=>true,'date'],...COLS],done=ST.map(([t,f])=>f(g,i)),cur=closed?-1:done.lastIndexOf(true);
+ const ST=[['收單中',()=>true,'date'],...COLS],done=ST.map(([t,f])=>f(g,i)),cur=done.lastIndexOf(true);
  const steps=`<ol class="stp">${ST.map(([t,f,k],j)=>`<li class="${j===cur?'cur':done[j]?'on':''}"><span class="dot">${done[j]&&j!==cur?'✓':j+1}</span><span class="lb">${t}${j===cur?'<em>目前</em>':''}</span><small>${done[j]&&k&&g[k]?dt(g[k]):''}</small></li>`).join('')}</ol>`;
  // 重要日期
  const T=[];
