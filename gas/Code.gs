@@ -165,12 +165,13 @@ function parseMyship(subject, body, date, html) {
   var no = (text.match(/CM\d{10,}/) || [])[0] || '';
   if (!no) return null;
   var money = function (s) { var m = String(s || '').match(/[\d,]+/); return m ? parseInt(m[0].replace(/,/g, ''), 10) : null; };
-  var r = { type: type, date: (date instanceof Date ? date : new Date(date)).toISOString(), orderNo: no, shop: '', items: [], total: null };
+  var r = { type: type, date: (date instanceof Date ? date : new Date(date)).toISOString(), orderNo: no, shop: '', pay: '', items: [], total: null };
   if (type === 'ordered' && html) {
     var rows = tableRows(html), inItems = false;
     rows.forEach(function (c) {
       var k = c[0] || '';
       if (/^賣場名稱/.test(k)) r.shop = c[1] || '';
+      else if (/^付款方式/.test(k)) r.pay = c[1] || '';
       else if (/^商品名稱$/.test(k) && /單價/.test(c[1] || '')) inItems = true;
       else if (/^商品總額|^運費|^訂單總額|^買家回饋/.test(k)) { inItems = false; if (/^訂單總額/.test(k)) r.total = money(c[1]); }
       else if (inItems && c.length >= 4) r.items.push({ name: k, price: money(c[1]), qty: money(c[2]) || 1, sub: money(c[3]) });
