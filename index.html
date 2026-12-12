@@ -907,10 +907,11 @@ function pubDoc(g){
    for(const m of modes){const inm=list.filter(it=>modeOf(it)===m),u=inm.reduce((a,it)=>a+used(it,ci),0);tot+=u;
     rows.push({t:String(ser)+' '+m,u,c:modeLim(g,list,m),i:inm.length>1?inm.map(it=>variantOf(it)||String(it.name||'')).join('、'):'',x:pick.length&&!pick.includes(m)?1:0})}}
   carts.push({n:ci+1,tot,ok:!live&&!!(C[ci]&&C[ci].done),rows})}
- const e=gEta(g),str=v=>v?String(v):'';
+ const e=gEta(g),str=v=>v?String(v):'',oc=C.filter(c=>c.ord&&!(c.mail&&c.mail.st==='cancel')),ref=g.orderedAt||g.date;
+ const etas=[...new Set(oc.map(c=>c.mail&&c.mail.eta).filter(Boolean))].sort((a,b)=>(etaKey(a,ref)??9e15)-(etaKey(b,ref)??9e15));
  return{v:1,name:str(g.name),status:st,works:(g.works||[]).map(String),date:str(g.date),due:str(g.due),orderDue:str(g.orderDue),
   orderedAt:str(g.orderedAt),arrivedAt:str(g.arrivedAt),shippedAt:str(g.shippedAt),closedAt:str(g.closedAt),
-  eta:e.txt&&e.txt!=='等待信件'?e.txt:'',arriveEst:str(g.arriveEst),minCart:num(g.minCart)||0,live,
+  eta:e.txt&&e.txt!=='等待信件'?e.txt:'',eta1:str(etas[0]),offShip:!!e.done,arriveEst:str(g.arriveEst),minCart:num(g.minCart)||0,live,
   items:(g.items||[]).map(it=>({t:String(it.name||''),p:Math.round(num(s.P[it.id]?.price))||0})),carts,at:Date.now()}}
 function pubQ(g){if(!g||!g.pub||!pubOn()||isStock(g))return;const id=g.id;clearTimeout(PUBT.get(id));
  PUBT.set(id,setTimeout(()=>{PUBT.delete(id);const x=G.get(id);if(!x||!x.pub)return;pubRef(id).set(pubDoc(x)).then(()=>{delete DIAG.pubErr}).catch(e=>{DIAG.pubErr=(e&&e.code)||String(e)})},1500))}

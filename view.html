@@ -8,52 +8,64 @@
 <title>開團進度</title>
 <link rel="icon" href="icon-192.png">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1c20);--ground:light-dark(#f5f6f8,#111316);--ink:light-dark(#101418,#e8e9ec);--mut:light-dark(#5b616b,#a3a8b1);--line:light-dark(#e2e4e8,#2d3036);--pan:light-dark(#f2f3f5,#22252a);--pan2:light-dark(#e7e9ec,#2d3036);--red:light-dark(#ba1a1a,#ffb4ab);--grn:light-dark(#2e6b30,#8dd88a);--blu:light-dark(#2c5a92,#9cc2ff);--pur:light-dark(#6a4fc4,#c3b3ff)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1c20);--ground:light-dark(#f5f6f8,#111316);--ink:light-dark(#101418,#e8e9ec);--mut:light-dark(#5b616b,#a3a8b1);--line:light-dark(#e2e4e8,#2d3036);--pan:light-dark(#f2f3f5,#22252a);--pan2:light-dark(#e7e9ec,#2d3036);--red:light-dark(#ba1a1a,#ffb4ab);--grn:light-dark(#2e6b30,#8dd88a);--blu:light-dark(#2c5a92,#9cc2ff);--pur:light-dark(#6a4fc4,#c3b3ff);--hd:light-dark(#1f3d7a,#2b4a86)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
-main{max-width:760px;margin:0 auto;padding:20px 14px 48px}
-h1{font-size:22px;margin:4px 0 2px}h2{font-size:19px;margin:0;line-height:1.3}
-.sub{color:var(--mut);font-size:14px;margin:0 0 16px}
-.card{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 14px}
-.top{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
-.chip{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:8px;background:var(--pan2);white-space:nowrap}
+body{margin:0;background:var(--ground);color:var(--ink);font:15px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif}
+main{max-width:980px;margin:0 auto;padding:16px 10px 40px}
+h1{font-size:21px;margin:2px 0}
+.sub{color:var(--mut);font-size:13.5px;margin:0 0 12px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 10px}
+.tools input[type=search]{flex:1 1 220px;font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{font:inherit;font-size:13.5px;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg em{font-style:normal;opacity:.6;margin-left:4px}
+.tw{background:var(--bg);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+thead th{position:sticky;top:0;z-index:2;background:var(--hd);color:#fff;font-size:13px;font-weight:700;padding:8px 4px;text-align:center}
+thead th.nm{text-align:left;padding-left:10px}
+col.ship{width:76px}col.ck{width:64px}
+tbody tr.g{cursor:pointer;border-top:1px solid var(--line)}
+tbody tr.g:hover{background:var(--pan)}
+tbody tr.g[aria-expanded=true]{background:var(--pan)}
+td{padding:7px 4px;vertical-align:middle}
+td.sh{text-align:center;font-size:13.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.sh b{display:block;font-size:14px}td.sh small{color:var(--mut)}
+td.nm{padding-left:10px}
+.gn{font-weight:600;overflow-wrap:anywhere}
+.gs{font-size:12.5px;color:var(--mut);display:flex;flex-wrap:wrap;gap:2px 8px;align-items:center;margin-top:1px}
+td.ck{text-align:center}
+.box{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:5px;border:1.5px solid var(--line);color:transparent;font-size:14px;line-height:1}
+.box.on{background:var(--grn);border-color:var(--grn);color:#fff}
+.chip{display:inline-block;font-size:12px;font-weight:600;padding:1px 8px;border-radius:7px;background:var(--pan2);white-space:nowrap}
 .s-0{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
 .s-1{background:color-mix(in srgb,var(--blu) 13%,transparent);color:var(--blu)}
-.s-2{background:color-mix(in srgb,var(--grn) 16%,transparent);color:var(--grn)}
-.s-3{background:color-mix(in srgb,var(--pur) 15%,transparent);color:var(--pur)}
-.s-4{background:var(--pan2);color:var(--mut)}
-.works{color:var(--mut);font-size:13.5px;margin-top:2px}
-.steps{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;list-style:none;margin:14px 0 10px;padding:0}
-.steps li{font-size:12.5px;text-align:center;color:var(--mut)}
-.steps li::before{content:'';display:block;height:6px;border-radius:3px;background:var(--pan2);margin-bottom:5px}
-.steps li.done::before{background:color-mix(in srgb,var(--grn) 55%,transparent)}
-.steps li.cur{color:var(--ink);font-weight:700}.steps li.cur::before{background:var(--grn)}
-.steps small{display:block;font-weight:400;color:var(--mut);font-size:11.5px}
-.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px 14px;margin:10px 0 0;font-size:14px}
-.facts div{background:var(--pan);border-radius:10px;padding:6px 10px}.facts b{display:block;font-size:12px;color:var(--mut);font-weight:600}
 .warn{color:var(--red);font-weight:600}
-h3{font-size:14.5px;margin:16px 0 6px;color:var(--mut)}
-.items{list-style:none;margin:0;padding:0;display:grid;gap:4px;font-size:14.5px}
-.items li{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--line);padding:3px 0}
+.arr{display:inline-block;transition:transform .15s;color:var(--mut);font-size:11px;margin-right:4px}
+tr.g[aria-expanded=true] .arr{transform:rotate(90deg)}
+tr.d td{padding:4px 10px 14px;background:var(--pan)}
+.facts{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13.5px;margin:2px 0 8px}.facts b{color:var(--mut);font-weight:600;margin-right:4px}
+h3{font-size:13.5px;margin:10px 0 4px;color:var(--mut)}
+.items{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:2px 16px;font-size:13.5px}
+.items li{display:flex;justify-content:space-between;gap:10px;border-bottom:1px dashed var(--line);padding:2px 0}
 .items .p{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
-.carts{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
-.cart{border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14px}
-.cart .h{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:6px}
-.row{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
+.carts{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.cart{border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13.5px;background:var(--bg)}
+.cart .h{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:4px}
+.row{display:flex;justify-content:space-between;gap:8px;padding:1px 0}
 .row .t{overflow-wrap:anywhere}.row .q{white-space:nowrap;font-variant-numeric:tabular-nums}
-.row .i{display:block;font-size:12px;color:var(--mut)}
 .left{color:var(--grn);font-weight:700}.full{color:var(--mut)}
-.bar{height:5px;border-radius:3px;background:var(--pan2);overflow:hidden;margin:2px 0 4px}.bar i{display:block;height:100%;background:var(--blu)}
 .note{font-size:12.5px;color:var(--mut);margin:6px 0 0}
-details.old summary{cursor:pointer;color:var(--mut);margin:20px 0 10px}
-.empty{text-align:center;color:var(--mut);padding:40px 10px}
-footer{color:var(--mut);font-size:12.5px;text-align:center;margin-top:24px}
+.empty{text-align:center;color:var(--mut);padding:36px 10px}
+footer{color:var(--mut);font-size:12.5px;text-align:center;margin-top:18px}
+@media(max-width:560px){main{padding:12px 6px 32px}col.ship{width:54px}col.ck{width:38px}thead th{font-size:11.5px;padding:6px 1px;line-height:1.2}td{padding:6px 2px}td.nm{padding-left:6px}.gn{font-size:14px}.box{width:18px;height:18px}td.sh{font-size:12.5px}}
 </style>
 </head>
 <body>
 <main>
 <h1>開團進度</h1>
-<p class="sub">這裡只顯示每團目前的進度和每車剩下的名額。</p>
+<p class="sub">點一團可以看截止時間、品項和每車剩下的名額。</p>
+<div class="tools"><input type="search" id="q" placeholder="搜尋團名或作品…" aria-label="搜尋團"><div class="seg" id="seg"></div></div>
 <div id="app"><p class="empty">載入中…</p></div>
 <footer id="ft"></footer>
 </main>
@@ -65,44 +77,67 @@ footer{color:var(--mut);font-size:12.5px;text-align:center;margin-top:24px}
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>{const n=Number(v);return isFinite(n)?n:0};
-const STS=['收單中','已下單','已到貨','已寄出','結團'],DK=['date','orderedAt','arrivedAt','shippedAt','closedAt'];
+const STS=['收單中','已下單','已到貨','已寄出','結團'];
 const z=n=>String(n).padStart(2,'0');
 const dt=v=>{if(!v)return'';const s=String(v),[d,t]=s.split('T'),p=d.split('-');if(p.length<3)return esc(s);return `${+p[1]}/${+p[2]}`+(t?' '+t.slice(0,5):'')};
 const endOf=v=>{const s=String(v||'');if(!s)return NaN;return Date.parse(s.includes('T')?s:s+'T23:59')};
 function left(v){const ms=endOf(v)-Date.now();if(isNaN(ms))return'';if(ms<0)return '<span class="warn">已截止</span>';const h=ms/36e5;
  return h<24?`<span class="warn">剩 ${Math.max(1,Math.floor(h))} 小時</span>`:`剩 ${Math.floor(h/24)} 天`}
-function card(g){
- const ci=Math.max(0,STS.indexOf(g.status)),facts=[];
+// 日方出貨：從官方信件的預計出貨文字抓「幾月」和「上中下旬」
+function ship(g){const t=String(g.eta1||g.eta||'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248));
+ const m=t.match(/(\d{1,2})\s*月\s*(上|中|下|初|末)?/);if(!m||+m[1]<1||+m[1]>12)return null;
+ const x={上:'上旬',初:'上旬',中:'中旬',下:'下旬',末:'下旬'}[m[2]]||'';return{m:+m[1],x}}
+// 進度欄：下單、官方出貨、抵台、寄出
+const COLS=[['下單',(g,i)=>i>=1],['官方出貨',(g,i)=>i>=2||(i>=1&&!!g.offShip)],['抵台',(g,i)=>i>=2],['寄出',(g,i)=>i>=3]];
+let L=[],open=new Set(),flt='進行中';
+function detail(g){
+ const facts=[];
  if(g.status==='收單中'&&g.due)facts.push(['收單截止',`${dt(g.due)}　${left(g.due)}`]);
  if((g.status==='收單中'||g.status==='已下單')&&g.orderDue)facts.push(['下單截止',dt(g.orderDue)]);
  if(g.eta)facts.push(['官方預計出貨',esc(g.eta)]);
  if(g.arriveEst)facts.push(['預計抵台',esc(g.arriveEst)]);
  const items=(g.items||[]).filter(it=>it.t);
- const carts=(g.carts||[]).map((c,k,all)=>{
+ const carts=g.status==='結團'?'':(g.carts||[]).map(c=>{
   const rows=(c.rows||[]).map(r=>{const cap=num(r.c),u=Math.min(num(r.u),cap),rest=cap-u;
    const q=r.x?'<span class="full">這車已選別種</span>':rest>0?`<span class="left">剩 ${rest}</span> / ${cap}`:`<span class="full">已滿</span> / ${cap}`;
-   return `<div class="row"><span class="t">${esc(r.t)}${r.i?`<span class="i">${esc(r.i)} 共用名額</span>`:''}</span><span class="q">${q}</span></div><div class="bar"><i style="width:${cap?Math.round((r.x?cap:u)/cap*100):0}%"></i></div>`}).join('');
-  const min=num(g.minCart),tag=c.ok?'<span class="chip s-1">已下單</span>':min&&g.live?(num(c.tot)>=min?'<span class="chip s-2">夠下單了</span>':`<span class="chip">還差 ${min-num(c.tot)} 個</span>`):'';
+   return `<div class="row"><span class="t">${esc(r.t)}</span><span class="q">${q}</span></div>`}).join('');
+  const min=num(g.minCart),tag=c.ok?'<span class="chip s-1">已下單</span>':min&&g.live?(num(c.tot)>=min?'<span class="chip">夠下單了</span>':`<span class="chip">還差 ${min-num(c.tot)} 個</span>`):'';
   return `<div class="cart"><div class="h"><span>第 ${num(c.n)} 車</span>${tag}</div>${rows||'<p class="note">還沒有品項</p>'}</div>`}).join('');
- return `<article class="card">
- <div class="top"><div><h2>${esc(g.name)}</h2>${(g.works||[]).length?`<div class="works">${esc(g.works.join('、'))}</div>`:''}</div><span class="chip s-${ci}">${esc(g.status)}</span></div>
- <ol class="steps">${STS.map((x,i)=>`<li class="${i<ci?'done':i===ci?'cur':''}">${x}<small>${g[DK[i]]&&i<=ci?dt(g[DK[i]]):'&nbsp;'}</small></li>`).join('')}</ol>
- ${facts.length?`<div class="facts">${facts.map(([a,b])=>`<div><b>${a}</b>${b}</div>`).join('')}</div>`:''}
+ return `${facts.length?`<div class="facts">${facts.map(([a,b])=>`<span><b>${a}</b>${b}</span>`).join('')}</div>`:''}
  ${items.length?`<h3>品項</h3><ul class="items">${items.map(it=>`<li><span>${esc(it.t)}</span>${num(it.p)>0?`<span class="p">$${num(it.p).toLocaleString()}</span>`:''}</li>`).join('')}</ul>`:''}
- ${g.status!=='結團'&&carts?`<h3>每車名額</h3><div class="carts">${carts}</div>${g.live&&g.status==='收單中'?`<p class="note">${num(g.minCart)?`每車至少 ${num(g.minCart)} 個才會下單。`:''}最後一車滿了會再開下一車。</p>`:''}`:''}
- </article>`}
+ ${carts?`<h3>每車名額</h3><div class="carts">${carts}</div>${g.live&&g.status==='收單中'?`<p class="note">${num(g.minCart)?`每車至少 ${num(g.minCart)} 個才會下單。`:''}最後一車滿了會再開下一車。</p>`:''}`:''}`}
+function row(g,k){
+ const i=Math.max(0,STS.indexOf(g.status)),sh=ship(g),op=open.has(k);
+ const sub=[g.status==='收單中'?`<span class="chip s-0">收單中</span>${g.due?' '+left(g.due):''}`:'',(g.works||[]).length?esc(g.works.join('、')):''].filter(Boolean).join(' · ');
+ return `<tr class="g" data-k="${k}" tabindex="0" aria-expanded="${op}"><td class="sh">${sh?`<b>${sh.m}月</b><small>${sh.x}</small>`:'<small>—</small>'}</td>
+ <td class="nm"><div class="gn"><span class="arr">▶</span>${esc(g.name)}</div>${sub?`<div class="gs">${sub}</div>`:''}</td>
+ ${COLS.map(([n,f])=>`<td class="ck"><span class="box${f(g,i)?' on':''}" aria-label="${n}${f(g,i)?'：完成':'：還沒'}">✓</span></td>`).join('')}</tr>
+ ${op?`<tr class="d"><td colspan="${2+COLS.length}">${detail(g)}</td></tr>`:''}`}
+const F={'進行中':g=>g.status!=='結團','收單中':g=>g.status==='收單中','已結團':g=>g.status==='結團','全部':()=>true};
+function draw(){
+ const q=$('#q').value.trim().toLowerCase();
+ $('#seg').innerHTML=Object.keys(F).map(f=>`<button data-f="${f}" aria-pressed="${flt===f}">${f}<em>${L.filter(F[f]).length}</em></button>`).join('');
+ const rows=L.map((g,k)=>[g,k]).filter(([g])=>F[flt](g)&&(!q||(g.name+' '+(g.works||[]).join(' ')).toLowerCase().includes(q)));
+ $('#app').innerHTML=rows.length?`<div class="tw"><table><colgroup><col class="ship"><col>${COLS.map(()=>'<col class="ck">').join('')}</colgroup>
+ <thead><tr><th>日方出貨</th><th class="nm">團名</th>${COLS.map(([n])=>`<th>${n}</th>`).join('')}</tr></thead><tbody>${rows.map(([g,k])=>row(g,k)).join('')}</tbody></table></div>`
+ :`<p class="empty">${L.length?'沒有符合的團。':'目前沒有公開的團。'}</p>`}
+const tog=tr=>{const k=+tr.dataset.k;open.has(k)?open.delete(k):open.add(k);draw()};
+$('#app').addEventListener('click',e=>{const tr=e.target.closest('tr.g');if(tr)tog(tr)});
+$('#app').addEventListener('keydown',e=>{const tr=e.target.closest('tr.g');if(tr&&(e.key==='Enter'||e.key===' ')){e.preventDefault();tog(tr);const n=$(`tr.g[data-k="${tr.dataset.k}"]`);if(n)n.focus()}});
+$('#seg').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(b){flt=b.dataset.f;draw()}});
+$('#q').addEventListener('input',draw);
 const u=new URLSearchParams(location.search).get('u')||'';
 const app=$('#app');
 if(!/^[A-Za-z0-9_-]{6,128}$/.test(u)){app.innerHTML='<p class="empty">這個連結不完整，請跟團主要一次連結。</p>'}
 else if(typeof firebase==='undefined'||!window.FIREBASE_CONFIG){app.innerHTML='<p class="empty">連不上資料，請稍後再試。</p>'}
 else{
  firebase.initializeApp(window.FIREBASE_CONFIG);
+ let ids=[];
  firebase.firestore().collection('pubs/'+u+'/groups').onSnapshot(sn=>{
-  const L=sn.docs.map(d=>d.data()).filter(g=>g&&g.name);
-  const cur=L.filter(g=>g.status!=='結團').sort((a,b)=>String(b.date).localeCompare(String(a.date)));
-  const old=L.filter(g=>g.status==='結團').sort((a,b)=>String(b.date).localeCompare(String(a.date)));
-  const op=!!app.querySelector('details.old[open]');
-  app.innerHTML=(cur.length?cur.map(card).join(''):'<p class="empty">目前沒有進行中的團。</p>')+(old.length?`<details class="old"${op?' open':''}><summary>已結團（${old.length}）</summary>${old.map(card).join('')}</details>`:'');
+  const D=sn.docs.map(d=>({id:d.id,g:d.data()})).filter(x=>x.g&&x.g.name);
+  D.sort((a,b)=>String(b.g.date).localeCompare(String(a.g.date))||String(a.g.name).localeCompare(String(b.g.name)));
+  const was=new Set([...open].map(k=>ids[k]));ids=D.map(x=>x.id);L=D.map(x=>x.g);open=new Set(ids.map((id,k)=>was.has(id)?k:-1).filter(k=>k>=0));
+  draw();
   const at=Math.max(0,...L.map(g=>num(g.at)));if(at){const d=new Date(at);$('#ft').textContent=`資料更新於 ${d.getMonth()+1}/${d.getDate()} ${z(d.getHours())}:${z(d.getMinutes())}`}
  },e=>{app.innerHTML=(e&&e.code)==='permission-denied'?'<p class="empty">這個頁面還沒開放。</p>':'<p class="empty">連不上資料，請稍後再試。</p>'});
 }
