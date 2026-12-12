@@ -645,6 +645,7 @@ a{color:var(--blu)}
 .mbar u,.pbar u{background:var(--ink)}
 .mrow.best .pbar u{background:var(--yel)}
 .gk:has(input:checked),.slw .vc.on,.gfc .vc.on,.gfc .vc[aria-pressed=true],.vchips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.gk:has(input:checked) b{color:var(--bg)}.gk:has(input:checked) small{color:var(--bg);opacity:.75}
 .gk,.gfc .vc,.gfd{background:var(--bg)}
 .toast{background:#1d2026;color:#f1f2f4}
 
@@ -1538,6 +1539,11 @@ function allWorks(){const w=[...(ST.works||DEF.works)];for(const g of G.values()
 function worksChips(){const sel=draft?.works||[];return allWorks().map(w=>`<button type="button" class="vc${sel.includes(w)?' on':''}" data-act="gf-work" data-w="${esc(w)}" aria-pressed="${sel.includes(w)}">${esc(w)}</button>`).join('')+`<input class="in gfw" id="gf-wnew" placeholder="＋ 其他作品，按 Enter" aria-label="新增作品">`}
 const dtv=v=>!v?'':String(v).includes('T')?String(v).slice(0,16):v+'T23:59';
 const rateUp=r=>{const x=Math.round(num(r)*1e6)/1e6*200;return Math.ceil(Math.round(x*1e6)/1e6)/200};
+// 開新團時帶入上一團的設定：收單／下單截止用同樣的時間和「開團後第幾天」，預計抵台、每車至少幾隻照抄
+function lastSetup(start){const p=groups().find(x=>x.kind!=='stock'&&(x.due||x.orderDue||x.arriveEst||x.minCart));if(!p)return{};
+ const gap=v=>{if(!v||!p.date)return null;const k=Math.round((Date.parse(String(v).slice(0,10))-Date.parse(String(p.date).slice(0,10)))/864e5);return isNaN(k)||k<0?null:k};
+ const mk=v=>{const k=gap(v);return k===null?'':addD(start+'T'+dtv(v).slice(11,16),k)};
+ return{due:mk(p.due),orderDue:mk(p.orderDue),arriveEst:p.arriveEst||'',minCart:p.minCart||''}}
 const addD=(v,n)=>{if(!v)return'';const d=new Date(v);if(isNaN(d))return'';d.setDate(d.getDate()+n);const z=x=>String(x).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+'T'+z(d.getHours())+':'+z(d.getMinutes())};
 /* ---------- 開團文 ---------- */
 function postVals(g){
@@ -1586,7 +1592,7 @@ function groupForm(g,isNew){
  ${isNew?`<div class="gfk" role="radiogroup" aria-label="類型"><label class="gk"><input type="radio" name="gf-kind" value="" ${stock?'':'checked'}><b>代購開團</b><small>先收單再去官網下單</small></label><label class="gk"><input type="radio" name="gf-kind" value="stock" ${stock?'checked':''}><b>現貨進貨</b><small>先買回來再賣</small></label></div>`:''}
  <section class="gfs">
   <label class="gfx gfn"><span>團名</span><input class="in" id="gf-name" value="${esc(g.name)}" placeholder="例：1218 新品" autocomplete="off"></label>
-  <div class="gfr3 gfdt"><label class="gfx"><span>開團日期</span><input class="in" id="gf-date" type="date" value="${esc(g.date)}"></label><label class="gfx"><span>收單截止 <em>選填</em></span><input class="in" id="gf-due" type="datetime-local" data-prev="${esc(dtv(g.due))}" value="${esc(dtv(g.due))}"></label><label class="gfx"><span>下單截止（賣貨便） <em>預設收單+3天</em></span><input class="in" id="gf-odue" type="datetime-local" value="${esc(dtv(g.orderDue))}"></label></div>
+  <div class="gfr3 gfdt"><label class="gfx"><span>開團日期</span><input class="in" id="gf-date" type="date" data-prev="${esc(g.date)}" value="${esc(g.date)}"></label><label class="gfx"><span>收單截止 <em>選填</em></span><input class="in" id="gf-due" type="datetime-local" data-prev="${esc(dtv(g.due))}" value="${esc(dtv(g.due))}"></label><label class="gfx"><span>下單截止（賣貨便） <em>預設收單+3天</em></span><input class="in" id="gf-odue" type="datetime-local" value="${esc(dtv(g.orderDue))}"></label></div>
   <div class="gfr3"><label class="gfx"><span>預計抵台 <em>開團文用</em></span><input class="in" id="gf-arrive" value="${esc(g.arriveEst)}" placeholder="約12月底寄出，提早收到會提早寄送"></label><label class="gfx"><span>每車至少幾隻 <em>選填</em></span><input class="in" id="gf-minc" inputmode="numeric" value="${esc(g.minCart)}" placeholder="3"></label></div>
   <p class="gfh" id="gf-dh">收單截止：客人登記到幾點；下單截止：官網或代購最晚要下單的時間。</p>
   <div class="gfx"><span>作品 <em>可複選</em></span><div class="gfc" id="gf-works">${worksChips()}</div></div>
@@ -1704,7 +1710,7 @@ document.addEventListener('click',e=>{
  const ah=e.target.closest('a[href]');if(ah&&!ah.matches('[data-act]'))return;
  const t=e.target.closest('[data-act]');if(!t)return;if(ah)e.preventDefault();const a=t.dataset.act,g=curG();
  if(a==='close')hide();
- else if(a==='new-group')groupForm({name:'',date:today(),site:ST.sites?.[0]?.url||'',cur:ST.cur||'JPY',rate:num((ST.fx||DEF.fx)[ST.cur||'JPY'])||ST.rate,card:ST.card,markup:ST.markup,taxr:ST.taxr,round:ST.round,limit:ST.limit},true);
+ else if(a==='new-group')groupForm({name:'',date:today(),...lastSetup(today()),site:ST.sites?.[0]?.url||'',cur:ST.cur||'JPY',rate:num((ST.fx||DEF.fx)[ST.cur||'JPY'])||ST.rate,card:ST.card,markup:ST.markup,taxr:ST.taxr,round:ST.round,limit:ST.limit},true);
  else if(a==='edit-group'&&g)groupForm(g,false);
  else if(a==='save-group')saveGroup();
  else if(a==='gf-work'&&draft){const w=t.dataset.w,i=draft.works.indexOf(w);if(i<0)draft.works.push(w);else draft.works.splice(i,1);t.classList.toggle('on',i<0);t.setAttribute('aria-pressed',i<0)}
@@ -1863,6 +1869,7 @@ document.addEventListener('change',e=>{
  if(t.id==='src-new'){srcAdd(t.value);return}
  if(t.id==='cu-url'){cuUrlApply();return}
  if(t.id==='op-f'){opReadImages(t.files);t.value='';return}
+ if(t.id==='gf-date'){const prev=t.dataset.prev,v=t.value;if(draft&&draft.isNew&&prev&&v&&prev!==v){const k=Math.round((Date.parse(v)-Date.parse(prev))/864e5),d=$('#gf-due'),o=$('#gf-odue');if(d&&d.value){d.value=addD(d.value,k);d.dataset.prev=d.value}if(o&&o.value)o.value=addD(o.value,k)}t.dataset.prev=v;return}
  if(t.id==='gf-due'){let v=t.value;const prev=t.dataset.prev||'';if(v&&!prev&&v.slice(11,16)==='00:00'&&ST.lastDueTime){v=v.slice(0,11)+ST.lastDueTime;t.value=v}if(v){const tm=v.slice(11,16);if(ST.lastDueTime!==tm){ST.lastDueTime=tm;saveS(0)}}const o=$('#gf-odue');if(o&&(!o.value||o.value===addD(prev,3)))o.value=addD(v,3);t.dataset.prev=v;return}
  if(t.dataset.pt!==undefined){const p=(ST.posts||[])[+t.dataset.pt];if(p){const k=t.dataset.k;p[k]=k==='lim'?(num(t.value)||''):t.value;saveS(0)}return}
  if(t.id==='gyr'){ui.yr=t.value;render();return}
