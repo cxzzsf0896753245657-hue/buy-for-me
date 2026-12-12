@@ -1324,22 +1324,30 @@ function msSpecs(g){
 function msExport(g){
  const {rows,warn}=msSpecs(g);if(!rows.length){toast(warn[0]||'這團還沒有要上架的客人');return}
  const nm=(g.msName&&g.msName[0])||[...msNorm(/預購|下單/.test(g.name)?g.name:g.name+' 預購下單')].slice(0,60).join(''),parts=Math.ceil(rows.length/50);
- show(`${shead('賣貨便上架檔')}<div class="sb"><label class="f">商品名稱<input class="in" id="mx-name" value="${esc(String(nm).replace(/ \d+$/,''))}" maxlength="60"></label>
+ const shop=g.msShop||[...msNorm(g.name)].slice(0,20).join(''),ship=g.msShip??ST.msShip??38;
+ show(`${shead('賣貨便上架檔')}<div class="sb"><div class="g3" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr)"><label class="f">賣場名稱（20 字內）<input class="in" id="mx-shop" value="${esc(shop)}" maxlength="20"></label><label class="f">固定運費 NT$<input class="in" id="mx-ship" inputmode="numeric" value="${esc(String(ship))}"></label></div>
+ <label class="f">商品名稱<input class="in" id="mx-name" value="${esc(String(nm).replace(/ \d+$/,''))}" maxlength="60"></label>
  <label class="f">商品描述<textarea class="in" id="mx-desc" rows="3" maxlength="2000">${esc(g.msDesc??'已包含國際運費+二補')}</textarea></label>
- <p class="note" style="margin:0">${rows.length} 個規格：一位客人一個規格，數量 1，價格是他的應付金額。${parts>1?`超過 50 個規格，會分成 ${parts} 個商品。`:''}名稱和描述裡的 &amp;()=;'"&lt;&gt;\\ 會自動拿掉。</p>
+ <p class="note" style="margin:0">檔案會開一個新賣場（常溫、不限買家），裡面放 ${rows.length} 個規格：一位客人一個規格，數量 1，價格是他的應付金額。${parts>1?`超過 50 個規格，會分成 ${parts} 個商品。`:''}名稱和描述裡的 &amp;()=;'"&lt;&gt;\\ 會自動拿掉。</p>
  ${warn.length?`<p class="err">${warn.map(esc).join('<br>')}</p>`:''}
- <div class="tw" style="max-height:38vh"><table class="tbl"><thead><tr><th>規格</th><th class="r">價格</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.spec)}</td><td class="r n">${nt(r.price)}</td></tr>`).join('')}</tbody></table></div>
+ <div class="tw" style="max-height:34vh"><table class="tbl"><thead><tr><th>規格</th><th class="r">價格</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.spec)}</td><td class="r n">${nt(r.price)}</td></tr>`).join('')}</tbody></table></div>
  <p class="note" style="margin:0">下載後到賣貨便的「批次上架」上傳。之後同步信件時，會用這些規格名稱認出是誰下單。</p></div>
  <footer class="sf"><span class="sp"></span><button class="btn" data-act="close">取消</button><button class="btn pri" data-act="mx-ok">下載上架檔</button></footer>`,'msx');
  draft={gid:g.id,rows}}
 function loadXLSX(){if(window.XLSX)return Promise.resolve();return new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';sc.onload=()=>ok();sc.onerror=()=>no(new Error('載不到產生 Excel 的工具，請確認網路'));document.head.appendChild(sc)})}
-function msBook(name,desc,rows){
- const intro=[['賣貨便- 單規格商品匯入檢核'],['請在本檔案填入商品資料，單個賣場最多可以上傳 100 筆商品資料'],['按下 「驗證」 後，會協助您檢查資料格式。'],['【註：若整筆資料不要，請選取整列後按右鍵刪除】'],['違規字規範請參照 賣貨便賣貨便禁止和限制商品政策']];
- const head=['＊商品名稱','商品圖片(連結)','＊商品描述(文字)','＊規格','＊數量','＊價格','優惠價','＊商品狀態','單次下單上限','最低下單數量','驗證狀態','上傳狀態'];
+// 依賣貨便「商品批次上架範本檔」2.0 版：賣場匯入、單規格商品匯入、雙規格商品匯入、填寫說明，第 6 列標題、第 7 列起資料
+function msBook(shop,ship,name,desc,rows){
+ const note=t=>[['賣貨便- '+t+'匯入檢核'],[t==='賣場'?'請在本檔案填入商品資料，一次最多可以上傳 10 筆賣場資料':'請在本檔案填入商品資料，單個賣場最多可以上傳 100 筆商品資料'],['按下 「驗證」 後，會協助您檢查資料格式。'],['【註：若整筆資料不要，請選取整列後按右鍵刪除】'],[t==='賣場'?'違規字規範請參照 賣貨便禁止和限制商品政策':'違規字規範請參照 賣貨便賣貨便禁止和限制商品政策']];
+ const shopHead=['＊溫層','＊賣場名稱','賣場圖片(連結)','賣場描述(文字)','買家成交限制','要求買家回饋資訊(一)','要求買家回饋資訊(二)','要求買家回饋資訊(三)','要求買家回饋資訊(四)','要求買家回饋資訊(五)','＊固定運費','滿額金額(一)','滿額運費(一)','滿額金額(二)','滿額運費(二)','滿額金額(三)','滿額運費(三)','其他描述','驗證狀態','上傳狀態'];
+ const oneHead=['＊賣場名稱','＊商品名稱','商品圖片(連結)','＊商品描述(文字)','＊規格','＊數量','＊價格','優惠價','＊商品狀態','單次下單上限','最低下單數量','驗證狀態','上傳狀態'];
+ const twoHead=['＊賣場名稱','＊商品名稱','商品圖片(連結)','＊商品描述(文字)','*主規格名稱','＊主規格','*子規格名稱','＊子規格','＊數量','＊價格','優惠價','＊商品狀態','單次下單上限','最低下單數量','驗證狀態','上傳狀態'];
  const data=[],names=[],parts=Math.ceil(rows.length/50);
  for(let i=0;i<parts;i++){const L=rows.slice(i*50,i*50+50),suf=parts>1?' '+(i+1):'',n=[...name].slice(0,60-msLen(suf)).join('')+suf;names.push(n);
-  data.push([n,'',desc,L.map(r=>r.spec).join('\n'),L.map(()=>'1').join('\n'),L.map(r=>String(r.price)).join('\n'),'','新品','','','',''])}
- return{aoa:[...intro,head,...data],names}}
+  data.push([shop,n,'',desc,L.map(r=>r.spec).join('\n'),L.map(()=>'1').join('\n'),L.map(r=>String(r.price)).join('\n'),'','新品','','','',''])}
+ const shopRow=['常溫',shop,'','','不限','','','','','',String(ship),'','','','','','','','',''];
+ return{names,sheets:[['賣場匯入',[...note('賣場'),shopHead,shopRow]],['單規格商品匯入',[...note('單規格商品'),oneHead,...data]],['雙規格商品匯入',[...note('雙規格商品'),twoHead]],['填寫說明(請先詳閱)',[['版本號：','2.0','請勿任意更改版本號(B1欄)']]]]}}
+// 每一格都設成「文字」格式（範本要求）
+function msSheet(X,aoa){const ws=X.utils.aoa_to_sheet(aoa.map(r=>r.map(v=>String(v??''))));for(const k in ws)if(k[0]!=='!'){if(ws[k].v===''){delete ws[k];continue}ws[k].t='s';ws[k].z='@'}return ws}
 function myshipGroup(list){const by=new Map();
  for(const m of list){if(!m.orderNo)continue;if(!by.has(m.orderNo))by.set(m.orderNo,[]);by.get(m.orderNo).push(m)}
  const out=[];for(const [no,L] of by){L.sort((a,b)=>String(a.date).localeCompare(String(b.date)));
@@ -1782,10 +1790,11 @@ document.addEventListener('click',e=>{
  else if(a==='ms-export'&&g)msExport(g);
  else if(a==='mx-ok'){const g2=G.get(draft&&draft.gid);if(!g2)return;const name=msNorm($('#mx-name').value)||msNorm(/預購|下單/.test(g2.name)?g2.name:g2.name+' 預購下單'),desc=msNorm($('#mx-desc').value.replace(/\n/g,' ').trim())?$('#mx-desc').value.replace(/[&()=;'"<>\\]/g,'').trim():'',rows=draft.rows;
   if(!desc){toast('請填商品描述');return}
-  t.disabled=true;loadXLSX().then(()=>{const {aoa,names}=msBook(name,desc,rows),X=window.XLSX,wb=X.utils.book_new();
-   X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet([['版本號：','1.1']]),'填寫說明(請先詳閱)');
-   X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(aoa),'單規格商品匯入');
-   g2.msName=names;g2.msDesc=desc;g2.msSpec={};for(const r of rows)g2.msSpec[r.cid]=r.spec;saveG(g2,0);
+  const shop=[...msNorm($('#mx-shop').value)].slice(0,20).join(''),ship=Math.round(num($('#mx-ship').value));
+  if(!shop){toast('請填賣場名稱');return}if(!(ship>=0&&ship<=100)||$('#mx-ship').value.trim()===''){toast('固定運費要填 0 到 100');return}
+  t.disabled=true;loadXLSX().then(()=>{const {sheets,names}=msBook(shop,ship,name,desc,rows),X=window.XLSX,wb=X.utils.book_new();
+   for(const [sn,aoa] of sheets)X.utils.book_append_sheet(wb,msSheet(X,aoa),sn);
+   g2.msShop=shop;g2.msShip=ship;ST.msShip=ship;saveS(0);g2.msName=names;g2.msDesc=desc;g2.msSpec={};for(const r of rows)g2.msSpec[r.cid]=r.spec;saveG(g2,0);
    X.writeFile(wb,'賣貨便上架_'+String(g2.name).replace(/[\\/:*?"<>|]/g,'')+'.xlsx');hide();toast('已下載上架檔，'+rows.length+' 個規格')}).catch(e=>{t.disabled=false;toast(e.message)})}
  else if(a==='ms-link'&&g){const sel=$('#msl-'+t.dataset.k),b=(g.buyers||[]).find(x=>x.cid===(sel&&sel.value));if(!b){toast('請先選客人');return}
   const o=MYSHIP.find(x=>x.no===t.dataset.o),i=+t.dataset.i,it=o&&o.items[i];if(!it)return;
