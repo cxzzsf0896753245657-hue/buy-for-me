@@ -732,6 +732,13 @@ a{color:var(--blu)}
 .gfr3.gfr4{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:640px){.gfr3.gfr4{grid-template-columns:1fr 1fr}}
 .btn.pubon{background:#e8f6ee;color:#1d7a46;border-color:#bfe3cc}
 .btn.pubon::before{content:'';width:7px;height:7px;border-radius:50%;background:#2ea866;margin-right:6px;display:inline-block}
+.pubc{width:1%;white-space:nowrap}
+.pubsw{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--mut);padding:3px 10px 3px 4px;border:1px solid var(--line);border-radius:999px;background:var(--bg);white-space:nowrap}
+.pubsw i{width:26px;height:16px;border-radius:999px;background:var(--pan2);position:relative;transition:background .15s}
+.pubsw i::after{content:'';position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:left .15s}
+.pubsw.on{color:#1d7a46;border-color:#bfe3cc;background:#e8f6ee}.pubsw.on i{background:#2ea866}.pubsw.on i::after{left:12px}
+.pubsw:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.vh .vacts{display:flex;gap:8px;align-items:center}
 </style>
 <div class="ov" id="ov" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t" id="sheet"></div></div>
 <div class="toast" id="toast" hidden><span id="toast-t"></span><button id="toast-u" hidden>復原</button></div>
@@ -1036,18 +1043,19 @@ function vGroups(){
  const S=new Map(rows.map(g=>[g.id,gs(g)])),E=new Map(rows.map(g=>[g.id,gEta(g)])),so=GSK[ui.gso]?ui.gso:'date',sd=ui.gsd||GSK[so][1];
  rows.sort((a,b)=>{const x=GSK[so][0](a,S,E),y=GSK[so][0](b,S,E);if(x==null||y==null)return x==null&&y==null?0:x==null?1:-1;const c=typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y),'zh-Hant');return sd==='asc'?c:-c});
  let T={rev:0,profit:0,owed:0,qty:0};
- const fd=d=>d?esc(fmtDT(d)):'<span class="mut">—</span>';
+ const fd=d=>d?esc(fmtDT(d)):'<span class="mut">—</span>',PC=pubOn();
+ const pubTd=g=>!PC?'':`<td data-l="公開" class="pubc">${isStock(g)?'<span class="mut">—</span>':`<button class="pubsw${g.pub?' on':''}" data-act="pub-toggle" data-gid="${esc(g.id)}" aria-pressed="${!!g.pub}" title="${g.pub?'客人可以在公開頁看到這團，按一下關掉':'按一下讓客人在公開頁看到這團的進度和名額'}"><i></i>${g.pub?'公開':'不公開'}</button>`}</td>`;
  const body=rows.map(g=>{const s=S.get(g.id);T.rev+=s.rev;T.profit+=s.profit;T.owed+=s.owed;T.qty+=s.qty;
-  return `<tr class="click" data-href="#t-${esc(g.id)}" tabindex="0"><td>${esc(g.name)}${isStock(g)?' <span class="chip">現貨</span>':''}<small>${(g.works||[]).length?esc(g.works.join('、'))+' · ':''}${esc(srcOf(g))}</small></td><td data-l="狀態"><span class="${stc(g.status)}">${esc(g.status||'收單中')}</span> ${dueChip(g)}</td><td data-l="開團" class="n${g.date?'':' e'}">${fd(g.date)}</td><td data-l="官方預計出貨" class="${E.get(g.id).txt?'':'e'}">${(e=>e.txt?`<span class="${e.done?'mut':e.delay?'neg':''}">${esc(e.txt)}</span>${e.delay?' <small class="neg">信件提到延遲</small>':''}`:'<span class="mut">—</span>')(E.get(g.id))}</td><td data-l="客人" class="r n">${s.B.filter(x=>x.b.cid!==SELF).length}</td><td data-l="件數" class="r n">${s.qty}</td><td data-l="營收" class="r n">${nt(s.rev)}</td><td data-l="淨利" class="r n ${s.profit<0?'neg':'pos'}">${nt(s.profit)}</td><td data-l="未收" class="r n ${s.owed>0.5?'neg':'mut'}">${s.owed>0.5?nt(s.owed):'—'}</td></tr>`}).join('');
- return `<div class="vh"><div><h1>開團</h1><p>${all.filter(g=>match(g,'進行中')).length} 團進行中 · 點一團進去編輯</p></div></div>${importBanner()}
+  return `<tr class="click" data-href="#t-${esc(g.id)}" tabindex="0"><td>${esc(g.name)}${isStock(g)?' <span class="chip">現貨</span>':''}<small>${(g.works||[]).length?esc(g.works.join('、'))+' · ':''}${esc(srcOf(g))}</small></td><td data-l="狀態"><span class="${stc(g.status)}">${esc(g.status||'收單中')}</span> ${dueChip(g)}</td>${pubTd(g)}<td data-l="開團" class="n${g.date?'':' e'}">${fd(g.date)}</td><td data-l="官方預計出貨" class="${E.get(g.id).txt?'':'e'}">${(e=>e.txt?`<span class="${e.done?'mut':e.delay?'neg':''}">${esc(e.txt)}</span>${e.delay?' <small class="neg">信件提到延遲</small>':''}`:'<span class="mut">—</span>')(E.get(g.id))}</td><td data-l="客人" class="r n">${s.B.filter(x=>x.b.cid!==SELF).length}</td><td data-l="件數" class="r n">${s.qty}</td><td data-l="營收" class="r n">${nt(s.rev)}</td><td data-l="淨利" class="r n ${s.profit<0?'neg':'pos'}">${nt(s.profit)}</td><td data-l="未收" class="r n ${s.owed>0.5?'neg':'mut'}">${s.owed>0.5?nt(s.owed):'—'}</td></tr>`}).join('');
+ return `<div class="vh"><div><h1>開團</h1><p>${all.filter(g=>match(g,'進行中')).length} 團進行中 · 點一團進去編輯</p></div>${PC?`<div class="vacts"><button class="btn sm" data-act="pub-link"${all.some(g=>g.pub)?'':' disabled title="先把至少一團設成公開"'}>複製公開頁連結</button></div>`:''}</div>${importBanner()}
  <div class="filters"><div class="seg">${F.map(f=>`<button data-act="gst" data-s="${f}" aria-pressed="${ui.gst===f}">${f}<em>${all.filter(g=>match(g,f)).length}</em></button>`).join('')}</div></div>
  <div class="ftool"><input class="in search" id="gq" type="search" placeholder="搜尋團名、品項、備註…" value="${esc(ui.gq)}" aria-label="搜尋團">
  <select class="in" id="gyr" aria-label="年份"><option value="">所有年份</option>${years.map(y=>`<option ${y===ui.yr?'selected':''}>${y}</option>`).join('')}</select>
  <select class="in" id="gwk" aria-label="作品"><option value="">所有作品</option>${allWorks().map(x=>`<option ${x===ui.wk?'selected':''}>${esc(x)}</option>`).join('')}</select>
  <select class="in" id="gsrc" aria-label="官網"><option value="">所有官網</option>${srcs.map(x=>`<option ${x===ui.src?'selected':''}>${esc(x)}</option>`).join('')}</select>
  <select class="in" id="gso" aria-label="排序">${Object.entries(GSK).flatMap(([k,v])=>[[k,v[1]],[k,v[1]==='asc'?'desc':'asc']]).map(([k,d])=>{const L={name:['A→Z','Z→A'],status:['收單→結團','結團→收單'],date:['舊→新','新→舊'],eta:['近→遠','遠→近'],due:['近→遠','遠→近']}[k]||['少→多','多→少'];return `<option value="${k}:${d}" ${so===k&&sd===d?'selected':''}>${GSK[k][2]} ${d==='asc'?L[0]:L[1]}</option>`}).join('')}</select></div>
- ${rows.length?`<div class="tw" data-scroll="glist"><table class="tbl stack"><thead><tr>${sth('name','團')}${sth('status','狀態')}${sth('date','開團')}${sth('eta','官方預計出貨')}${sth('cust','客人',1)}${sth('qty','件數',1)}${sth('rev','營收',1)}${sth('profit','淨利',1)}${sth('owed','未收',1)}</tr></thead><tbody>${body}</tbody>
- <tfoot><tr><td>${rows.length} 團合計</td><td></td><td></td><td></td><td></td><td data-l="件數" class="r n">${T.qty}</td><td data-l="營收" class="r n">${nt(T.rev)}</td><td data-l="淨利" class="r n">${nt(T.profit)}</td><td data-l="未收" class="r n">${nt(T.owed)}</td></tr></tfoot></table></div>`:'<div class="empty"><p>沒有符合條件的團。</p></div>'}`;
+ ${rows.length?`<div class="tw" data-scroll="glist"><table class="tbl stack"><thead><tr>${sth('name','團')}${sth('status','狀態')}${PC?'<th class="pubc">公開</th>':''}${sth('date','開團')}${sth('eta','官方預計出貨')}${sth('cust','客人',1)}${sth('qty','件數',1)}${sth('rev','營收',1)}${sth('profit','淨利',1)}${sth('owed','未收',1)}</tr></thead><tbody>${body}</tbody>
+ <tfoot><tr><td>${rows.length} 團合計</td><td></td>${PC?'<td></td>':''}<td></td><td></td><td></td><td data-l="件數" class="r n">${T.qty}</td><td data-l="營收" class="r n">${nt(T.rev)}</td><td data-l="淨利" class="r n">${nt(T.profit)}</td><td data-l="未收" class="r n">${nt(T.owed)}</td></tr></tfoot></table></div>`:'<div class="empty"><p>沒有符合條件的團。</p></div>'}`;
 }
 
 /* ---------- 單團 ---------- */
@@ -1857,7 +1865,7 @@ document.addEventListener('click',e=>{
  else if(a==='lim-auto'&&g){let n=0;const bySer=new Map();for(const it of g.items||[]){const k=seriesOf(it);if(!bySer.has(k))bySer.set(k,[]);bySer.get(k).push(it)}
   for(const list of bySer.values()){const isBox=it=>/box|盒/i.test(variantOf(it)||it.name),bx=list.filter(isBox),sg=list.filter(it=>!isBox(it));if(!bx.length||!sg.length)continue;bx.forEach(it=>{it.mode='BOX';if(!it.lim)it.lim=1});sg.forEach(it=>{it.mode='單抽'});n++}
   touch(g,0);limModal(g);toast(n?`已設定 ${n} 個系列，BOX 預設限購 1，請在下方填單抽的限購數`:'沒有同時有 BOX 和單抽的系列')}
- else if(a==='pub-toggle'&&g){if(!pubOn())return;
+ else if(a==='pub-toggle'&&(t.dataset.gid?G.get(t.dataset.gid):g)){const g=t.dataset.gid?G.get(t.dataset.gid):curG();if(!pubOn()||isStock(g))return;
    if(g.pub){g.pub=false;touch(g,0);pubDel(g.id);toast('這團已經不公開，公開頁上不會再出現')}
    else{g.pub=true;G.set(g.id,g);saveG(g,0);render();pubRef(g.id).set(pubDoc(g)).then(()=>{copy(pubLink(),'已公開這團的進度，公開頁連結已複製')}).catch(e=>{g.pub=false;touch(g,0);toast((e&&e.code)==='permission-denied'?'公開頁還沒開好：請先到 Firebase 貼上新的安全規則（README 有寫）':'公開失敗，請檢查網路後再試')})}}
   else if(a==='pub-link'){copy(pubLink(),'公開頁連結已複製，所有公開中的團都在同一個連結')}
