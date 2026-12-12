@@ -1264,7 +1264,7 @@ function mailGroup(mails){
  for(const [no,list] of by){list.sort((a,b)=>String(a.date).localeCompare(String(b.date)));
   const o={no,date:(list.find(x=>x.orderDate)||list[0]).orderDate||list[0].date,total:null,items:[],st:'ordered',tr:'',car:'',url:'',eta:'',delay:false,at:list[list.length-1].date,src:list[0].src||''};
   for(const m of list){
-   if(m.type==='ordered'){o.total=m.total??o.total;o.items=m.items||o.items;if(m.eta)o.eta=m.eta}
+   if(m.type==='ordered'){o.total=m.total??o.total;o.sub=m.subtotal??o.sub;o.items=m.items||o.items;if(m.eta)o.eta=m.eta}
    if(m.type==='shipped'){o.st='shipped';o.tr=m.tracking||o.tr;o.car=m.carrier||o.car;o.url=m.trackUrl||o.url;if(!o.items.length)o.items=m.items||[]}
    if(m.type==='cancel')o.st='cancel';
    if(m.type==='delay')o.delay=true}
@@ -1281,6 +1281,17 @@ function applyMail(g){let ch=false;
 function MS(){if(!Array.isArray(ST.mailSrc))ST.mailSrc=ST.mailUrl?[{name:'主信箱',url:ST.mailUrl,key:ST.mailKey||''}]:[];return ST.mailSrc}
 function mailOn(){return MS().some(x=>x.url&&x.key)}
 function msKeepOld(){const f=MS()[0];ST.mailUrl=f?.url||'';ST.mailKey=f?.key||''}
+// 自動配對官網訂單：信件裡每種單價的件數、總金額都要跟某一車完全一樣，而且只有那一車對得上（那一車也只對得上這張訂單），才自動填入訂單編號
+function cartSig(g,ci){const m=new Map();let sub=0,n=0;for(const it of g.items||[]){const q=num((it.cq||[])[ci]);if(!q)continue;const p=num(it.jpy);m.set(p,(m.get(p)||0)+q);sub+=p*q;n+=q}return{m,sub,n}}
+function mailSig(o){const m=new Map();let sub=0,n=0,ok=!!(o.items&&o.items.length);for(const x of o.items||[]){if(x.price===0)continue;if(x.price==null){ok=false;continue}const q=num(x.qty)||1;m.set(x.price,(m.get(x.price)||0)+q);sub+=x.price*q;n+=q}return{m,sub,n,ok:ok&&n>0}}
+function sigDiff(a,b){const out=[];if(a.sub!==b.sub)out.push(`金額：信件 ${yen(a.sub)}，這車 ${yen(b.sub)}`);
+ for(const k of [...new Set([...a.m.keys(),...b.m.keys()])].sort((x,y)=>y-x)){const x=a.m.get(k)||0,y=b.m.get(k)||0;if(x!==y)out.push(`單價 ${yen(k)}：信件 ${x} 件，這車 ${y} 件`)}return out}
+function autoPair(){const used=new Set();for(const g of G.values())for(const c of g.carts||[])if(c.ord)used.add(c.ord);
+ const cars=[];for(const g of G.values())(g.carts||[]).forEach((c,ci)=>{if(c.ord)return;const s=cartSig(g,ci);if(s.n)cars.push({g,ci,s})});
+ const cand=MAILORD.filter(o=>o.st!=='cancel'&&!used.has(o.no)).map(o=>{const ms=mailSig(o);return{o,hit:ms.ok?cars.filter(k=>!sigDiff(ms,k.s).length):[]}});
+ const ch=new Set();let n=0;
+ for(const x of cand){if(x.hit.length!==1)continue;const k=x.hit[0];if(cand.filter(y=>y.hit.includes(k)).length!==1)continue;const c=k.g.carts[k.ci];c.ord=x.o.no;c.ordAuto=true;ch.add(k.g);n++}
+ for(const g of ch)if(!applyMail(g))saveG(g,0);return n}
 async function mailSync(quiet){
  const srcs=MS().filter(x=>x.url&&x.key);
  if(!srcs.length){if(!quiet)toast('請先到「設定 → 信件追蹤」填入網址和密鑰');return}
@@ -1294,14 +1305,15 @@ async function mailSync(quiet){
  const mails=[],unknown=[],ms=[];let read=0;
  for(const {nm,j} of ok){read+=j.read??(j.mails||[]).length;for(const m of j.mails||[])mails.push({...m,src:nm});for(const u of j.unknown||[])unknown.push({...u,src:nm});for(const m of j.myship||[])ms.push({...m,src:nm})}
  MAILORD=mailGroup(mails);MAILINFO={read,unknown};MYSHIP=myshipGroup(ms);
- let n=0;for(const g of G.values()){const c1=applyMail(g),c2=applyMyship(g);if(c1||c2)n++}
- mailMsg='已同步 '+new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'})+(many?'，'+ok.length+' 個信箱':'')+'，讀到 '+read+' 封信，找到 '+MAILORD.length+' 筆官網訂單'+(MYSHIP.length?'、'+MYSHIP.length+' 筆賣貨便訂單':'')+(unknown.length?'，'+unknown.length+' 封沒辨識':'')+(bad.length?'。'+bad.map(r=>r.nm+' 同步失敗：'+r.err).join('；'):'');
- if(!quiet)toast(n?`已更新 ${n} 團`:'沒有新的變化');
+ const ap=autoPair();let n=0;for(const g of G.values()){const c1=applyMail(g),c2=applyMyship(g);if(c1||c2)n++}
+ mailMsg='已同步 '+new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'})+(many?'，'+ok.length+' 個信箱':'')+'，讀到 '+read+' 封信，找到 '+MAILORD.length+' 筆官網訂單'+(ap?'（自動配對 '+ap+' 車）':'')+(MYSHIP.length?'、'+MYSHIP.length+' 筆賣貨便訂單':'')+(unknown.length?'，'+unknown.length+' 封沒辨識':'')+(bad.length?'。'+bad.map(r=>r.nm+' 同步失敗：'+r.err).join('；'):'');
+ if(!quiet)toast(n?`已更新 ${n} 團`+(ap?`，自動配對 ${ap} 車`:''):'沒有新的變化');else if(ap)toast(`自動配對了 ${ap} 車的官網訂單`);
  render()}
 function mailChip(c){
- if(!c.mail)return c.ord?'<small class="mut">等待信件</small>':'';
+ const au=c.ord&&c.ordAuto?'<small class="mut" style="display:block">自動配對</small>':'';
+ if(!c.mail)return c.ord?'<small class="mut">等待信件</small>'+au:'';
  const m=c.mail;
- return `<span class="mchip ${m.st}">${MSTX[m.st]||m.st}</span>${m.src&&MS().length>1?`<small class="mut" style="display:block">${esc(m.src)}</small>`:''}${m.delay?'<small class="neg" style="display:block">信件提到延遲</small>':''}${m.tr?(m.url?`<a class="mlk" href="${esc(m.url)}" target="_blank" rel="noopener" title="${esc(m.car)} 查詢">${esc(m.tr)}</a>`:`<small class="mlk">${esc(m.tr)}</small>`):(m.st==='ordered'&&m.eta?`<small class="mut" style="display:block">預計 ${esc(m.eta)}</small>`:'')}`}
+ return au+`<span class="mchip ${m.st}">${MSTX[m.st]||m.st}</span>${m.src&&MS().length>1?`<small class="mut" style="display:block">${esc(m.src)}</small>`:''}${m.delay?'<small class="neg" style="display:block">信件提到延遲</small>':''}${m.tr?(m.url?`<a class="mlk" href="${esc(m.url)}" target="_blank" rel="noopener" title="${esc(m.car)} 查詢">${esc(m.tr)}</a>`:`<small class="mlk">${esc(m.tr)}</small>`):(m.st==='ordered'&&m.eta?`<small class="mut" style="display:block">預計 ${esc(m.eta)}</small>`:'')}`}
 function etaKey(t,ref){
  t=String(t||'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248));if(!t.trim())return null;
  let y=0,m=0,d=0,x;
@@ -1330,9 +1342,10 @@ function mailPanel(g,sub){
  const un=MAILORD.filter(o=>!used.has(o.no)),free=(g.carts||[]).map((c,ci)=>ci).filter(ci=>!(g.carts[ci].ord));
  return `<section class="card"><h2>官網訂單信件</h2><div class="row" style="margin-bottom:8px"><button class="btn sm" data-act="mail-sync">同步信件</button></div><p class="note" style="margin:0 0 6px" role="status">${esc(mailMsg||'尚未同步')}</p>${mailUnknown()}
  ${un.length?`<h3 class="sh" style="font-size:13px;margin:10px 0 4px">還沒配對到車的訂單（${un.length}）</h3>`+un.slice(0,12).map((o,i)=>{
-   const near=free.filter(ci=>o.total&&sub[ci]&&Math.abs(o.total-sub[ci])/sub[ci]<=0.1),best=near.length?near[0]:'';
-   return `<div class="opc"><b>${esc(o.no)}</b> <span class="mchip ${o.st}">${MSTX[o.st]}</span><small class="mut" style="display:block">${esc(String(o.date).slice(0,10))}${o.src&&MS().length>1?' · '+esc(o.src):''}${o.total?' · '+yen(o.total):''}${o.items&&o.items.length?' · '+o.items.filter(x=>x.price!==0).length+' 項':''}</small>
-   ${free.length?`<div class="row" style="flex-wrap:nowrap;gap:6px;margin-top:4px"><select class="in" id="ml-${i}" aria-label="配對到第幾車">${free.map(ci=>`<option value="${ci}" ${ci===best?'selected':''}>第 ${ci+1} 車 ${yen(sub[ci]||0)}${near.includes(ci)?' ✓金額相近':''}</option>`).join('')}</select><button class="btn sm" data-act="mail-link" data-o="${esc(o.no)}" data-i="${i}">配對</button></div>`:'<small class="mut">這團沒有空的車可配對</small>'}</div>`}).join(''):(MAILORD.length?'<p class="note" style="margin:6px 0 0">沒有未配對的訂單。</p>':'')}
+   const ms=mailSig(o),df=new Map(free.map(ci=>[ci,ms.ok?sigDiff(ms,cartSig(g,ci)):null])),same=free.filter(ci=>df.get(ci)&&!df.get(ci).length),rk=[...free].sort((a,b)=>(df.get(a)?df.get(a).length:99)-(df.get(b)?df.get(b).length:99)||Math.abs(ms.sub-(sub[a]||0))-Math.abs(ms.sub-(sub[b]||0))),best=rk.length?rk[0]:'',bd=best!==''?df.get(best):null;
+   const why=!ms.ok?'信件裡讀不到完整的品項和單價，沒辦法自動比對。':same.length>1?`有 ${same.length} 車的內容完全一樣，請自己選。`:same.length===1?'內容和金額都一樣，但還有別的訂單也對得上這車，請自己確認。':bd&&bd.length?`最接近第 ${best+1} 車，差在：${bd.slice(0,3).map(esc).join('；')}${bd.length>3?'…':''}`:'';
+   return `<div class="opc"><b>${esc(o.no)}</b> <span class="mchip ${o.st}">${MSTX[o.st]}</span><small class="mut" style="display:block">${esc(String(o.date).slice(0,10))}${o.src&&MS().length>1?' · '+esc(o.src):''}${o.total?' · '+yen(o.total):''}${o.items&&o.items.length?' · '+o.items.filter(x=>x.price!==0).length+' 項':''}</small>${why?`<small class="note" style="display:block;margin:2px 0 0">${why}</small>`:''}
+   ${free.length?`<div class="row" style="flex-wrap:nowrap;gap:6px;margin-top:4px"><select class="in" id="ml-${i}" aria-label="配對到第幾車">${free.map(ci=>`<option value="${ci}" ${ci===best?'selected':''}>第 ${ci+1} 車 ${yen(sub[ci]||0)}${same.includes(ci)?' ✓內容一樣':''}</option>`).join('')}</select><button class="btn sm" data-act="mail-link" data-o="${esc(o.no)}" data-i="${i}">配對</button></div>`:'<small class="mut">這團沒有空的車可配對</small>'}</div>`}).join(''):(MAILORD.length?'<p class="note" style="margin:6px 0 0">沒有未配對的訂單。</p>':'')}
  </section>`}
 /* ---------- 賣貨便：上架檔與下單紀錄 ---------- */
 const MSST={ordered:'賣貨便已下單',cancel:'賣貨便已取消',picked:'買家已取貨',unpicked:'買家未取貨'};
@@ -1872,7 +1885,7 @@ document.addEventListener('click',e=>{
  else if((a==='ms-mark'||a==='ms-unmark')&&g){const b=(g.buyers||[]).find(x=>x.cid===t.dataset.c);if(!b)return;if(a==='ms-mark')b.msManual=true;else delete b.msManual;saveG(g,0);render()}
  else if(a==='ms-unlink'&&g){const b=(g.buyers||[]).find(x=>x.cid===t.dataset.c);if(!b||!b.ms)return;const old=b.ms,key=old.no+'|'+(old.i||0);delete b.ms;g.msSkip=[...new Set([...(g.msSkip||[]),key])];saveG(g,0);render();
   toast('已取消配對',()=>{b.ms=old;g.msSkip=(g.msSkip||[]).filter(k=>k!==key);saveG(g,0);render()})}
- else if(a==='mail-link'&&g){const sel=$('#ml-'+t.dataset.i),ci=sel?+sel.value:-1,c=(g.carts||[])[ci];if(!c)return;c.ord=t.dataset.o;applyMail(g);saveG(g,0);toast('已配對到第 '+(ci+1)+' 車');render()}
+ else if(a==='mail-link'&&g){const sel=$('#ml-'+t.dataset.i),ci=sel?+sel.value:-1,c=(g.carts||[])[ci];if(!c)return;c.ord=t.dataset.o;delete c.ordAuto;applyMail(g);saveG(g,0);toast('已配對到第 '+(ci+1)+' 車');render()}
  else if(a==='signout'){firebase.auth().signOut()}
  else if(a==='lim-rules'&&g){limModal(g)}
  else if(a==='lim-split'&&g){const before=plain(g);hide();autoSplit(g);touch(g,0);toast(`已依限購規則分成 ${g.carts.length} 車`,()=>{G.set(g.id,before);saveG(before,0);render()})}
@@ -1931,7 +1944,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{
  const t=e.target,g=curG();
  if(g&&(t.dataset.lim!==undefined||t.dataset.mode!==undefined)){const iid=t.dataset.lim!==undefined?t.dataset.lim:t.dataset.mode,it=(g.items||[]).find(i=>i.id===iid);if(!it)return;if(t.dataset.lim!==undefined){it.lim=num(t.value)>0?Math.round(num(t.value)):'';if(modeOf(it))for(const o of g.items)if(o!==it&&seriesOf(o)===seriesOf(it)&&modeOf(o)===modeOf(it)){o.lim=it.lim;const e=$('#lm-l-'+o.id);if(e)e.value=it.lim||''}}else it.mode=t.value.trim();touch(g,400);return}
- if(g&&t.dataset.cm!==undefined){const c=(g.carts||[])[+t.dataset.ci];if(!c)return;c.ord=t.value.trim().toUpperCase();delete c.mail;if(!applyMail(g))saveG(g,0);render();return}
+ if(g&&t.dataset.cm!==undefined){const c=(g.carts||[])[+t.dataset.ci];if(!c)return;c.ord=t.value.trim().toUpperCase();delete c.mail;delete c.ordAuto;if(!applyMail(g))saveG(g,0);render();return}
  if(t.dataset.msi!==undefined){const x=MS()[+t.dataset.msi];if(!x)return;x[t.dataset.mf]=t.value.trim();msKeepOld();saveS(0);return}
  if(t.dataset.sr!==undefined){const i=+t.dataset.sr,L=[...srcList()],old=L[i],nv=t.value.trim();if(!nv||old===undefined){render();return}if(nv!==old){let ch=false;for(const c of Object.values(CU))if(c.channel===old){c.channel=nv;ch=true}if(ch)saveC(0);L[i]=nv;ST.sources=L;saveS(0);if(ui.csrc===old)ui.csrc=nv}return}
  if(t.id==='src-new'){srcAdd(t.value);return}
