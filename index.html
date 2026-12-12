@@ -752,6 +752,11 @@ a{color:var(--blu)}
 .cset .in{min-height:30px;height:30px}
 .ctool .sp{flex:1}
 .cmsg{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 10px}
+.srt button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;color:inherit;font:inherit}
+.srt i{font-style:normal;font-size:10px;opacity:.35}
+.srt[aria-sort=ascending] i,.srt[aria-sort=descending] i{opacity:1}
+.srt button:hover{color:var(--ink,currentColor)}.srt button:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:4px}
+@media(min-width:641px){#gso{display:none}}
 </style>
 <main class="wrap" id="main"><p class="mut">載入中…</p></main>
 
@@ -1035,28 +1040,29 @@ function fmtDT(v,y){if(!v)return'';const [d,t]=String(v).split('T');const p=d.sp
 function dueLeft(v){if(!v)return null;const t=String(v).includes('T')?new Date(v):new Date(v+'T23:59');return t-new Date()}
 function daysTo(d){if(!d)return null;const t=new Date(String(d).slice(0,10)+'T00:00:00'),n=new Date(today()+'T00:00:00');return Math.round((t-n)/864e5)}
 function dueChip(g){const st=g.status||'收單中';let v,lab;if(st==='收單中'&&g.due){v=g.due;lab='收單'}else if((st==='收單中'||st==='已下單')&&g.orderDue&&!(g.carts||[]).every(c=>c.done)){v=g.orderDue;lab='下單'}else return'';const ms=dueLeft(v),k=daysTo(v),tm=String(v).includes('T')?' '+String(v).slice(11,16):'';return ms<0?`<span class="chip s-0">${lab}已截止</span>`:k===0?`<span class="chip s-0">今天${tm} ${lab}截止</span>`:k===1?`<span class="chip s-1">明天${tm} ${lab}截止</span>`:`<span class="chip s-1">${lab}剩 ${k} 天</span>`}
+const GSK={name:[g=>g.name,'asc','團名'],status:[g=>STS.indexOf(g.status||'收單中'),'asc','狀態'],date:[g=>g.date?String(g.date):null,'desc','開團日期'],eta:[(g,S,E)=>E.get(g.id).key,'asc','官方預計出貨'],due:[g=>g.due?String(g.due):null,'asc','收單截止'],cust:[(g,S)=>S.get(g.id).B.filter(x=>x.b.cid!==SELF).length,'desc','客人數'],qty:[(g,S)=>S.get(g.id).qty,'desc','件數'],rev:[(g,S)=>S.get(g.id).rev,'desc','營收'],profit:[(g,S)=>S.get(g.id).profit,'desc','淨利'],owed:[(g,S)=>S.get(g.id).owed,'desc','未收']};
+function sth(k,l,r){const on=(GSK[ui.gso]?ui.gso:'date')===k,d=on?(ui.gsd||GSK[k][1]):'';return `<th class="${r?'r ':''}srt" aria-sort="${on?(d==='asc'?'ascending':'descending'):'none'}"><button type="button" data-act="gsort" data-k="${k}" title="依${GSK[k][2]}排序">${l}<i>${on?(d==='asc'?'▲':'▼'):'↕'}</i></button></th>`}
 function vGroups(){
  const all=groups(),years=[...new Set(all.map(g=>String(g.date).slice(0,4)))].sort().reverse(),q=ui.gq.trim().toLowerCase();
  const srcs=[...new Set(all.map(srcOf))];
  const F=['進行中','收單中','已下單','已到貨','結團','全部'];
  const match=(g,f)=>f==='全部'||(f==='現貨'?isStock(g):f==='進行中'?isOpen(g)&&!isStock(g):!isStock(g)&&(g.status||'收單中')===f);
  let rows=all.filter(g=>match(g,ui.gst)&&(!ui.yr||String(g.date).startsWith(ui.yr))&&(!ui.src||srcOf(g)===ui.src)&&(!ui.wk||(g.works||[]).includes(ui.wk))&&(!q||(g.name+' '+(g.note||'')+' '+(g.items||[]).map(i=>i.name).join(' ')).toLowerCase().includes(q)));
- const S=new Map(rows.map(g=>[g.id,gs(g)])),so=ui.gso||'date';
- const key={date:g=>String(g.date),due:g=>String(g.due||'9999'),profit:g=>S.get(g.id).profit,rev:g=>S.get(g.id).rev,owed:g=>S.get(g.id).owed};
- rows.sort((a,b)=>{const x=key[so](a),y=key[so](b);return so==='due'?String(x).localeCompare(String(y)):typeof x==='number'?y-x:String(y).localeCompare(String(x))});
+ const S=new Map(rows.map(g=>[g.id,gs(g)])),E=new Map(rows.map(g=>[g.id,gEta(g)])),so=GSK[ui.gso]?ui.gso:'date',sd=ui.gsd||GSK[so][1];
+ rows.sort((a,b)=>{const x=GSK[so][0](a,S,E),y=GSK[so][0](b,S,E);if(x==null||y==null)return x==null&&y==null?0:x==null?1:-1;const c=typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y),'zh-Hant');return sd==='asc'?c:-c});
  let T={rev:0,profit:0,owed:0,qty:0};
  const fd=d=>d?esc(fmtDT(d)):'<span class="mut">—</span>';
  const body=rows.map(g=>{const s=S.get(g.id);T.rev+=s.rev;T.profit+=s.profit;T.owed+=s.owed;T.qty+=s.qty;
-  return `<tr class="click" data-href="#t-${esc(g.id)}" tabindex="0"><td>${esc(g.name)}${isStock(g)?' <span class="chip">現貨</span>':''}<small>${(g.works||[]).length?esc(g.works.join('、'))+' · ':''}${esc(srcOf(g))}</small></td><td data-l="狀態"><span class="${stc(g.status)}">${esc(g.status||'收單中')}</span> ${dueChip(g)}</td><td data-l="開團" class="n${g.date?'':' e'}">${fd(g.date)}</td><td data-l="客人" class="r n">${s.B.filter(x=>x.b.cid!==SELF).length}</td><td data-l="件數" class="r n">${s.qty}</td><td data-l="營收" class="r n">${nt(s.rev)}</td><td data-l="淨利" class="r n ${s.profit<0?'neg':'pos'}">${nt(s.profit)}</td><td data-l="未收" class="r n ${s.owed>0.5?'neg':'mut'}">${s.owed>0.5?nt(s.owed):'—'}</td></tr>`}).join('');
+  return `<tr class="click" data-href="#t-${esc(g.id)}" tabindex="0"><td>${esc(g.name)}${isStock(g)?' <span class="chip">現貨</span>':''}<small>${(g.works||[]).length?esc(g.works.join('、'))+' · ':''}${esc(srcOf(g))}</small></td><td data-l="狀態"><span class="${stc(g.status)}">${esc(g.status||'收單中')}</span> ${dueChip(g)}</td><td data-l="開團" class="n${g.date?'':' e'}">${fd(g.date)}</td><td data-l="官方預計出貨" class="${E.get(g.id).txt?'':'e'}">${(e=>e.txt?`<span class="${e.done?'mut':e.delay?'neg':''}">${esc(e.txt)}</span>${e.delay?' <small class="neg">信件提到延遲</small>':''}`:'<span class="mut">—</span>')(E.get(g.id))}</td><td data-l="客人" class="r n">${s.B.filter(x=>x.b.cid!==SELF).length}</td><td data-l="件數" class="r n">${s.qty}</td><td data-l="營收" class="r n">${nt(s.rev)}</td><td data-l="淨利" class="r n ${s.profit<0?'neg':'pos'}">${nt(s.profit)}</td><td data-l="未收" class="r n ${s.owed>0.5?'neg':'mut'}">${s.owed>0.5?nt(s.owed):'—'}</td></tr>`}).join('');
  return `<div class="vh"><div><h1>開團</h1><p>${all.filter(g=>match(g,'進行中')).length} 團進行中 · 點一團進去編輯</p></div></div>${importBanner()}
  <div class="filters"><div class="seg">${F.map(f=>`<button data-act="gst" data-s="${f}" aria-pressed="${ui.gst===f}">${f}<em>${all.filter(g=>match(g,f)).length}</em></button>`).join('')}</div></div>
  <div class="ftool"><input class="in search" id="gq" type="search" placeholder="搜尋團名、品項、備註…" value="${esc(ui.gq)}" aria-label="搜尋團">
  <select class="in" id="gyr" aria-label="年份"><option value="">所有年份</option>${years.map(y=>`<option ${y===ui.yr?'selected':''}>${y}</option>`).join('')}</select>
  <select class="in" id="gwk" aria-label="作品"><option value="">所有作品</option>${allWorks().map(x=>`<option ${x===ui.wk?'selected':''}>${esc(x)}</option>`).join('')}</select>
  <select class="in" id="gsrc" aria-label="官網"><option value="">所有官網</option>${srcs.map(x=>`<option ${x===ui.src?'selected':''}>${esc(x)}</option>`).join('')}</select>
- <select class="in" id="gso" aria-label="排序">${[['date','開團日期 新→舊'],['due','收單截止 近→遠'],['profit','淨利 高→低'],['rev','營收 高→低'],['owed','未收 多→少']].map(([k,l])=>`<option value="${k}" ${so===k?'selected':''}>${l}</option>`).join('')}</select></div>
- ${rows.length?`<div class="tw" data-scroll="glist"><table class="tbl stack"><thead><tr><th>團</th><th>狀態</th><th>開團</th><th class="r">客人</th><th class="r">件數</th><th class="r">營收</th><th class="r">淨利</th><th class="r">未收</th></tr></thead><tbody>${body}</tbody>
- <tfoot><tr><td>${rows.length} 團合計</td><td></td><td></td><td></td><td data-l="件數" class="r n">${T.qty}</td><td data-l="營收" class="r n">${nt(T.rev)}</td><td data-l="淨利" class="r n">${nt(T.profit)}</td><td data-l="未收" class="r n">${nt(T.owed)}</td></tr></tfoot></table></div>`:'<div class="empty"><p>沒有符合條件的團。</p></div>'}`;
+ <select class="in" id="gso" aria-label="排序">${Object.entries(GSK).flatMap(([k,v])=>[[k,v[1]],[k,v[1]==='asc'?'desc':'asc']]).map(([k,d])=>{const L={name:['A→Z','Z→A'],status:['收單→結團','結團→收單'],date:['舊→新','新→舊'],eta:['近→遠','遠→近'],due:['近→遠','遠→近']}[k]||['少→多','多→少'];return `<option value="${k}:${d}" ${so===k&&sd===d?'selected':''}>${GSK[k][2]} ${d==='asc'?L[0]:L[1]}</option>`}).join('')}</select></div>
+ ${rows.length?`<div class="tw" data-scroll="glist"><table class="tbl stack"><thead><tr>${sth('name','團')}${sth('status','狀態')}${sth('date','開團')}${sth('eta','官方預計出貨')}${sth('cust','客人',1)}${sth('qty','件數',1)}${sth('rev','營收',1)}${sth('profit','淨利',1)}${sth('owed','未收',1)}</tr></thead><tbody>${body}</tbody>
+ <tfoot><tr><td>${rows.length} 團合計</td><td></td><td></td><td></td><td></td><td data-l="件數" class="r n">${T.qty}</td><td data-l="營收" class="r n">${nt(T.rev)}</td><td data-l="淨利" class="r n">${nt(T.profit)}</td><td data-l="未收" class="r n">${nt(T.owed)}</td></tr></tfoot></table></div>`:'<div class="empty"><p>沒有符合條件的團。</p></div>'}`;
 }
 
 /* ---------- 單團 ---------- */
@@ -1070,7 +1076,7 @@ function vGroup(id){
  const body={items:tItems,orders:tOrders,carts:tCarts,pay:tPay}[ui.gtab]||tItems;
  const site2=site?`<a href="${esc(site)}" target="_blank" rel="noopener">官網 ↗</a>`:'';
  const ci=Math.max(0,STS.indexOf(g.status||'收單中')),SD=[g.date,g.orderedAt,g.arrivedAt,g.closedAt];
- const meta=[(g.works||[]).length?`<b>${esc(g.works.join('、'))}</b>`:'',g.due?`收單截止 ${esc(fmtDT(g.due))}`:'',g.orderDue?`下單截止 ${esc(fmtDT(g.orderDue))}`:'',`匯率 ${num(g.rate)}`,site2,g.note?esc(g.note):''].filter(Boolean).join(' · ');
+ const meta=[(g.works||[]).length?`<b>${esc(g.works.join('、'))}</b>`:'',g.due?`收單截止 ${esc(fmtDT(g.due))}`:'',g.orderDue?`下單截止 ${esc(fmtDT(g.orderDue))}`:'',(e=>e.txt?`官方預計出貨 ${esc(e.txt)}`:'')(gEta(g)),`匯率 ${num(g.rate)}`,site2,g.note?esc(g.note):''].filter(Boolean).join(' · ');
  return `<section class="gh2">
  <div class="ghr"><a class="gback" href="${st?'#stock':'#groups'}" aria-label="返回${st?'現貨':'開團列表'}">←</a><div class="gtitle"><h1>${esc(g.name)}${st?' <span class="chip">現貨</span>':''}</h1><div class="gmeta">${meta}</div></div>
  <div class="gacts">${dueChip(g)}<button class="btn sm" data-act="edit-group"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>團設定</button></div></div>
@@ -1258,6 +1264,27 @@ function mailChip(c){
  if(!c.mail)return c.ord?'<small class="mut">等待信件</small>':'';
  const m=c.mail;
  return `<span class="mchip ${m.st}">${MSTX[m.st]||m.st}</span>${m.src&&MS().length>1?`<small class="mut" style="display:block">${esc(m.src)}</small>`:''}${m.delay?'<small class="neg" style="display:block">信件提到延遲</small>':''}${m.tr?(m.url?`<a class="mlk" href="${esc(m.url)}" target="_blank" rel="noopener" title="${esc(m.car)} 查詢">${esc(m.tr)}</a>`:`<small class="mlk">${esc(m.tr)}</small>`):(m.st==='ordered'&&m.eta?`<small class="mut" style="display:block">預計 ${esc(m.eta)}</small>`:'')}`}
+function etaKey(t,ref){
+ t=String(t||'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248));if(!t.trim())return null;
+ let y=0,m=0,d=0,x;
+ if((x=t.match(/(20\d\d)\s*[年\/.\-]\s*(\d{1,2})(?:\s*[月\/.\-]\s*(\d{1,2}))?/))){y=+x[1];m=+x[2];d=+(x[3]||0)}
+ else if((x=t.match(/(\d{1,2})\s*月\s*(\d{1,2})?/))){m=+x[1];d=+(x[2]||0)}
+ else if((x=t.match(/(?:^|\D)(\d{1,2})\/(\d{1,2})(?:\D|$)/))){m=+x[1];d=+x[2]}
+ else{const v=Date.parse(t);return isNaN(v)?null:v}
+ if(!m||m>12)return null;
+ if(!d)d=/上旬|初/.test(t)?5:/中旬/.test(t)?15:/下旬|末/.test(t)?25:15;
+ if(!y){const r=new Date(String(ref||'')||Date.now());const ry=isNaN(r)?new Date().getFullYear():r.getFullYear(),rm=isNaN(r)?new Date().getMonth()+1:r.getMonth()+1;y=m<rm-2?ry+1:ry}
+ return new Date(y,m-1,d).getTime()}
+function gEta(g){
+ const cs=(g.carts||[]).filter(c=>c.ord&&!(c.mail&&c.mail.st==='cancel'));if(!cs.length)return {txt:'',key:null};
+ const left=cs.filter(c=>!(c.mail&&c.mail.st==='shipped'));if(!left.length)return {txt:'已發送',key:null,done:true};
+ const ref=g.orderedAt||g.date,es=[...new Set(left.map(c=>c.mail&&c.mail.eta).filter(Boolean))];
+ const ks=es.map(e=>etaKey(e,ref)).filter(k=>k!=null);
+ es.sort((a,b)=>(etaKey(a,ref)??9e15)-(etaKey(b,ref)??9e15));
+ const sent=cs.length-left.length;
+ let txt=es.length?es.slice(0,2).join('、')+(es.length>2?' 等':''):'等待信件';
+ if(sent)txt+=`（${sent} 車已發送）`;
+ return {txt,key:ks.length?Math.min(...ks):null,delay:left.some(c=>c.mail&&c.mail.delay)}}
 function mailUnknown(){return MAILINFO.unknown.length?`<details style="margin-top:8px"><summary class="note" style="cursor:pointer">${MAILINFO.unknown.length} 封信沒辨識（點開看標題）</summary><ul class="note" style="margin:6px 0 0;padding-left:18px">${MAILINFO.unknown.slice(0,10).map(u=>`<li>${esc(u.date)}　${u.src&&MS().length>1?esc(u.src)+'　':''}${esc(u.subject)}</li>`).join('')}</ul></details>`:''}
 function mailPanel(g,sub){
  if(!MS().some(x=>x.url))return `<section class="card"><h2>官網訂單信件</h2><p class="note" style="margin:0">到「設定 → 信件追蹤」填入網址，就能自動帶入官網訂單編號、物流單號和狀態。</p></section>`;
@@ -1672,6 +1699,7 @@ document.addEventListener('click',e=>{
  else if(a==='gf-site'){const e=$('#gf-site');if(e){e.value=t.dataset.u;document.querySelectorAll('[data-act=gf-site]').forEach(x=>x.classList.toggle('on',x===t))}}
  else if(a==='del-group'){const o=G.get(draft.id);hide();if(o){keepShip(o);delG(o.id);location.hash='groups';toast('已刪除「'+o.name+'」',()=>{G.set(o.id,o);saveG(o,0);location.hash='t-'+o.id})}}
  else if(a==='gst'){ui.gst=t.dataset.s;render()}
+ else if(a==='gsort'){const k=t.dataset.k,cur=GSK[ui.gso]?ui.gso:'date';if(cur===k)ui.gsd=(ui.gsd||GSK[k][1])==='asc'?'desc':'asc';else{ui.gso=k;ui.gsd=GSK[k][1]}render()}
  else if(a==='gtab'){ui.gtab=t.dataset.t;render()}
  else if(a==='to-pay'){nextTab='pay';lastG='';const h=t.getAttribute('href');if(h&&location.hash!==h)location.hash=h.slice(1);else render()}
  else if(a==='dsplit'&&g){const b=(g.buyers||[]).find(x=>x.cid===t.dataset.c);if(!b)return;b.split=b.split===false?true:false;touch(g,0);toast(b.split?'這位客人會分攤境內運':'這位客人不分攤境內運')}
@@ -1827,7 +1855,7 @@ document.addEventListener('change',e=>{
  if(t.id==='gyr'){ui.yr=t.value;render();return}
  if(t.id==='gsrc'){ui.src=t.value;render();return}
  if(t.id==='gwk'){ui.wk=t.value;render();return}
- if(t.id==='gso'){ui.gso=t.value;render();return}
+ if(t.id==='gso'){const [k,d]=t.value.split(':');ui.gso=k;ui.gsd=d;render();return}
  if(g&&t.dataset.it&&t.dataset.f){const it=g.items.find(i=>i.id===t.dataset.it);if(!it)return;const f=t.dataset.f;
   if(f==='name')it.name=t.value.trim();
   else if(f==='vname'){const sr=seriesOf(it);it.series=sr;it.name=(sr+' '+t.value.trim()).trim()}
