@@ -119,6 +119,10 @@ main{padding-block:22px 56px}
 .legend{display:flex;gap:16px;font-size:13px;color:var(--mut);margin-top:8px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
 .lst{list-style:none;margin:0;padding:0}
+[data-dc]{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;cursor:grab}
+.dragmode,.dragmode *{cursor:grabbing!important}
+.dragging{opacity:.45}
+.dbefore{box-shadow:inset 3px 0 0 var(--blu)!important}.dafter{box-shadow:inset -3px 0 0 var(--blu)!important}
 .cql{list-style:none;margin:0;padding:0}
 .cql .cqh{display:flex;align-items:baseline;gap:8px;padding:10px 0 2px;border-top:1px solid var(--line)}
 .cql .cqh:first-child{border-top:0;padding-top:2px}
@@ -1215,7 +1219,7 @@ function tOrders(g,s){
  const seg=`<div class="seg"><button data-act="omode" data-m="grid" aria-pressed="${mode==='grid'}">表格</button><button data-act="omode" data-m="cust" aria-pressed="${mode==='cust'}">依客人</button></div>`;
  if(mode==='cust')return tOrdersCust(g,s,seg);
  return `<div class="tools">${seg}<input class="in" id="nb" list="dl-cust" placeholder="輸入客人暱稱加入這團" style="width:16em" autocomplete="off" aria-label="加入客人"><button class="btn sm" data-act="add-buyer">加入客人</button><button class="btn sm" data-act="paste-order">貼上喊單</button></div>
- ${its.length?`<p class="note" style="margin:0 0 8px">點格子直接輸入數量，按 Tab 或 Enter 跳下一格；點客人名字可以改資料。</p><div class="tw mxw" data-scroll="orders"><table class="grid mx"><thead><tr><th class="st">品項</th><th class="r">團價</th><th class="r">需求</th>${B.map(x=>`<th class="bh"><button data-act="buyer-menu" data-c="${esc(x.b.cid)}" title="${esc(cname(x.b.cid))}">${esc(cname(x.b.cid))}</button><small class="src">${esc(CU[x.b.cid]?.channel||(x.b.cid===SELF?'':'未填來源'))}</small></th>`).join('')}<th class="addc" rowspan="2"></th></tr>
+ ${its.length?`<p class="note" style="margin:0 0 8px">點格子直接輸入數量，按 Tab 或 Enter 跳下一格；點客人名字可以改資料。</p><div class="tw mxw" data-scroll="orders"><table class="grid mx"><thead><tr data-dgrp><th class="st">品項</th><th class="r">團價</th><th class="r">需求</th>${B.map(x=>`<th class="bh" data-dc="${esc(x.b.cid)}" title="按住拖曳可調整順序"><button data-act="buyer-menu" data-c="${esc(x.b.cid)}" title="${esc(cname(x.b.cid))}">${esc(cname(x.b.cid))}</button><small class="src">${esc(CU[x.b.cid]?.channel||(x.b.cid===SELF?'':'未填來源'))}</small></th>`).join('')}<th class="addc" rowspan="2"></th></tr>
  <tr class="th2"><th class="st">應付金額</th><th></th><th class="r n">${s.qty}</th>${B.map(x=>`<th class="n bpay">${x.b.cid===SELF?'自留':`<span style="display:block">${nt(x.rev)}</span>`+(x.dom?`<small style="display:block;font-weight:500">含境內 ${nt(x.dom)}</small>`:'')}</th>`).join('')}</tr></thead>
  <tbody>
  ${seriesGroups(its).map(sg=>(sg.multi?`<tr class="ser"><td class="st"><b>${esc(sg.k)}</b><span class="cnt">${sg.list.length} 款</span></td><td></td><td class="r n">${sg.list.reduce((a,x)=>a+(s.dem[x.id]||0),0)||''}</td>${B.map(()=>'<td></td>').join('')}<td></td></tr>`:'')+sg.list.map(it=>`<tr class="${sg.multi?'var':''}"><td class="st" title="${esc(it.name)}"><span class="nm">${esc(sg.multi?variantOf(it):it.name)}</span></td><td class="r n mut">${nt(s.P[it.id].price)}</td><td class="r n"><b>${s.dem[it.id]||''}</b></td>${B.map(x=>{const q=num(x.b.q?.[it.id]),z=!q&&x.b.z&&x.b.z[it.id];return `<td><input class="cell q${q?' has':''}${z?' zero':''}" id="q-${esc(it.id)}-${esc(x.b.cid)}" data-q data-it="${esc(it.id)}" data-c="${esc(x.b.cid)}" inputmode="numeric" value="${q||(z?'0':'')}" aria-label="${esc(cname(x.b.cid))} ${esc(it.name)} 數量" placeholder="·"></td>`}).join('')}<td></td></tr>`).join('')).join('')}
@@ -1235,7 +1239,7 @@ function cqRow(it,cur,s,label,noPrice,v){const q=num(cur.b.q?.[it.id]),c=esc(cur
 function tOrdersCust(g,s,seg){
  const its=g.items||[],B=s.B,cur=B.find(x=>x.b.cid===ui.ob)||B[0];
  return `<div class="tools">${seg}<input class="in" id="nb" list="dl-cust" placeholder="輸入客人暱稱加入這團" style="width:14em" autocomplete="off" aria-label="加入客人"><button class="btn sm" data-act="add-buyer">加入客人</button><button class="btn sm" data-act="paste-order">貼上喊單</button></div>
- ${B.length?`<div class="seg" style="margin-bottom:14px">${B.map(x=>`<button data-act="ob" data-c="${esc(x.b.cid)}" aria-pressed="${x===cur}">${esc(cname(x.b.cid))}${x.qty?`<em>${x.qty}</em>`:''}</button>`).join('')}</div>`:''}
+ ${B.length?`<div class="seg" data-dgrp style="margin-bottom:14px">${B.map(x=>`<button data-act="ob" data-c="${esc(x.b.cid)}" data-dc="${esc(x.b.cid)}" aria-pressed="${x===cur}">${esc(cname(x.b.cid))}${x.qty?`<em>${x.qty}</em>`:''}</button>`).join('')}</div>`:''}
  ${cur?`<div class="card"><h2>${esc(cname(cur.b.cid))}<small>${CU[cur.b.cid]?.channel?esc(CU[cur.b.cid].channel)+' · ':''}${cur.qty} 件 · ${cur.b.cid===SELF?'自留':'應付 '+nt(cur.rev)+(cur.dom?'（含境內 '+nt(cur.dom)+'）':'')}</small></h2>${cur.b.cid===SELF?'':`<div class="row" style="margin:-4px 0 6px"><button class="btn sm" data-act="dsplit" data-c="${esc(cur.b.cid)}" aria-pressed="${cur.b.split!==false}">可均分境內：${cur.b.split===false?'否':'是'}</button></div>`}
  ${its.length?`<ul class="cql">${seriesGroups(its).map(sg=>{const ps=[...new Set(sg.list.map(it=>s.P[it.id].price))],one=ps.length===1;return (sg.multi?`<li class="cqh"><b>${esc(sg.k)}</b><small>${sg.list.length} 款${one?' · '+nt(ps[0]):''}</small></li>`:'')+sg.list.map(it=>cqRow(it,cur,s,sg.multi?variantOf(it):it.name,sg.multi&&one,sg.multi)).join('')}).join('')}</ul>`:'<p class="mut">先到「品項定價」加入品項。</p>'}</div>`:'<div class="empty"><p>先加入客人，再幫他點選要買的品項。</p></div>'}`;
 }
@@ -1733,6 +1737,28 @@ function limModal(g){
  <div class="limt"><div class="limh"><span>\u54c1\u9805</span><span>\u6bcf\u8eca\u9650\u8cfc</span><span>\u64c7\u4e00\u7a2e\u985e</span></div>${its.map(it=>`<div class="limr"><span class="nm" title="${esc(it.name)}">${esc(it.name)}</span><input class="in" id="lm-l-${esc(it.id)}" data-lim="${esc(it.id)}" inputmode="numeric" value="${it.lim||''}" placeholder="${num(g.limit)||1}" aria-label="${esc(it.name)} \u6bcf\u8eca\u9650\u8cfc"><input class="in" id="lm-m-${esc(it.id)}" data-mode="${esc(it.id)}" value="${esc(it.mode||'')}" placeholder="\u4e0d\u5206" aria-label="${esc(it.name)} \u7a2e\u985e"></div>`).join('')}</div></div>
  <footer class="sf"><span class="sp"></span><button class="btn" data-act="close">\u5b8c\u6210</button><button class="btn pri" data-act="lim-split">\u4f9d\u898f\u5247\u91cd\u65b0\u5206\u8eca</button></footer>`,'lim')}
 
+// 客人拖曳排序：表格的客人欄位標題、依客人的客人按鈕都能按住拖曳。滑鼠移動一點就開始；手指要先按住一下，才不會跟捲動打架
+let drg=null,dSup=false;
+function dClear(){document.querySelectorAll('.dragging,.dbefore,.dafter').forEach(x=>x.classList.remove('dragging','dbefore','dafter'))}
+function dEnd(){if(drg){clearTimeout(drg.tm);clearInterval(drg.as)}drg=null;dClear();document.documentElement.classList.remove('dragmode')}
+function dStart(){if(!drg||drg.on)return;drg.on=true;drg.el.classList.add('dragging');document.documentElement.classList.add('dragmode');if(navigator.vibrate&&drg.touch)navigator.vibrate(15)}
+function dTarget(x,y){const el=document.elementFromPoint(x,y),t=el&&el.closest('[data-dc]');return t&&t.closest('[data-dgrp]')===drg.grp&&t!==drg.el?t:null}
+document.addEventListener('pointerdown',e=>{const el=e.target.closest('[data-dc]');if(!el||(e.pointerType==='mouse'&&e.button!==0))return;const grp=el.closest('[data-dgrp]');if(!grp)return;dEnd();
+ drg={el,grp,cid:el.dataset.dc,x:e.clientX,y:e.clientY,touch:e.pointerType!=='mouse',on:false,tgt:null,after:false,sc:el.closest('.tw')||grp,vx:0};
+ if(drg.touch)drg.tm=setTimeout(dStart,350)});
+document.addEventListener('pointermove',e=>{if(!drg)return;const d=Math.hypot(e.clientX-drg.x,e.clientY-drg.y);
+ if(!drg.on){if(drg.touch){if(d>8)dEnd()}else if(d>5)dStart();if(!drg||!drg.on)return}
+ e.preventDefault();const t=dTarget(e.clientX,e.clientY);document.querySelectorAll('.dbefore,.dafter').forEach(x=>x.classList.remove('dbefore','dafter'));drg.tgt=t;
+ if(t){const r=t.getBoundingClientRect();drg.after=e.clientX>r.left+r.width/2;t.classList.add(drg.after?'dafter':'dbefore')}
+ const sr=drg.sc.getBoundingClientRect();drg.vx=e.clientX<sr.left+40?-14:e.clientX>sr.right-40?14:0;
+ if(drg.vx&&!drg.as)drg.as=setInterval(()=>{if(!drg||!drg.vx){clearInterval(drg&&drg.as);if(drg)drg.as=0;return}drg.sc.scrollLeft+=drg.vx},30)},{passive:false});
+document.addEventListener('pointerup',e=>{if(!drg)return;const k=drg;if(!k.on){dEnd();return}
+ dSup=true;setTimeout(()=>{dSup=false},400);const g=curG();
+ if(g&&k.tgt){const L=gs(g).B.map(x=>x.b.cid),tc=k.tgt.dataset.dc;L.splice(L.indexOf(k.cid),1);L.splice(L.indexOf(tc)+(k.after?1:0),0,k.cid);g.bOrder=L;dEnd();saveG(g,0);render();toast('已調整「'+cname(k.cid)+'」的順序')}else dEnd()});
+document.addEventListener('pointercancel',dEnd);
+document.addEventListener('touchmove',e=>{if(drg&&drg.on)e.preventDefault()},{passive:false});
+document.addEventListener('contextmenu',e=>{if(drg)e.preventDefault()});
+document.addEventListener('click',e=>{if(dSup){dSup=false;e.preventDefault();e.stopImmediatePropagation()}},true);
 document.addEventListener('click',e=>{
  const tr=e.target.closest('tr[data-href]');if(tr&&!e.target.closest('button,input,select,a')){if(modal)hide();location.hash=tr.dataset.href.slice(1);return}
  const ah=e.target.closest('a[href]');if(ah&&!ah.matches('[data-act]'))return;
