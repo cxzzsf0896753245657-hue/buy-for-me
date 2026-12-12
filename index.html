@@ -730,6 +730,8 @@ a{color:var(--blu)}
 .ptx{min-height:11em;line-height:1.55;white-space:pre-wrap;font-family:inherit;resize:vertical}.pcnt{font-weight:400;color:var(--mut);margin-left:8px}.pcnt.neg{color:#c0392b;font-weight:700}.pset{border-top:1px solid var(--line);padding-top:12px;margin-top:12px;display:grid;gap:10px}
 .s-3{background:color-mix(in srgb,#7b61d1 15%,transparent);color:#6a4fc4}.s-4{background:var(--pan2);color:var(--mut)}
 .gfr3.gfr4{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:640px){.gfr3.gfr4{grid-template-columns:1fr 1fr}}
+.btn.pubon{background:#e8f6ee;color:#1d7a46;border-color:#bfe3cc}
+.btn.pubon::before{content:'';width:7px;height:7px;border-radius:50%;background:#2ea866;margin-right:6px;display:inline-block}
 </style>
 <div class="ov" id="ov" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t" id="sheet"></div></div>
 <div class="toast" id="toast" hidden><span id="toast-t"></span><button id="toast-u" hidden>復原</button></div>
@@ -873,12 +875,39 @@ function save(path,getObj,delay){
  pending.set(path,{t});
 }
 window.addEventListener('beforeunload',e=>{if(pending.size||(db&&dirty.size)){e.preventDefault();e.returnValue=''}});
-const saveG=(g,d)=>save('groups/'+g.id,()=>G.get(g.id)||g,d);
+const saveG=(g,d)=>{save('groups/'+g.id,()=>G.get(g.id)||g,d);pubQ(g)};
 const saveC=d=>save('app/customers',()=>({m:CU}),d);
 const saveS=d=>save('app/settings',()=>ST,d);
 const saveL=d=>save('app/shiplog',()=>({v:SL}),d);
 function keepShip(g){const seen=new Set(SL.map(r=>r[0]+'|'+r[1]));let n=0;for(const it of g.items||[]){const v=num(it.ship);if(!it.name||v<=0)continue;const k=it.name+'|'+v;if(seen.has(k))continue;seen.add(k);SL.push([it.name,v,g.date||'',(g.works||[]).join('、')]);n++}if(n)saveL(0)}
-function delG(id){G.delete(id);cache();if(db)chain('groups/'+id,()=>db.doc('groups/'+id).delete())}
+function delG(id){const had=G.get(id)?.pub;G.delete(id);cache();if(db)chain('groups/'+id,()=>db.doc('groups/'+id).delete());if(had)pubDel(id)}
+/* ---------- 公開進度：另外存一份只有團名、進度、名額的資料，給客人在 view.html 看 ----------
+   這份資料由下面的白名單一欄一欄組出來，客人名字、每人數量、付款、成本、訂單／追蹤編號、地址都不會放進去 */
+let PUB=null;const PUBT=new Map();
+const pubOn=()=>!!(PUB&&!window.claude);
+const pubRef=id=>PUB.fs.doc('pubs/'+PUB.uid+'/groups/'+id);
+const pubLink=()=>PUB?location.origin+location.pathname.replace(/[^/]*$/,'')+'view.html?u='+encodeURIComponent(PUB.uid):'';
+function pubDoc(g){
+ const s=gs(g),st=g.status||'收單中',C=g.carts||[],live=st==='收單中'||!C.length;
+ let n,used;
+ if(live){const p=cartPlan(g,s);n=Math.max(1,p.n);used=(it,ci)=>{const x=p.plan.get(it.id);if(!x)return 0;const j=ci-x.st;return j<0?0:(x.parts[j]||0)}}
+ else{n=C.length;used=(it,ci)=>Math.max(0,Math.round(num((it.cq||[])[ci])))}
+ const carts=[];
+ for(let ci=0;ci<n;ci++){const rows=[];let tot=0;
+  for(const [ser,list] of serMap(g)){
+   for(const it of list.filter(x=>!modeOf(x))){const u=used(it,ci);tot+=u;rows.push({t:String(it.name||''),u,c:limOf(g,it)})}
+   const modes=[...new Set(list.map(modeOf).filter(Boolean))],pick=modes.filter(m=>list.some(it=>modeOf(it)===m&&used(it,ci)>0));
+   for(const m of modes){const inm=list.filter(it=>modeOf(it)===m),u=inm.reduce((a,it)=>a+used(it,ci),0);tot+=u;
+    rows.push({t:String(ser)+' '+m,u,c:modeLim(g,list,m),i:inm.length>1?inm.map(it=>variantOf(it)||String(it.name||'')).join('、'):'',x:pick.length&&!pick.includes(m)?1:0})}}
+  carts.push({n:ci+1,tot,ok:!live&&!!(C[ci]&&C[ci].done),rows})}
+ const e=gEta(g),str=v=>v?String(v):'';
+ return{v:1,name:str(g.name),status:st,works:(g.works||[]).map(String),date:str(g.date),due:str(g.due),orderDue:str(g.orderDue),
+  orderedAt:str(g.orderedAt),arrivedAt:str(g.arrivedAt),shippedAt:str(g.shippedAt),closedAt:str(g.closedAt),
+  eta:e.txt&&e.txt!=='等待信件'?e.txt:'',arriveEst:str(g.arriveEst),minCart:num(g.minCart)||0,live,
+  items:(g.items||[]).map(it=>({t:String(it.name||''),p:Math.round(num(s.P[it.id]?.price))||0})),carts,at:Date.now()}}
+function pubQ(g){if(!g||!g.pub||!pubOn()||isStock(g))return;const id=g.id;clearTimeout(PUBT.get(id));
+ PUBT.set(id,setTimeout(()=>{PUBT.delete(id);const x=G.get(id);if(!x||!x.pub)return;pubRef(id).set(pubDoc(x)).then(()=>{delete DIAG.pubErr}).catch(e=>{DIAG.pubErr=(e&&e.code)||String(e)})},1500))}
+function pubDel(id){clearTimeout(PUBT.get(id));PUBT.delete(id);if(!pubOn())return Promise.resolve();return pubRef(id).delete().catch(e=>{DIAG.pubErr=(e&&e.code)||String(e)})}
 function setSync(k,t){const s=$('#sync');s.className='sync '+k;s.title=t;s.querySelector('span').textContent=t}
 const DIAG={};
 const FBERR={'auth/invalid-credential':'帳號或密碼不對','auth/wrong-password':'帳號或密碼不對','auth/user-not-found':'帳號或密碼不對','auth/email-already-in-use':'這個 Email 已經註冊過了，請直接登入','auth/weak-password':'密碼至少 6 個字','auth/invalid-email':'Email 格式不對','auth/missing-password':'請輸入密碼','auth/too-many-requests':'嘗試太多次，請稍後再試','auth/network-request-failed':'連不上網路','auth/operation-not-allowed':'Firebase 還沒開啟這種登入方式，請看設定說明','auth/unauthorized-domain':'這個網址還沒加入 Firebase 的授權網域，請看設定說明','auth/account-exists-with-different-credential':'這個 Email 已經用別種方式註冊過，請改用原本的登入方式'};
@@ -906,7 +935,7 @@ function fbLogin(){return new Promise(resolve=>{
  let done=false;
  $('#lg-skip').onclick=()=>{if(done)return;done=true;$('#login').hidden=true;resolve(null)};
  auth.onAuthStateChanged(u=>{
-  if(u){DIAG.user=u.email||u.displayName||u.uid;DIAG.uid=u.uid;DIAG.provider=((u.providerData||[])[0]||{}).providerId||'';$('#login').hidden=true;document.body.style.overflow='';if(!done){done=true;const b='users/'+u.uid+'/';resolve(fbWrap(fs,b))}}
+  if(u){PUB={fs,uid:u.uid};DIAG.user=u.email||u.displayName||u.uid;DIAG.uid=u.uid;DIAG.provider=((u.providerData||[])[0]||{}).providerId||'';$('#login').hidden=true;document.body.style.overflow='';if(!done){done=true;const b='users/'+u.uid+'/';resolve(fbWrap(fs,b))}}
   else{if(done){location.reload();return}setSync('','請先登入');$('#login').hidden=false;setTimeout(()=>$('#lg-e')?.focus(),30)}})
 })}
 async function connect(){
@@ -1035,7 +1064,7 @@ function vGroup(id){
  const meta=[(g.works||[]).length?`<b>${esc(g.works.join('、'))}</b>`:'',g.due?`收單截止 ${esc(fmtDT(g.due))}`:'',g.orderDue?`下單截止 ${esc(fmtDT(g.orderDue))}`:'',(e=>e.txt?`官方預計出貨 ${esc(e.txt)}`:'')(gEta(g)),`匯率 ${rateUp(g.rate)}`,site2,g.note?esc(g.note):''].filter(Boolean).join(' · ');
  return `<section class="gh2">
  <div class="ghr"><a class="gback" href="${st?'#stock':'#groups'}" aria-label="返回${st?'現貨':'開團列表'}">←</a><div class="gtitle"><h1>${esc(g.name)}${st?' <span class="chip">現貨</span>':''}</h1><div class="gmeta">${meta}</div></div>
- <div class="gacts">${dueChip(g)}<button class="btn sm" data-act="edit-group"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>團設定</button></div></div>
+ <div class="gacts">${dueChip(g)}${pubOn()&&!st?(g.pub?`<button class="btn sm pubon" data-act="pub-toggle" title="客人可以在公開頁看到這團的進度和名額，按一下關掉">公開中</button><button class="btn sm" data-act="pub-link">複製公開頁連結</button>`:`<button class="btn sm" data-act="pub-toggle" title="打開後，客人可以在公開頁看到這團的進度和每車名額（看不到客人資料）">不公開</button>`):''}<button class="btn sm" data-act="edit-group"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>團設定</button></div></div>
  ${`<ol class="steps2" aria-label="進度">${STS.map((x,i)=>`<li class="${i<ci?'done':i===ci?'cur':''}"><button data-act="gstatus" data-s="${x}" aria-current="${i===ci?'step':'false'}">${x}<small>${SD[i]?esc(fmtDT(SD[i])):i>ci?'按這裡標記':'—'}</small></button></li>`).join('')}</ol>`}
  ${gStat(g,s)}
  </section>
@@ -1828,7 +1857,11 @@ document.addEventListener('click',e=>{
  else if(a==='lim-auto'&&g){let n=0;const bySer=new Map();for(const it of g.items||[]){const k=seriesOf(it);if(!bySer.has(k))bySer.set(k,[]);bySer.get(k).push(it)}
   for(const list of bySer.values()){const isBox=it=>/box|盒/i.test(variantOf(it)||it.name),bx=list.filter(isBox),sg=list.filter(it=>!isBox(it));if(!bx.length||!sg.length)continue;bx.forEach(it=>{it.mode='BOX';if(!it.lim)it.lim=1});sg.forEach(it=>{it.mode='單抽'});n++}
   touch(g,0);limModal(g);toast(n?`已設定 ${n} 個系列，BOX 預設限購 1，請在下方填單抽的限購數`:'沒有同時有 BOX 和單抽的系列')}
- else if(a==='auto-split'&&g){const before=plain(g),lost=autoSplit(g);touch(g,0);toast(`已分成 ${g.carts.length} 車`+(lost?`，原本第 ${g.carts.length+1} 車之後的 ${lost} 個官網訂單編號已拿掉`:''),()=>{G.set(g.id,before);saveG(before,0);render()})}
+ else if(a==='pub-toggle'&&g){if(!pubOn())return;
+   if(g.pub){g.pub=false;touch(g,0);pubDel(g.id);toast('這團已經不公開，公開頁上不會再出現')}
+   else{g.pub=true;G.set(g.id,g);saveG(g,0);render();pubRef(g.id).set(pubDoc(g)).then(()=>{copy(pubLink(),'已公開這團的進度，公開頁連結已複製')}).catch(e=>{g.pub=false;touch(g,0);toast((e&&e.code)==='permission-denied'?'公開頁還沒開好：請先到 Firebase 貼上新的安全規則（README 有寫）':'公開失敗，請檢查網路後再試')})}}
+  else if(a==='pub-link'){copy(pubLink(),'公開頁連結已複製，所有公開中的團都在同一個連結')}
+  else if(a==='auto-split'&&g){const before=plain(g),lost=autoSplit(g);touch(g,0);toast(`已分成 ${g.carts.length} 車`+(lost?`，原本第 ${g.carts.length+1} 車之後的 ${lost} 個官網訂單編號已拿掉`:''),()=>{G.set(g.id,before);saveG(before,0);render()})}
  else if(a==='add-cart'&&g){(g.carts=g.carts||[]).push({done:false});touch(g,0)}
  else if(a==='del-cart'&&g){const ci=+t.dataset.ci,before=plain(g);g.carts.splice(ci,1);for(const it of g.items||[]){if(it.cq)it.cq.splice(ci,1);if(it.cz)it.cz.splice(ci,1)}touch(g,0);toast(`已刪除第 ${ci+1} 車`,()=>{G.set(g.id,before);saveG(before,0);render()})}
  else if(a==='cart-done'&&g){g.carts[+t.dataset.ci].done=t.checked;touch(g,0)}

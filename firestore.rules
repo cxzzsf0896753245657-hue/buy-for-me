@@ -5,5 +5,11 @@ service cloud.firestore {
     match /users/{uid}/{document=**} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
+    // 給客人看的公開進度（只有團名、進度、名額，不含客人資料）
+    // 任何人都能讀，只有自己能寫
+    match /pubs/{uid}/groups/{gid} {
+      allow read: if true;
+      allow write: if request.auth != null && request.auth.uid == uid;
+    }
   }
 }
