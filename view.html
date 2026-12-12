@@ -82,7 +82,8 @@ table.slots td.pr{text-align:right;font-variant-numeric:tabular-nums;font-weight
 table.slots.only td.pr{width:1%}
 table.slots .cc{text-align:center;min-width:76px}
 table.slots th.cc span{display:block}
-table.slots th.cc small{display:block;font-size:11.5px;font-weight:600;margin-top:1px}
+table.slots th.cc small{display:block;font-size:11.5px;font-weight:600;margin-top:1px}table.slots th.cc small.cnt{color:var(--mut);font-weight:500}
+.lg b{color:var(--ink)}
 small.need{color:var(--red)}small.ok{color:var(--grn)}
 td.op{background:color-mix(in srgb,var(--grn) 9%,transparent);color:var(--grn)}td.op small{color:var(--mut);margin-left:2px}
 td.fl{color:var(--mut);font-size:13px}
@@ -152,9 +153,9 @@ function detail(g){
  if(!R.length)for(const it of g.items||[])if(it.t)R.push({t:it.t,p:it.p});
  const pr=p=>p===undefined||p===''||p===0?'':typeof p==='number'?'$'+p.toLocaleString():'$'+esc(p);
  const min=num(g.minCart);
- const head=C.map(c=>{const t=num(c.tot),need=min?min-t:0;return `<th class="cc"><span>第 ${num(c.n)} 車</span><small class="${need>0?'need':'ok'}">${need>0?`還差 ${need} 個`:min?'可以下單':`已登記 ${t} 個`}</small></th>`}).join('');
+ const head=C.map(c=>{const t=num(c.tot),need=min?min-t:0;return `<th class="cc"><span>第 ${num(c.n)} 車</span><small class="cnt">已登記 ${t} 個</small>${min?`<small class="${need>0?'need':'ok'}">${need>0?`再 ${need} 個才會下單`:'夠數量，會下單'}</small>`:''}</th>`}).join('');
  const body=R.map(r=>`<tr><th class="it">${esc(r.t)}<span class="mpr">${pr(r.p)}</span></th><td class="pr">${pr(r.p)}</td>${C.map(c=>{const x=(c.rows||[]).find(y=>y.t===r.t);if(!x)return '<td class="cc na">—</td>';if(x.x)return '<td class="cc na" title="這一車已經選了同系列的另一種">—</td>';const cap=num(x.c),rest=cap-Math.min(num(x.u),cap);return rest>0?`<td class="cc op"><b>剩 ${rest}</b>${cap>1?`<small>/${cap}</small>`:''}</td>`:'<td class="cc fl">已滿</td>'}).join('')}</tr>`).join('');
- const legend=live&&C.length?`<p class="lg">${min?`每車登記滿 ${min} 個才會下單。`:''}綠色是還能登記的名額，最後一車滿了會再開下一車。${C.some(c=>(c.rows||[]).some(r=>r.x))?'「—」是這一車已經選了同系列的另一種。':''}</p>`:'';
+ const legend=live&&C.length?`<p class="lg">${min?`<b>每一車至少要有 ${min} 個才會下單</b>，還不夠的車會等湊滿再下單。`:''}綠色「剩 n」是還能登記的名額，最後一車滿了會再開下一車。${C.some(c=>(c.rows||[]).some(r=>r.x))?'「—」是這一車已經選了同系列的另一種。':''}</p>`:'';
  const table=R.length?`<h3>${live&&C.length?'品項和每車剩下的名額':'品項'}</h3>${legend}<div class="mx"><table class="slots${C.length?'':' only'}"><thead><tr><th class="it">品項</th><th class="pr">團價</th>${head}</tr></thead><tbody>${body}</tbody></table></div>`:'';
  return `<a class="back" href="#">← 回到全部團</a><div class="dv"><div class="top"><div><h2>${esc(g.name)}</h2>${(g.works||[]).length?`<div class="gs">${esc(g.works.join('、'))}</div>`:''}</div><span class="chip${i===0?' s-0':i<7?' s-1':''}">${esc(stage(g))}</span></div>
  ${steps}${tiles}${table}</div>`}
