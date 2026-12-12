@@ -123,6 +123,8 @@ main{padding-block:22px 56px}
 .dragmode,.dragmode *{cursor:grabbing!important}
 .dragging{opacity:.45}
 .dbefore{box-shadow:inset 3px 0 0 var(--blu)!important}.dafter{box-shadow:inset -3px 0 0 var(--blu)!important}
+.tw .grid td,.tw .grid th{cursor:grab}.tw .grid td :is(input,button,select),.tw .grid th :is(input,button,select){cursor:auto}.tw .grid button{cursor:pointer}
+.tw.panning,.tw.panning *{cursor:grabbing!important;user-select:none}
 .cql{list-style:none;margin:0;padding:0}
 .cql .cqh{display:flex;align-items:baseline;gap:8px;padding:10px 0 2px;border-top:1px solid var(--line)}
 .cql .cqh:first-child{border-top:0;padding-top:2px}
@@ -168,12 +170,14 @@ main{padding-block:22px 56px}
 .tw{background:var(--bg);border:1px solid var(--line);border-radius:14px;overflow:auto;max-height:calc(100svh - 230px);overscroll-behavior:contain}
 html{overflow-y:scroll;scrollbar-gutter:stable}
 .tw,.oside,.ov,.sheet{scrollbar-gutter:stable}
-.tw,.oside{scrollbar-width:thin;scrollbar-color:transparent transparent;transition:scrollbar-color .2s}
-.tw:hover,.tw:focus-within,.oside:hover{scrollbar-color:color-mix(in srgb,var(--ink) 25%,transparent) transparent}
-.tw::-webkit-scrollbar,.oside::-webkit-scrollbar{width:8px;height:8px}
+.oside{scrollbar-width:thin;scrollbar-color:transparent transparent;transition:scrollbar-color .2s}
+.tw{scrollbar-width:auto;scrollbar-color:color-mix(in srgb,var(--ink) 30%,transparent) transparent}
+.oside:hover{scrollbar-color:color-mix(in srgb,var(--ink) 25%,transparent) transparent}
+.oside::-webkit-scrollbar{width:8px;height:8px}.tw::-webkit-scrollbar{width:12px;height:12px}
 .tw::-webkit-scrollbar-track,.tw::-webkit-scrollbar-corner,.oside::-webkit-scrollbar-track{background:transparent}
-.tw::-webkit-scrollbar-thumb,.oside::-webkit-scrollbar-thumb{background:transparent;border-radius:8px;border:2px solid transparent;background-clip:padding-box}
-.tw:hover::-webkit-scrollbar-thumb,.tw:focus-within::-webkit-scrollbar-thumb,.oside:hover::-webkit-scrollbar-thumb{background-color:color-mix(in srgb,var(--ink) 25%,transparent)}
+.tw::-webkit-scrollbar-thumb{background-color:color-mix(in srgb,var(--ink) 30%,transparent)!important;border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+.oside::-webkit-scrollbar-thumb{background:transparent;border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+.oside:hover::-webkit-scrollbar-thumb{background-color:color-mix(in srgb,var(--ink) 25%,transparent)}
 .tw::-webkit-scrollbar-thumb:hover{background-color:color-mix(in srgb,var(--ink) 40%,transparent)}
 .tbl thead th{position:sticky;top:0;z-index:1}
 @media(max-width:759px){.tw{max-height:calc(100svh - 200px)}}
@@ -1758,6 +1762,14 @@ document.addEventListener('pointerup',e=>{if(!drg)return;const k=drg;if(!k.on){d
 document.addEventListener('pointercancel',dEnd);
 document.addEventListener('touchmove',e=>{if(drg&&drg.on)e.preventDefault()},{passive:false});
 document.addEventListener('contextmenu',e=>{if(drg)e.preventDefault()});
+// 表格可以用滑鼠按住空白處直接拖動畫面（上下左右都可以），不用去找捲軸；手指本來就能滑
+let pan=null;
+document.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0)return;const tw=e.target.closest('.tw');if(!tw||e.target.closest('input,button,select,textarea,a,label,[data-dc],[contenteditable]'))return;if(tw.scrollWidth<=tw.clientWidth+1&&tw.scrollHeight<=tw.clientHeight+1)return;
+ pan={tw,x:e.clientX,y:e.clientY,l:tw.scrollLeft,t:tw.scrollTop,on:false}});
+document.addEventListener('pointermove',e=>{if(!pan)return;const dx=e.clientX-pan.x,dy=e.clientY-pan.y;if(!pan.on){if(Math.hypot(dx,dy)<5)return;pan.on=true;pan.tw.classList.add('panning');getSelection()?.removeAllRanges()}
+ e.preventDefault();pan.tw.scrollLeft=pan.l-dx;pan.tw.scrollTop=pan.t-dy});
+document.addEventListener('pointerup',()=>{if(!pan)return;if(pan.on){pan.tw.classList.remove('panning');dSup=true;setTimeout(()=>{dSup=false},400)}pan=null});
+document.addEventListener('pointercancel',()=>{if(pan){pan.tw.classList.remove('panning');pan=null}});
 document.addEventListener('click',e=>{if(dSup){dSup=false;e.preventDefault();e.stopImmediatePropagation()}},true);
 document.addEventListener('click',e=>{
  const tr=e.target.closest('tr[data-href]');if(tr&&!e.target.closest('button,input,select,a')){if(modal)hide();location.hash=tr.dataset.href.slice(1);return}
