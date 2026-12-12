@@ -1037,6 +1037,11 @@ function render(){
 function importBanner(){return offerUpload?`<section class="card" role="status" style="margin-bottom:16px"><h2 style="margin:0 0 6px">這個瀏覽器有本機資料</h2><p class="note" style="margin:0 0 12px">找到 ${G.size} 團、${Object.keys(CU).length} 位客人的資料，雲端目前還是空的。要把它們上傳到你的雲端帳本嗎？上傳後，其他裝置登入就看得到。</p><div class="row"><button class="btn pri" data-act="up-local">上傳到雲端</button><button class="btn" data-act="up-skip">先不要</button></div></section>`:''}
 
 /* ---------- 總覽 ---------- */
+// 總覽用：最近 45 天內、還沒配對到車的官網訂單（更早的多半是開始用帳本以前的單，不提醒）
+function mailUnpaired(){if(!mailOn()||!MAILORD.length)return null;const used=new Set();for(const g of G.values())for(const c of g.carts||[])if(c.ord)used.add(c.ord);
+ const lim=Date.now()-45*864e5,un=MAILORD.filter(o=>o.st!=='cancel'&&!used.has(o.no)&&(Date.parse(o.date)||Date.now())>=lim);if(!un.length)return null;
+ const gs2=groups().filter(g=>isOpen(g)&&!isStock(g)&&(g.carts||[]).some((c,ci)=>!c.ord&&cartSig(g,ci).n)).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+ return {n:un.length,g:gs2[0]||null}}
 function vOverview(){
  const all=groups();
  if(!all.length)return `<div class="vh"><div><h1>總覽</h1></div></div>${importBanner()}<div class="empty"><h2>還沒有任何團</h2><p>按「開新團」建立第一團。</p><div class="acts"><button class="btn pri" data-act="new-group">開新團</button></div></div>`;
@@ -1047,20 +1052,22 @@ function vOverview(){
  const mp=Math.max(1,...months.map(x=>Math.abs(x.p))),tp=months.reduce((a,x)=>a+x.p,0),act=months.filter(x=>x.r||x.p),best=months.reduce((a,x)=>x.p>a.p?x:a,months[0]);
  const open=all.filter(g=>isOpen(g)&&!isStock(g));
  const TD=new Map(),when=k=>k===0?'今天':k===1?'明天':k+' 天後';
- const add=(g,o,c,t,pay,amt)=>{let x=TD.get(g.id);if(!x){x={g,o,c,parts:[],pay:true,amt:''};TD.set(g.id,x)}if(o<x.o){x.o=o;x.c=c}x.parts.push(t);if(!pay)x.pay=false;if(amt)x.amt=amt};
+ const add=(g,o,c,t,tab,amt)=>{let x=TD.get(g.id);if(!x){x={g,o,c,parts:[],tab:tab||'',amt:''};TD.set(g.id,x)}else if(x.tab!==(tab||''))x.tab='';if(o<x.o){x.o=o;x.c=c}x.parts.push(t);if(amt)x.amt=amt};
  for(const g of open){const s=S.get(g.id),st=g.status||'收單中';
   if(st==='收單中'&&g.due){const ms=dueLeft(g.due),k=daysTo(g.due);if(ms<0)add(g,1,'r','收單已截止，可以改成「已下單」');else if(k<=2)add(g,2,'y',when(k)+' '+fmtDT(g.due).split(' ')[1]+' 收單截止')}
   const left=(g.carts||[]).filter(c=>!c.done).length;
   if((st==='收單中'||st==='已下單')&&g.orderDue&&(left||!(g.carts||[]).length)){const ms=dueLeft(g.orderDue),k=daysTo(g.orderDue),cs=left?'還有 '+left+' 車沒下單':'還沒分車';if(ms<0)add(g,0,'r','下單已截止，'+cs);else if(k<=3)add(g,1,'y',when(k)+'下單截止，'+cs)}
   if(st==='已到貨'&&s.owed<=0.5&&!s.undel&&s.B.length)add(g,4,'g','錢和貨都齊了，可以結團')}
  for(const g of all){const s=S.get(g.id),n=s.B.filter(x=>x.owed>0.5).length,ud=(g.status==='已到貨'||g.status==='結團'||isStock(g))?s.undel:0;
-  if(n)add(g,3,'r',n+' 位客人未付',1,nt(s.owed));if(ud)add(g,3,'b',ud+' 件還沒交貨',1)}
+  if(n)add(g,3,'r',n+' 位客人未付','pay',nt(s.owed));if(ud)add(g,3,'b',ud+' 件還沒交貨','pay')}
+ for(const g of open){const st=g.status||'收單中';if(st!=='收單中'&&st!=='已下單')continue;const sh=(g.carts||[]).map((c,ci)=>c.ord&&c.mail&&c.mail.st==='shipped'?ci+1:0).filter(Boolean);if(sh.length)add(g,2,'b',(sh.length===(g.carts||[]).filter(c=>c.ord).length&&sh.length>1?'全部 '+sh.length+' 車':'第 '+sh.join('、')+' 車')+'官網已發送','carts')}
+ const unp=mailUnpaired();
  const todo=[...TD.values()].sort((a,b)=>a.o-b.o);
- const tl=todo.slice(0,12).map(x=>`<li><a href="#t-${esc(x.g.id)}"${x.pay?' data-act="to-pay"':''}><i class="${x.c}"></i><span><b>${esc(x.g.name)}</b><small>${esc(x.parts.join(' · '))}</small></span>${x.amt?`<em class="n neg">${x.amt}</em>`:''}</a></li>`).join('');
- return `<div class="vh"><div><h1>${todo.length?`有 ${todo.length} 團需要處理`:'目前沒有要追的事'}</h1><p>${now.getMonth()+1} 月 ${now.getDate()} 日 · ${open.length} 團進行中</p></div></div>${importBanner()}
+ const tl=(unp?`<li><a href="${unp.g?'#t-'+esc(unp.g.id):'#groups'}"${unp.g?' data-act="to-tab" data-tab="carts"':''}><i class="y"></i><span><b>官網訂單</b><small>有 ${unp.n} 張還沒配對到車${unp.g?'，到「'+esc(unp.g.name)+'」的分車配對':''}</small></span></a></li>`:'')+todo.slice(0,12).map(x=>`<li><a href="#t-${esc(x.g.id)}"${x.tab?` data-act="to-tab" data-tab="${x.tab}"`:''}><i class="${x.c}"></i><span><b>${esc(x.g.name)}</b><small>${esc(x.parts.join(' · '))}</small></span>${x.amt?`<em class="n neg">${x.amt}</em>`:''}</a></li>`).join('');
+ return `<div class="vh"><div><h1>${todo.length?`有 ${todo.length} 團需要處理`:unp?'有官網訂單要配對':'目前沒有要追的事'}</h1><p>${now.getMonth()+1} 月 ${now.getDate()} 日 · ${open.length} 團進行中</p></div></div>${importBanner()}
  <div class="kpis"><div class="kpi hl"><span>本月淨利</span><br><b class="n">${nt(mPro)}</b></div><div class="kpi"><span>本月營收</span><b class="n">${nt(mRev)}</b></div><div class="kpi"><span>${yr} 年淨利</span><b class="n">${nt(yPro)}</b></div><div class="kpi${owed>0.5?' warn':''}"><span>待收款</span><b class="n">${nt(owed)}</b></div><a class="kpi" href="#stock" style="text-decoration:none;color:inherit"><span>現貨 ${invQ} 件（成本）</span><b class="n">${nt(invCost)}</b></a></div>
  <div class="ovg">
-  <section class="card"><h2>要處理的事<small>${todo.length} 團</small></h2>${todo.length?`<ul class="todo">${tl}</ul>${todo.length>12?`<p class="note">還有 ${todo.length-12} 團，請到開團列表查看。</p>`:''}`:'<p class="mut">截止日都還早，錢和貨也都處理完了。</p>'}</section>
+  <section class="card"><h2>要處理的事<small>${todo.length} 團</small></h2>${todo.length||unp?`<ul class="todo">${tl}</ul>${todo.length>12?`<p class="note">還有 ${todo.length-12} 團，請到開團列表查看。</p>`:''}`:'<p class="mut">截止日都還早，錢和貨也都處理完了。</p>'}</section>
   <section class="card"><h2>近 12 個月淨利 ${nt(tp)}<small>${best.p>0?'最好 '+esc(best.k.slice(5).replace(/^0/,''))+' 月 '+nt(best.p)+' · ':''}開團月平均 ${nt(act.length?tp/act.length:0)}</small></h2>
    <div class="mhead"><span>月份</span><span>淨利</span><span class="r">營收</span></div>
    ${months.map(x=>`<div class="mrow${x===best&&x.p>0?' best':''}${!x.r&&!x.p?' none':''}"><span class="lab">${x.l}</span><div class="pbar"><u class="${x.p<0?'ng':''}" style="width:calc((100% - 6.8em)*${(Math.abs(x.p)/mp).toFixed(4)})"></u><b class="n ${x.p<0?'neg':''}">${x.r||x.p?nt(x.p):'沒有開團'}</b></div><span class="mval n">${x.r?nt(x.r):''}</span></div>`).join('')}
@@ -1799,6 +1806,7 @@ document.addEventListener('click',e=>{
  else if(a==='gst'){ui.gst=t.dataset.s;render()}
  else if(a==='gsort'){const k=t.dataset.k,cur=GSK[ui.gso]?ui.gso:'date';if(cur===k)ui.gsd=(ui.gsd||GSK[k][1])==='asc'?'desc':'asc';else{ui.gso=k;ui.gsd=GSK[k][1]}render()}
  else if(a==='gtab'){ui.gtab=t.dataset.t;render()}
+ else if(a==='to-tab'){nextTab=t.dataset.tab||'';lastG='';const h=t.getAttribute('href');if(h&&location.hash!==h)location.hash=h.slice(1);else render()}
  else if(a==='to-pay'){nextTab='pay';lastG='';const h=t.getAttribute('href');if(h&&location.hash!==h)location.hash=h.slice(1);else render()}
  else if(a==='dsplit'&&g){const b=(g.buyers||[]).find(x=>x.cid===t.dataset.c);if(!b)return;b.split=b.split===false?true:false;touch(g,0);toast(b.split?'這位客人會分攤境內運':'這位客人不分攤境內運')}
  else if(a==='gstatus'&&g){g.status=t.dataset.s;const k=DKEY[g.status];if(k&&!g[k])g[k]=today();touch(g,0)}
