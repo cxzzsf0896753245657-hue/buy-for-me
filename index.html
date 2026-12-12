@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>代購帳本</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700;800&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 /* VOICE work：Material 3 工具風，安靜、精確，一天看八小時也不累
    IDEA 開團試算表的進化版：一團一頁，品項定價、客人下單、分車、收款交貨四個分頁
@@ -612,6 +612,147 @@ td.dl.arm .del span{display:inline}
 .gsg>.hl>b{font-size:24px;background:none;padding:0;color:var(--grn)}
 .gsg>.hl>small{margin-left:auto}
 </style>
+<style>
+/* ==== 2026-12 改版：白底墨字、細框卡片、黃色只標淨利；桌面左側文字選單 ==== */
+:root{--bg:light-dark(#ffffff,#1a1c20);--ground:light-dark(#f5f6f8,#111316);--ink:light-dark(#101418,#e8e9ec);--mut:light-dark(#5b616b,#a3a8b1);--line:light-dark(#e2e4e8,#2d3036);--out:light-dark(#c9ccd2,#454951);--pan:light-dark(#f2f3f5,#22252a);--pan2:light-dark(#e7e9ec,#2d3036);--pc:light-dark(#e7e9ec,#2d3036);--opc:var(--ink);--blu:light-dark(#2c5a92,#9cc2ff);--onp:light-dark(#ffffff,#101418);--hero:var(--bg);--sh:none}
+body{font-family:Manrope,"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;font-size:15px}
+h1,h2,h3{letter-spacing:-.01em}
+.n{font-variant-numeric:tabular-nums}
+a{color:var(--blu)}
+/* 按鈕：黑色主按鈕、白底次按鈕 */
+.btn{border-radius:10px;min-height:38px;padding:0 14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600}
+.btn:hover{background:var(--pan)}
+.btn.pri{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.btn.pri:hover{background:color-mix(in srgb,var(--ink) 85%,var(--bg))}
+.btn.sm{min-height:32px;padding:0 11px;font-size:13.5px}
+.btn.dan{color:var(--red);border-color:var(--line)}
+.seg{gap:6px}
+.seg button{border-radius:999px;min-height:32px;padding:0 13px;border:1px solid var(--line);background:var(--bg);color:var(--mut);font-weight:600}
+.seg button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.seg button[aria-pressed=true]::before{content:none}
+.seg button:hover{background:var(--pan)}.seg button[aria-pressed=true]:hover{background:var(--ink)}
+.in{border-radius:9px;border-color:var(--line)}
+.in:focus{border-color:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 12%,transparent)}
+/* 面板：細框不打陰影 */
+.card,.kpi,.tw{border:1px solid var(--line);box-shadow:none;border-radius:14px}
+.card{padding:16px 18px}
+.card h2{font-size:16px}
+.tbl th,.grid th{background:var(--pan);color:var(--mut);font-size:12.5px}
+.empty{border-color:var(--out);background:transparent}
+.banner{background:color-mix(in srgb,var(--yel) 28%,var(--bg));color:var(--ink);border:1px solid color-mix(in srgb,var(--yel) 60%,var(--line))}
+.chip{border-radius:6px;font-size:12.5px}
+.s-1{background:color-mix(in srgb,var(--blu) 13%,transparent);color:var(--blu)}
+.mbar u,.pbar u{background:var(--ink)}
+.mrow.best .pbar u{background:var(--yel)}
+.gk:has(input:checked),.slw .vc.on,.gfc .vc.on,.gfc .vc[aria-pressed=true],.vchips button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.gk,.gfc .vc,.gfd{background:var(--bg)}
+.toast{background:#1d2026;color:#f1f2f4}
+
+/* 頁首 */
+.vh{margin-bottom:16px}
+.vh h1{font-size:clamp(22px,2.4vw,28px);font-weight:800}
+.vh p{font-size:14px}
+
+/* ---- 導覽 ---- */
+.top{background:var(--bg)}
+.brand svg rect:first-child{fill:var(--ink)}
+.fab{background:var(--ink);color:var(--bg);box-shadow:none;border-radius:12px}
+.fab:hover{box-shadow:none;background:color-mix(in srgb,var(--ink) 85%,var(--bg))}
+.tabs a i{background:none}
+.tabs a[aria-current=page] i,.tabs a[aria-current=page]:hover i{background:var(--pan2);color:var(--ink)}
+@media(min-width:760px){.top{border-right:1px solid var(--line)}}
+@media(min-width:760px) and (max-width:1099px){body{padding-left:88px}.top{width:88px}}
+@media(min-width:1100px){
+ body{padding-left:228px}
+ .top{width:228px;align-items:stretch;padding:18px 12px 14px;gap:6px}
+ .bar{display:contents}
+ .brand{order:1;flex-direction:row;gap:10px;font-size:17px;font-weight:800;color:var(--ink);padding:0 8px 12px}
+ .brand svg{width:26px;height:26px}
+ .fab{order:2;width:auto;height:42px;padding:0 14px;justify-content:center;margin:0 4px 14px;font-size:14.5px}
+ .fab span{display:inline}
+ .fab svg{width:18px;height:18px}
+ .tabs{order:3;align-items:stretch;gap:2px}
+ .tabs a{flex-direction:row;width:auto;gap:12px;padding:0 12px;min-height:40px;font-size:14.5px;border-radius:10px;color:var(--mut)}
+ .tabs a i{width:auto;height:auto;border-radius:0;background:none!important}
+ .tabs a svg{width:20px;height:20px}
+ .tabs a:hover{background:var(--pan);color:var(--ink)}
+ .tabs a[aria-current=page]{background:var(--pan2);color:var(--ink);font-weight:700}
+ .sync{order:9;padding:8px 12px 0;border-top:1px solid var(--line);margin-top:6px}
+ .sync span{display:inline}
+}
+@media(max-width:759px){
+ .top{border-bottom:1px solid var(--line)}
+ .top .tabs{border-top:1px solid var(--line);box-shadow:none}
+}
+
+/* ---- 總覽：先列要做的事 ---- */
+.kpi{padding:12px 16px}
+.kpi b{font-weight:800}
+.ovg{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:960px){.ovg{grid-template-columns:minmax(0,1fr)}}
+.todo{list-style:none;margin:0;padding:0}
+.todo li{border-top:1px solid var(--line)}.todo li:first-child{border-top:0}
+.todo a{display:flex;align-items:center;gap:12px;padding:10px 0;color:inherit;text-decoration:none}
+.todo a:hover b{text-decoration:underline}
+.todo i{width:9px;height:9px;border-radius:50%;flex:none;background:var(--out)}
+.todo i.r{background:var(--red)}.todo i.y{background:var(--yel)}.todo i.g{background:var(--grn)}.todo i.b{background:var(--blu)}
+.todo span{flex:1;min-width:0}.todo small{display:block;color:var(--mut);font-size:13px}
+.todo em{font-style:normal;font-weight:700;white-space:nowrap}
+.gcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,17em),1fr));gap:12px}
+.gc{display:flex;flex-direction:column;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px 16px;color:inherit;text-decoration:none}
+.gc:hover{border-color:var(--out)}
+.gc b{font-size:15.5px}
+.gc .row{gap:6px}
+.gc .nums{display:flex;gap:14px;font-size:13px;color:var(--mut)}.gc .nums b{font-size:14px;color:var(--ink)}
+.prog{display:flex;gap:3px}.prog i{flex:1;height:4px;border-radius:2px;background:var(--pan2)}.prog i.on{background:var(--ink)}
+.sect{font-size:16px;font-weight:700;margin:26px 0 10px;display:flex;align-items:baseline;gap:8px}.sect small{font-size:13px;color:var(--mut);font-weight:500}
+
+/* ---- 團列表 ---- */
+.ftool{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.ftool .in{width:auto}.ftool .search{flex:1 1 200px}
+
+/* ---- 單團 ---- */
+.gh2{display:grid;gap:12px;margin:0 0 14px}
+.ghr{display:flex;align-items:flex-start;gap:8px 12px;flex-wrap:wrap}
+.ghr .gtitle{flex:1 1 16em}
+.ghr h1{font-size:clamp(22px,2.4vw,28px);font-weight:800;line-height:1.2}
+.gmeta{font-size:13.5px}
+.gacts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.steps2{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.steps2 button{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:none;border:0;border-top:4px solid var(--pan2);padding:7px 2px 2px;cursor:pointer;text-align:left;color:var(--mut);font-weight:600;font-size:13.5px}
+.steps2 button:hover{color:var(--ink)}
+.steps2 small{font-size:12px;font-weight:500;color:var(--mut)}
+.steps2 .done button{border-top-color:var(--ink);color:var(--ink)}
+.steps2 .cur button{border-top-color:var(--ink);color:var(--ink);font-weight:800}
+.steps2 .cur button::after{content:"目前";font-size:11px;font-weight:700;background:var(--ink);color:var(--bg);border-radius:4px;padding:0 5px;margin-top:2px}
+.gstat{display:grid;grid-template-columns:1.3fr repeat(6,minmax(0,1fr));background:var(--bg);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.gstat div{padding:9px 14px;border-left:1px solid var(--line);display:flex;flex-direction:column}
+.gstat div:first-child{border-left:0}
+.gstat span{font-size:12.5px;color:var(--mut)}
+.gstat b{font-size:clamp(16px,1.6vw,20px);font-weight:800}
+.gstat .hl b{background:var(--yel);color:#101418;padding:0 6px;border-radius:5px;align-self:flex-start}
+.gstat small{font-size:12px;color:var(--mut)}
+@media(max-width:900px){.gstat{grid-template-columns:repeat(4,minmax(0,1fr))}.gstat div:nth-child(n+5){border-top:1px solid var(--line)}.gstat div:nth-child(5){border-left:0}}
+@media(max-width:520px){.gstat{grid-template-columns:repeat(3,minmax(0,1fr))}.gstat div{border-left:1px solid var(--line)!important;border-top:1px solid var(--line)}.gstat div:first-child{grid-column:1/-1;border-top:0;flex-direction:row;align-items:baseline;gap:10px}.gstat div:nth-child(2),.gstat div:nth-child(5){border-left:0!important}.steps2 button{font-size:12.5px}}
+.gt{gap:2px;margin-bottom:14px}
+.gt button,.gt button[aria-selected=true]{border-bottom-width:3px;padding:10px 14px;font-size:14.5px}
+.gt button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
+.gt b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--pan2);font-size:12px;margin-right:6px;color:var(--mut)}
+.gt button[aria-selected=true] b{background:var(--ink);color:var(--bg)}
+.ow.full{grid-template-columns:minmax(0,1fr)}
+.grid th.bi{background:color-mix(in srgb,var(--blu) 12%,var(--bg));color:var(--ink)}
+.grid .bi{background:color-mix(in srgb,var(--blu) 5%,var(--bg))}
+.grid tr.ser td.bi{background:color-mix(in srgb,var(--blu) 9%,var(--bg))}
+.grid.items tbody tr:hover td.bi{background:color-mix(in srgb,var(--blu) 10%,var(--bg))}
+.card.add{border:1px solid var(--line)}
+/* 分車：設定與動作分開 */
+.ctool{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:10px}
+.cset{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:6px 12px;font-size:13.5px}
+.cset label{display:flex;align-items:center;gap:6px;color:var(--mut);font-weight:600;white-space:nowrap}
+.cset .in{min-height:30px;height:30px}
+.ctool .sp{flex:1}
+.cmsg{display:flex;flex-wrap:wrap;gap:6px 14px;margin:0 0 10px}
+</style>
 <main class="wrap" id="main"><p class="mut">載入中…</p></main>
 
 <style>
@@ -858,29 +999,33 @@ function vOverview(){
  const all=groups();
  if(!all.length)return `<div class="vh"><div><h1>總覽</h1></div></div>${importBanner()}<div class="empty"><h2>還沒有任何團</h2><p>按「開新團」建立第一團。</p><div class="acts"><button class="btn pri" data-act="new-group">開新團</button></div></div>`;
  const now=new Date(),ym=fmtD(now).slice(0,7),yr=String(now.getFullYear());
- let mRev=0,mPro=0,yPro=0,owed=0,undel=0,invQ=0,invCost=0;const S=new Map();
- for(const g of all){const s=gs(g);S.set(g.id,s);if(String(g.date).startsWith(ym)){mRev+=s.rev;mPro+=s.profit}if(String(g.date).startsWith(yr))yPro+=s.profit;owed+=s.owed;undel+=s.undel;invQ+=s.invQ;invCost+=s.invCost}
+ let mRev=0,mPro=0,yPro=0,owed=0,invQ=0,invCost=0;const S=new Map();
+ for(const g of all){const s=gs(g);S.set(g.id,s);if(String(g.date).startsWith(ym)){mRev+=s.rev;mPro+=s.profit}if(String(g.date).startsWith(yr))yPro+=s.profit;owed+=s.owed;invQ+=s.invQ;invCost+=s.invCost}
  const months=[];for(let i=11;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1),k=fmtD(d).slice(0,7);let r=0,p=0;for(const g of all)if(String(g.date).startsWith(k)){const s=S.get(g.id);r+=s.rev;p+=s.profit}months.push({k,l:(d.getMonth()+1)+'月'+(i===11||d.getMonth()===0?` <small>${d.getFullYear()%100}</small>`:''),r,p})}
- const mp=Math.max(1,...months.map(x=>Math.abs(x.p))),tp=months.reduce((a,x)=>a+x.p,0),tr=months.reduce((a,x)=>a+x.r,0),act=months.filter(x=>x.r||x.p),best=months.reduce((a,x)=>x.p>a.p?x:a,months[0]);
+ const mp=Math.max(1,...months.map(x=>Math.abs(x.p))),tp=months.reduce((a,x)=>a+x.p,0),act=months.filter(x=>x.r||x.p),best=months.reduce((a,x)=>x.p>a.p?x:a,months[0]);
  const open=all.filter(g=>isOpen(g)&&!isStock(g));
- const dues=[];for(const g of all){const s=S.get(g.id);for(const x of s.B)if(x.owed>0.5||(x.b.cid!==SELF&&(x.b.pick||'未交')==='未交'&&x.qty))dues.push({g,x})}
- dues.sort((a,b)=>b.x.owed-a.x.owed);
- return `<div class="vh"><div><h1>${now.getFullYear()} 年淨利 ${nt(yPro)}，待收 ${nt(owed)}</h1><p>本月 ${nt(mPro)} · 共 ${all.length} 團，${open.length} 團進行中</p></div></div>${importBanner()}
- <div class="kpis"><div class="kpi"><span>本月營收</span><b class="n">${nt(mRev)}</b></div><div class="kpi hl"><span>本月淨利</span><br><b class="n">${nt(mPro)}</b></div><div class="kpi warn"><span>待收款</span><b class="n">${nt(owed)}</b></div><div class="kpi"><span>未交貨</span><b class="n">${undel} 件</b></div><a class="kpi" href="#stock" style="text-decoration:none;color:inherit"><span>現貨庫存 ${invQ} 件</span><b class="n">${nt(invCost)}</b></a></div>
- <div class="cols">
-  <section class="card"><h2>近 12 個月賺了 ${nt(tp)}</h2>
-   <div class="msum"><div><span>最好的月份</span><b>${best.p>0?esc(best.k.slice(5).replace(/^0/,''))+' 月 '+nt(best.p):'—'}</b></div><div><span>開團月份平均</span><b class="n">${nt(act.length?tp/act.length:0)}</b></div><div><span>12 個月營收</span><b class="n">${nt(tr)}</b></div></div>
+ const TD=new Map(),when=k=>k===0?'今天':k===1?'明天':k+' 天後';
+ const add=(g,o,c,t,pay,amt)=>{let x=TD.get(g.id);if(!x){x={g,o,c,parts:[],pay:true,amt:''};TD.set(g.id,x)}if(o<x.o){x.o=o;x.c=c}x.parts.push(t);if(!pay)x.pay=false;if(amt)x.amt=amt};
+ for(const g of open){const s=S.get(g.id),st=g.status||'收單中';
+  if(st==='收單中'&&g.due){const ms=dueLeft(g.due),k=daysTo(g.due);if(ms<0)add(g,1,'r','收單已截止，可以改成「已下單」');else if(k<=2)add(g,2,'y',when(k)+' '+fmtDT(g.due).split(' ')[1]+' 收單截止')}
+  const left=(g.carts||[]).filter(c=>!c.done).length;
+  if((st==='收單中'||st==='已下單')&&g.orderDue&&(left||!(g.carts||[]).length)){const ms=dueLeft(g.orderDue),k=daysTo(g.orderDue),cs=left?'還有 '+left+' 車沒下單':'還沒分車';if(ms<0)add(g,0,'r','下單已截止，'+cs);else if(k<=3)add(g,1,'y',when(k)+'下單截止，'+cs)}
+  if(st==='已到貨'&&s.owed<=0.5&&!s.undel&&s.B.length)add(g,4,'g','錢和貨都齊了，可以結團')}
+ for(const g of all){const s=S.get(g.id),n=s.B.filter(x=>x.owed>0.5).length,ud=(g.status==='已到貨'||g.status==='結團'||isStock(g))?s.undel:0;
+  if(n)add(g,3,'r',n+' 位客人未付',1,nt(s.owed));if(ud)add(g,3,'b',ud+' 件還沒交貨',1)}
+ const todo=[...TD.values()].sort((a,b)=>a.o-b.o);
+ const tl=todo.slice(0,12).map(x=>`<li><a href="#t-${esc(x.g.id)}"${x.pay?' data-act="to-pay"':''}><i class="${x.c}"></i><span><b>${esc(x.g.name)}</b><small>${esc(x.parts.join(' · '))}</small></span>${x.amt?`<em class="n neg">${x.amt}</em>`:''}</a></li>`).join('');
+ return `<div class="vh"><div><h1>${todo.length?`有 ${todo.length} 團需要處理`:'目前沒有要追的事'}</h1><p>${now.getMonth()+1} 月 ${now.getDate()} 日 · ${open.length} 團進行中</p></div></div>${importBanner()}
+ <div class="kpis"><div class="kpi hl"><span>本月淨利</span><br><b class="n">${nt(mPro)}</b></div><div class="kpi"><span>本月營收</span><b class="n">${nt(mRev)}</b></div><div class="kpi"><span>${yr} 年淨利</span><b class="n">${nt(yPro)}</b></div><div class="kpi${owed>0.5?' warn':''}"><span>待收款</span><b class="n">${nt(owed)}</b></div><a class="kpi" href="#stock" style="text-decoration:none;color:inherit"><span>現貨 ${invQ} 件（成本）</span><b class="n">${nt(invCost)}</b></a></div>
+ <div class="ovg">
+  <section class="card"><h2>要處理的事<small>${todo.length} 團</small></h2>${todo.length?`<ul class="todo">${tl}</ul>${todo.length>12?`<p class="note">還有 ${todo.length-12} 團，請到開團列表查看。</p>`:''}`:'<p class="mut">截止日都還早，錢和貨也都處理完了。</p>'}</section>
+  <section class="card"><h2>近 12 個月淨利 ${nt(tp)}<small>${best.p>0?'最好 '+esc(best.k.slice(5).replace(/^0/,''))+' 月 '+nt(best.p)+' · ':''}開團月平均 ${nt(act.length?tp/act.length:0)}</small></h2>
    <div class="mhead"><span>月份</span><span>淨利</span><span class="r">營收</span></div>
    ${months.map(x=>`<div class="mrow${x===best&&x.p>0?' best':''}${!x.r&&!x.p?' none':''}"><span class="lab">${x.l}</span><div class="pbar"><u class="${x.p<0?'ng':''}" style="width:calc((100% - 6.8em)*${(Math.abs(x.p)/mp).toFixed(4)})"></u><b class="n ${x.p<0?'neg':''}">${x.r||x.p?nt(x.p):'沒有開團'}</b></div><span class="mval n">${x.r?nt(x.r):''}</span></div>`).join('')}
   </section>
-  <div style="display:grid;gap:20px">
-  <section class="card"><h2>進行中的團<small>${open.length} 團</small></h2>
-   ${open.length?`<ul class="lst">${open.map(g=>{const s=S.get(g.id);return `<li><a class="lk" href="#t-${esc(g.id)}"><span class="grow"><b>${esc(g.name)}</b><small>${esc(g.date)} · ${s.B.length} 位客人 · ${s.qty} 件</small></span><span class="${stc(g.status)}">${esc(g.status||'收單中')}</span></a></li>`}).join('')}</ul>`:'<p class="mut">目前沒有進行中的團。</p>'}
-  </section>
-  <section class="card"><h2>要追的款與貨<small>${dues.length} 筆</small></h2>
-   ${dues.length?`<ul class="lst">${dues.slice(0,10).map(({g,x})=>`<li><a class="lk" href="#t-${esc(g.id)}" data-act="to-pay"><span class="grow"><b>${esc(cname(x.b.cid))}</b><small>${esc(g.name)} · ${x.qty} 件 · ${esc(x.b.pick||'未交')}</small></span><span class="n ${x.owed>0.5?'neg':'mut'}"><b>${x.owed>0.5?nt(x.owed):'已付清'}</b></span></a></li>`).join('')}</ul>${dues.length>10?`<p class="note">還有 ${dues.length-10} 筆，請到各團的「收款交貨」查看。</p>`:''}`:'<p class="mut">錢都收齊、貨也都交了。</p>'}
-  </section></div>
- </div>`;
+ </div>
+ <h2 class="sect">進行中的團<small>${open.length} 團</small></h2>
+ ${open.length?`<div class="gcards">${open.map(g=>{const s=S.get(g.id),ci=Math.max(0,STS.indexOf(g.status||'收單中'));return `<a class="gc" href="#t-${esc(g.id)}"><b>${esc(g.name)}</b><div class="row"><span class="${stc(g.status)}">${esc(g.status||'收單中')}</span>${dueChip(g)}</div><div class="prog">${STS.map((x,i)=>`<i class="${i<=ci?'on':''}"></i>`).join('')}</div><div class="nums"><span><b class="n">${s.B.filter(x=>x.b.cid!==SELF).length}</b> 位</span><span><b class="n">${s.qty}</b> 件</span><span>淨利 <b class="n">${nt(s.profit)}</b></span>${s.owed>0.5?`<span>未收 <b class="n neg">${nt(s.owed)}</b></span>`:''}</div></a>`}).join('')}</div>`:'<p class="mut">目前沒有進行中的團。</p>'}`;
 }
 
 /* ---------- 團列表 ---------- */
@@ -893,7 +1038,7 @@ function dueChip(g){const st=g.status||'收單中';let v,lab;if(st==='收單中'
 function vGroups(){
  const all=groups(),years=[...new Set(all.map(g=>String(g.date).slice(0,4)))].sort().reverse(),q=ui.gq.trim().toLowerCase();
  const srcs=[...new Set(all.map(srcOf))];
- const F=['進行中','收單中','已下單','已到貨','結團','現貨','全部'];
+ const F=['進行中','收單中','已下單','已到貨','結團','全部'];
  const match=(g,f)=>f==='全部'||(f==='現貨'?isStock(g):f==='進行中'?isOpen(g)&&!isStock(g):!isStock(g)&&(g.status||'收單中')===f);
  let rows=all.filter(g=>match(g,ui.gst)&&(!ui.yr||String(g.date).startsWith(ui.yr))&&(!ui.src||srcOf(g)===ui.src)&&(!ui.wk||(g.works||[]).includes(ui.wk))&&(!q||(g.name+' '+(g.note||'')+' '+(g.items||[]).map(i=>i.name).join(' ')).toLowerCase().includes(q)));
  const S=new Map(rows.map(g=>[g.id,gs(g)])),so=ui.gso||'date';
@@ -902,16 +1047,16 @@ function vGroups(){
  let T={rev:0,profit:0,owed:0,qty:0};
  const fd=d=>d?esc(fmtDT(d)):'<span class="mut">—</span>';
  const body=rows.map(g=>{const s=S.get(g.id);T.rev+=s.rev;T.profit+=s.profit;T.owed+=s.owed;T.qty+=s.qty;
-  return `<tr class="click" data-href="#t-${esc(g.id)}" tabindex="0"><td>${esc(g.name)}${isStock(g)?' <span class="chip">現貨</span>':''}<small>${(g.works||[]).length?esc(g.works.join('、'))+' · ':''}${esc(srcOf(g))}</small></td><td data-l="狀態"><span class="${stc(g.status)}">${esc(g.status||'收單中')}</span> ${dueChip(g)}</td><td data-l="開團" class="n${g.date?'':' e'}">${fd(g.date)}</td><td data-l="收單截止" class="n${g.due||g.orderDue?'':' e'}">${g.due||!g.orderDue?fd(g.due):''}${g.orderDue?`<small>下單 ${esc(fmtDT(g.orderDue))}</small>`:''}</td><td data-l="下單" class="n${g.orderedAt?'':' e'}">${fd(g.orderedAt)}</td><td data-l="結團" class="n${g.closedAt?'':' e'}">${fd(g.closedAt)}</td><td data-l="客人" class="r n">${s.B.filter(x=>x.b.cid!==SELF).length}</td><td data-l="件數" class="r n">${s.qty}</td><td data-l="營收" class="r n">${nt(s.rev)}</td><td data-l="淨利" class="r n ${s.profit<0?'neg':'pos'}">${nt(s.profit)}</td><td data-l="未收" class="r n ${s.owed>0.5?'neg':'mut'}">${s.owed>0.5?nt(s.owed):'—'}</td></tr>`}).join('');
- return `<div class="vh"><div><h1>開團</h1><p>點一團進去編輯品項、下單、分車與收款</p></div><div class="acts"><button class="btn" data-act="new-group">開新團</button></div></div>${importBanner()}
+  return `<tr class="click" data-href="#t-${esc(g.id)}" tabindex="0"><td>${esc(g.name)}${isStock(g)?' <span class="chip">現貨</span>':''}<small>${(g.works||[]).length?esc(g.works.join('、'))+' · ':''}${esc(srcOf(g))}</small></td><td data-l="狀態"><span class="${stc(g.status)}">${esc(g.status||'收單中')}</span> ${dueChip(g)}</td><td data-l="開團" class="n${g.date?'':' e'}">${fd(g.date)}</td><td data-l="客人" class="r n">${s.B.filter(x=>x.b.cid!==SELF).length}</td><td data-l="件數" class="r n">${s.qty}</td><td data-l="營收" class="r n">${nt(s.rev)}</td><td data-l="淨利" class="r n ${s.profit<0?'neg':'pos'}">${nt(s.profit)}</td><td data-l="未收" class="r n ${s.owed>0.5?'neg':'mut'}">${s.owed>0.5?nt(s.owed):'—'}</td></tr>`}).join('');
+ return `<div class="vh"><div><h1>開團</h1><p>${all.filter(g=>match(g,'進行中')).length} 團進行中 · 點一團進去編輯</p></div></div>${importBanner()}
  <div class="filters"><div class="seg">${F.map(f=>`<button data-act="gst" data-s="${f}" aria-pressed="${ui.gst===f}">${f}<em>${all.filter(g=>match(g,f)).length}</em></button>`).join('')}</div></div>
- <div class="filters"><input class="in search" id="gq" type="search" placeholder="搜尋團名、品項、備註…" value="${esc(ui.gq)}" aria-label="搜尋團">
- <select class="in" id="gyr" style="width:auto" aria-label="年份"><option value="">所有年份</option>${years.map(y=>`<option ${y===ui.yr?'selected':''}>${y}</option>`).join('')}</select>
- <select class="in" id="gwk" style="width:auto" aria-label="作品"><option value="">所有作品</option>${allWorks().map(x=>`<option ${x===ui.wk?'selected':''}>${esc(x)}</option>`).join('')}</select>
- <select class="in" id="gsrc" style="width:auto" aria-label="官網"><option value="">所有官網</option>${srcs.map(x=>`<option ${x===ui.src?'selected':''}>${esc(x)}</option>`).join('')}</select>
- <select class="in" id="gso" style="width:auto" aria-label="排序">${[['date','開團日期 新→舊'],['due','收單截止 近→遠'],['profit','淨利 高→低'],['rev','營收 高→低'],['owed','未收 多→少']].map(([k,l])=>`<option value="${k}" ${so===k?'selected':''}>${l}</option>`).join('')}</select></div>
- ${rows.length?`<div class="tw" data-scroll="glist"><table class="tbl stack"><thead><tr><th>團</th><th>狀態</th><th>開團</th><th>收單截止</th><th>下單</th><th>結團</th><th class="r">客人</th><th class="r">件數</th><th class="r">營收</th><th class="r">淨利</th><th class="r">未收</th></tr></thead><tbody>${body}</tbody>
- <tfoot><tr><td>${rows.length} 團合計</td><td></td><td></td><td></td><td></td><td></td><td></td><td data-l="件數" class="r n">${T.qty}</td><td data-l="營收" class="r n">${nt(T.rev)}</td><td data-l="淨利" class="r n">${nt(T.profit)}</td><td data-l="未收" class="r n">${nt(T.owed)}</td></tr></tfoot></table></div>`:'<div class="empty"><p>沒有符合條件的團。</p></div>'}`;
+ <div class="ftool"><input class="in search" id="gq" type="search" placeholder="搜尋團名、品項、備註…" value="${esc(ui.gq)}" aria-label="搜尋團">
+ <select class="in" id="gyr" aria-label="年份"><option value="">所有年份</option>${years.map(y=>`<option ${y===ui.yr?'selected':''}>${y}</option>`).join('')}</select>
+ <select class="in" id="gwk" aria-label="作品"><option value="">所有作品</option>${allWorks().map(x=>`<option ${x===ui.wk?'selected':''}>${esc(x)}</option>`).join('')}</select>
+ <select class="in" id="gsrc" aria-label="官網"><option value="">所有官網</option>${srcs.map(x=>`<option ${x===ui.src?'selected':''}>${esc(x)}</option>`).join('')}</select>
+ <select class="in" id="gso" aria-label="排序">${[['date','開團日期 新→舊'],['due','收單截止 近→遠'],['profit','淨利 高→低'],['rev','營收 高→低'],['owed','未收 多→少']].map(([k,l])=>`<option value="${k}" ${so===k?'selected':''}>${l}</option>`).join('')}</select></div>
+ ${rows.length?`<div class="tw" data-scroll="glist"><table class="tbl stack"><thead><tr><th>團</th><th>狀態</th><th>開團</th><th class="r">客人</th><th class="r">件數</th><th class="r">營收</th><th class="r">淨利</th><th class="r">未收</th></tr></thead><tbody>${body}</tbody>
+ <tfoot><tr><td>${rows.length} 團合計</td><td></td><td></td><td></td><td data-l="件數" class="r n">${T.qty}</td><td data-l="營收" class="r n">${nt(T.rev)}</td><td data-l="淨利" class="r n">${nt(T.profit)}</td><td data-l="未收" class="r n">${nt(T.owed)}</td></tr></tfoot></table></div>`:'<div class="empty"><p>沒有符合條件的團。</p></div>'}`;
 }
 
 /* ---------- 單團 ---------- */
@@ -924,16 +1069,16 @@ function vGroup(id){
  if(st){const t=T[1];T[1]=T[2];T[2]=t}
  const body={items:tItems,orders:tOrders,carts:tCarts,pay:tPay}[ui.gtab]||tItems;
  const site2=site?`<a href="${esc(site)}" target="_blank" rel="noopener">官網 ↗</a>`:'';
- const ci=Math.max(0,STS.indexOf(g.status||'收單中'));
- return `<section class="gh">
- <div class="gh1"><a class="gback" href="${st?'#stock':'#groups'}" aria-label="返回${st?'現貨':'開團列表'}">←</a><div class="gtitle"><h1>${esc(g.name)}${st?' <span class="chip">現貨</span>':''}</h1>
- <div class="gmeta">${(g.works||[]).length?`<b>${esc(g.works.join('、'))}</b> · `:''}開團 ${esc(g.date)}${g.due?` · 收單截止 ${esc(fmtDT(g.due))}`:''}${g.orderDue?` · 下單截止 ${esc(fmtDT(g.orderDue))}`:''} ${dueChip(g)}${g.orderedAt?` · 下單 ${esc(g.orderedAt)}`:''}${g.closedAt?` · 結團 ${esc(g.closedAt)}`:''} · 匯率 ${num(g.rate)}${site2?' · '+site2:''}${g.note?' · '+esc(g.note):''}</div></div>
- <ol class="steps">${STS.map((x,i)=>`<li class="${i<ci?'done':i===ci?'cur':''}"><button data-act="gstatus" data-s="${x}" aria-current="${i===ci?'step':'false'}"><i>${i<ci?'✓':i+1}</i>${x}</button></li>`).join('')}</ol>
- <button class="btn sm gedit" data-act="edit-group"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>團設定</button></div>
-
+ const ci=Math.max(0,STS.indexOf(g.status||'收單中')),SD=[g.date,g.orderedAt,g.arrivedAt,g.closedAt];
+ const meta=[(g.works||[]).length?`<b>${esc(g.works.join('、'))}</b>`:'',g.due?`收單截止 ${esc(fmtDT(g.due))}`:'',g.orderDue?`下單截止 ${esc(fmtDT(g.orderDue))}`:'',`匯率 ${num(g.rate)}`,site2,g.note?esc(g.note):''].filter(Boolean).join(' · ');
+ return `<section class="gh2">
+ <div class="ghr"><a class="gback" href="${st?'#stock':'#groups'}" aria-label="返回${st?'現貨':'開團列表'}">←</a><div class="gtitle"><h1>${esc(g.name)}${st?' <span class="chip">現貨</span>':''}</h1><div class="gmeta">${meta}</div></div>
+ <div class="gacts">${dueChip(g)}<button class="btn sm" data-act="edit-group"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>團設定</button></div></div>
+ ${`<ol class="steps2" aria-label="進度">${STS.map((x,i)=>`<li class="${i<ci?'done':i===ci?'cur':''}"><button data-act="gstatus" data-s="${x}" aria-current="${i===ci?'step':'false'}">${x}<small>${SD[i]?esc(fmtDT(SD[i])):i>ci?'按這裡標記':'—'}</small></button></li>`).join('')}</ol>`}
+ ${gStat(g,s)}
  </section>
  ${g.status==='已到貨'&&s.owed<=0.5&&!s.undel&&s.B.length?`<div class="banner"><p><b>錢都收齊、貨也交完了。</b>可以把這團標成結團。</p><button class="btn pri sm" data-act="gstatus" data-s="結團">結團</button></div>`:''}
- <div class="gt" role="tablist">${T.map(([k,l,c])=>`<button role="tab" data-act="gtab" data-t="${k}" aria-selected="${ui.gtab===k}">${l}${c!==''?`<em>${c}</em>`:''}</button>`).join('')}</div>
+ <div class="gt" role="tablist">${T.map(([k,l,c],i)=>`<button role="tab" data-act="gtab" data-t="${k}" aria-selected="${ui.gtab===k}"><b>${i+1}</b>${l}${c!==''?`<em>${c}</em>`:''}</button>`).join('')}</div>
  ${body(g,s)}`;
 }
 function seriesOf(it){if(it.series)return it.series;const t=String(it.name||'').trim().split(/\s+/);return t.length>1?t.slice(0,-1).join(' '):String(it.name||'')}
@@ -972,7 +1117,7 @@ function tItems(g,s){
  <tr><th class="st">品項</th><th class="bi r">${CN()}</th><th class="bi r">國際運費</th><th class="bi r">包裝</th><th class="bi r bend">其他</th><th class="bc r">成本</th><th class="bc r bend">淨利/件</th><th class="bp r bend">團價</th><th class="r">需求</th><th></th></tr></thead>
  <tbody>${rows}</tbody></table></div>`:'<div class="empty"><h2>還沒有品項</h2><p>從右邊「新增品項」建立，同系列多款可以一次建好。</p></div>'}
  </div>
- <aside class="oside">${gSum(g,s)}<section class="card add"><h2>新增品項</h2>
+ <aside class="oside"><section class="card add"><h2>新增品項</h2>
   <div class="seg" style="margin-bottom:12px"><button data-act="addm" data-m="series" aria-pressed="${mode==='series'}">一個系列多款</button><button data-act="addm" data-m="one" aria-pressed="${mode==='one'}">單一品項</button></div>
   ${mode==='series'?`<div style="display:grid;gap:10px">
   <label class="f">系列名稱<input class="in" id="sn-name" value="${esc(ui.sn||'')}" placeholder="例：牙齒"></label>
@@ -988,8 +1133,6 @@ function tItems(g,s){
   <p class="note" id="ni-hint" style="margin:0">輸入品名後會依過去經驗建議運費</p>
   <button class="btn pri big" data-act="add-item">加入品項</button></div>`}
   <button class="btn sm" style="margin-top:10px" data-act="bulk-items">從官網整段貼上</button></section>
- <section class="card"><h2>這團定價<small><button class="btn sm" data-act="edit-group">團設定</button></small></h2>
-  <div class="kv"><span>成本匯率</span><b class="n">${rateUp(g.rate)}</b><span>加價</span><b class="n">${pct(g.markup)}</b><span>品項／有人訂</span><b class="n">${its.length}／${its.filter(it=>s.dem[it.id]).length}</b><span>蝦皮通路價</span><b class="n">團價 +${pct(ST.shopee)}</b><span>平均淨利／件</span><b class="n pos">${nt(its.length?its.reduce((a,it)=>a+s.P[it.id].profit,0)/its.length:0)}</b></div></section>
  </aside></div>`;
 }
 function parseOrders(g,text){
@@ -1037,12 +1180,13 @@ function tOrders(g,s){
  const seg=`<div class="seg"><button data-act="omode" data-m="grid" aria-pressed="${mode==='grid'}">表格</button><button data-act="omode" data-m="cust" aria-pressed="${mode==='cust'}">依客人</button></div>`;
  if(mode==='cust')return tOrdersCust(g,s,seg);
  return `<div class="tools">${seg}<input class="in" id="nb" list="dl-cust" placeholder="輸入客人暱稱加入這團" style="width:16em" autocomplete="off" aria-label="加入客人"><button class="btn pri" data-act="add-buyer">加入客人</button><button class="btn" data-act="paste-order">貼上喊單</button></div>
- ${its.length?`<p class="note" style="margin:0 0 8px">${B.filter(x=>x.b.cid!==SELF).length} 位客人 · 已有人訂 ${its.filter(it=>s.dem[it.id]).length}／${its.length} 項 · 點格子直接輸入數量，按 Tab 或 Enter 跳下一格</p><div class="tw mxw" data-scroll="orders"><table class="grid mx"><thead><tr><th class="st">品項</th><th class="r">團價</th><th class="r">需求</th>${B.map(x=>`<th class="bh"><button data-act="buyer-menu" data-c="${esc(x.b.cid)}" title="${esc(cname(x.b.cid))}">${esc(cname(x.b.cid))}</button></th>`).join('')}<th class="addc" rowspan="2"><input class="in" id="nb2" list="dl-cust" placeholder="＋ 加客人" autocomplete="off" aria-label="加入客人"></th></tr>
+ ${its.length?`<p class="note" style="margin:0 0 8px">點格子直接輸入數量，按 Tab 或 Enter 跳下一格；點客人名字可以改資料。</p><div class="tw mxw" data-scroll="orders"><table class="grid mx"><thead><tr><th class="st">品項</th><th class="r">團價</th><th class="r">需求</th>${B.map(x=>`<th class="bh"><button data-act="buyer-menu" data-c="${esc(x.b.cid)}" title="${esc(cname(x.b.cid))}">${esc(cname(x.b.cid))}</button></th>`).join('')}<th class="addc" rowspan="2"></th></tr>
  <tr class="th2"><th class="st">應付金額</th><th></th><th class="r n">${s.qty}</th>${B.map(x=>`<th class="r n">${x.b.cid===SELF?'自留':nt(x.rev)+(x.dom?`<small style="display:block;font-weight:500">含境內 ${nt(x.dom)}</small>`:'')}</th>`).join('')}</tr></thead>
  <tbody>
  ${seriesGroups(its).map(sg=>(sg.multi?`<tr class="ser"><td class="st"><b>${esc(sg.k)}</b><span class="cnt">${sg.list.length} 款</span></td><td></td><td class="r n">${sg.list.reduce((a,x)=>a+(s.dem[x.id]||0),0)||''}</td>${B.map(()=>'<td></td>').join('')}<td></td></tr>`:'')+sg.list.map(it=>`<tr class="${sg.multi?'var':''}"><td class="st" title="${esc(it.name)}"><span class="nm">${esc(sg.multi?variantOf(it):it.name)}</span></td><td class="r n mut">${nt(s.P[it.id].price)}</td><td class="r n"><b>${s.dem[it.id]||''}</b></td>${B.map(x=>{const q=num(x.b.q?.[it.id]),z=!q&&x.b.z&&x.b.z[it.id];return `<td><input class="cell q${q?' has':''}${z?' zero':''}" id="q-${esc(it.id)}-${esc(x.b.cid)}" data-q data-it="${esc(it.id)}" data-c="${esc(x.b.cid)}" inputmode="numeric" value="${q||(z?'0':'')}" aria-label="${esc(cname(x.b.cid))} ${esc(it.name)} 數量" placeholder="·"></td>`}).join('')}<td></td></tr>`).join('')).join('')}
  </tbody></table></div>`:'<div class="empty"><p>先到「品項定價」加入品項，再回來填每位客人的數量。</p></div>'}`;
 }
+function gStat(g,s){const nb=s.B.filter(x=>x.b.cid!==SELF).length;return `<div class="gstat"><div class="hl"><span>淨利</span><b class="n">${nt(s.profit)}</b><small>利潤率 ${s.rev?Math.round(s.profit/s.rev*100):0}%</small></div><div><span>營收</span><b class="n">${nt(s.rev)}</b></div><div><span>成本</span><b class="n">${nt(s.cost)}</b></div><div><span>已收</span><b class="n">${nt(s.paid)}</b></div><div><span>未收</span><b class="n ${s.owed>0.5?'neg':''}">${nt(s.owed)}</b></div><div><span>件數</span><b class="n">${s.qty}</b><small>${nb} 位客人</small></div><div><span>未交貨</span><b class="n">${s.undel}</b><small>件</small></div></div>`}
 function gSum(g,s){return `<section class="card gsum"><div class="gsg"><div class="hl"><span>淨利</span><b class="n">${nt(s.profit)}</b><small>利潤率 ${s.rev?Math.round(s.profit/s.rev*100):0}%</small></div><div><span>營收</span><b class="n">${nt(s.rev)}</b></div><div><span>成本</span><b class="n">${nt(s.cost)}</b></div><div><span>未收</span><b class="n ${s.owed>0.5?'neg':''}">${nt(s.owed)}</b></div><div><span>已收</span><b class="n">${nt(s.paid)}</b></div><div><span>件數</span><b class="n">${s.qty}（${s.B.filter(x=>x.b.cid!==SELF).length}人）</b></div><div><span>未交貨</span><b class="n">${s.undel}</b></div></div></section>`}
 function orderSide(g,s){
  const B=[...s.B].sort((a,b)=>b.qty-a.qty),D=(g.items||[]).filter(it=>s.dem[it.id]).sort((a,b)=>s.dem[b.id]-s.dem[a.id]);
@@ -1201,11 +1345,11 @@ function tCarts(g,s){
  const its=(g.items||[]).filter(it=>s.dem[it.id]||(it.cq||[]).some(x=>x)),C=g.carts||[];
  const sub=C.map((c,ci)=>its.reduce((a,it)=>a+num((it.cq||[])[ci])*num(it.jpy),0));
  const bad=its.filter(it=>(it.cq||[]).reduce((a,x)=>a+num(x),0)!==(s.dem[it.id]||0)),ov=cartIssues(g);
- return `<div class="tools"><label class="f" style="flex-direction:row;align-items:center;gap:8px">預設每車限購<input class="in" id="g-limit" data-gf="limit" inputmode="numeric" value="${num(g.limit)||1}" style="width:5em"></label>
- <label class="f" style="flex-direction:row;align-items:center;gap:8px">境內運費 NT$<input class="in" id="g-dfee" data-gf="domFee" inputmode="decimal" value="${g.domFee??''}" placeholder="${num(ST.domCart)}" style="width:5.5em">／車</label>
- <label class="f" style="flex-direction:row;align-items:center;gap:8px">滿 ${CS()}<input class="in" id="g-free" data-gf="freeOver" inputmode="decimal" value="${g.freeOver??''}" placeholder="不設定" style="width:7em">免運</label>
- <button class="btn sm" data-act="lim-rules">限購規則</button><button class="btn pri sm" data-act="auto-split">依需求自動分車</button>${mailOn()?'<button class="btn sm" data-act="mail-sync">同步信件</button>':''}<button class="btn sm" data-act="add-cart">＋ 加一車</button>
- ${ov.size?`<span class="warn">${ov.size} 格超過限購或違反「擇一種類」</span>`:''}${bad.length?`<span class="warn">${bad.length} 項的分車數量和需求不一致</span>`:its.length?'<span class="note pos" style="margin:0">分車數量都對上了</span>':''}</div>
+ return `<div class="ctool"><div class="cset" role="group" aria-label="這團的分車設定"><label>每車限購<input class="in" id="g-limit" data-gf="limit" inputmode="numeric" value="${num(g.limit)||1}" style="width:4em"></label>
+ <label>境內運 NT$<input class="in" id="g-dfee" data-gf="domFee" inputmode="decimal" value="${g.domFee??''}" placeholder="${num(ST.domCart)}" style="width:5em">／車</label>
+ <label>滿 ${CS()}<input class="in" id="g-free" data-gf="freeOver" inputmode="decimal" value="${g.freeOver??''}" placeholder="不設定" style="width:6.5em">免運</label>
+ <button class="btn sm" data-act="lim-rules">限購規則</button></div><span class="sp"></span><button class="btn sm" data-act="add-cart">＋ 加一車</button><button class="btn pri sm" data-act="auto-split">依需求自動分車</button></div>
+ ${ov.size||its.length?`<div class="cmsg">${ov.size?`<span class="warn">${ov.size} 格超過限購或違反「擇一種類」</span>`:''}${bad.length?`<span class="warn">${bad.length} 項的分車數量和需求不一致</span>`:its.length?'<span class="note pos" style="margin:0">分車數量都對上了</span>':''}</div>`:''}
  <div class="ow">${its.length?`<div class="tw" data-scroll="carts"><table class="grid ct"><thead><tr><th class="st">品項</th><th class="r">${CN()}</th><th class="r">需求</th><th class="r">已分</th>${C.map((c,ci)=>`<th class="cc">${ci+1} 車 <button class="x" data-act="del-cart" data-ci="${ci}" aria-label="刪除第 ${ci+1} 車" style="width:24px;height:24px;font-size:14px">×</button></th>`).join('')}<th class="fill"></th></tr></thead><tbody>
  ${its.map(it=>{const a=(it.cq||[]).reduce((x,y)=>x+num(y),0),d=s.dem[it.id]||0;return `<tr class="${a!==d?'bad':''}"><td class="st" title="${esc(it.name)}">${esc(it.name)}</td><td class="r n mut">${yen(num(it.jpy))}</td><td class="r n"><b>${d}</b></td><td class="r n ${a!==d?'neg':''}">${a}</td>${C.map((c,ci)=>{const q=num((it.cq||[])[ci]),z=!q&&(it.cz||[])[ci];return `<td class="cc"><input class="cell q${q?' has':''}${z?' zero':''}${ov.has(it.id+':'+ci)?' over':''}" id="c-${esc(it.id)}-${ci}" data-cq data-it="${esc(it.id)}" data-ci="${ci}" inputmode="numeric" value="${q||(z?'0':'')}" aria-label="${esc(it.name)} 第 ${ci+1} 車"></td>`}).join('')}<td class="fill"></td></tr>`}).join('')}
  <tr class="tot"><td class="st">${CN()}小計</td><td></td><td></td><td></td>${sub.map((x,ci)=>{const k=s.CS[ci]||{};return `<td class="cc n">${yen(x)}${k.free?'<small class="free">免運</small>':k.gap>0?`<small class="gap">差 ${yen(k.gap)} 免運</small>`:''}</td>`}).join('')}<td class="fill"></td></tr>
@@ -1216,16 +1360,17 @@ function tCarts(g,s){
  <tr class="fee"><td class="st">刷卡實付 <small>NT$</small></td><td colspan="3" class="mut fs">灰字為預估</td>${C.map((c,ci)=>`<td class="cc"><input class="cell fq" id="cf-card-${ci}" data-cf="card" data-ci="${ci}" inputmode="decimal" value="${c.card??''}" placeholder="${Math.round(s.CS[ci]?.ec||0)}" aria-label="第 ${ci+1} 車刷卡實付"></td>`).join('')}<td class="fill"></td></tr>
  <tr class="fee"><td class="st">國際運費 <small>NT$</small></td><td colspan="3" class="mut fs">灰字為預估</td>${C.map((c,ci)=>`<td class="cc"><input class="cell fq" id="cf-intl-${ci}" data-cf="intl" data-ci="${ci}" inputmode="decimal" value="${c.intl??''}" placeholder="${Math.round(s.CS[ci]?.es||0)}" aria-label="第 ${ci+1} 車國際運費"></td>`).join('')}<td class="fill"></td></tr>
  </tbody></table></div>`:'<div class="empty"><p>還沒有客人下單，填好「客人下單」後再來分車。</p></div>'}
- <aside class="oside">${gSum(g,s)}<section class="card"><h2>費用總結</h2><p class="note" style="margin:0 0 10px">在表格下方三列依每車填寫；空白的格子用灰色預估值計算。</p>
+ <aside class="oside"><section class="card"><h2>費用總結</h2><p class="note" style="margin:0 0 10px">在表格下方三列依每車填寫；空白的格子用灰色預估值計算。</p>
  <div class="kv"><span>境內運費</span><b class="n">${nt(s.domT)}</b>
  <span>商品刷卡 預估</span><b class="n">${nt(s.estCard)}</b><span>商品刷卡 實付</span><b class="n">${s.hasCard?nt(s.cardA):'—'}</b>
  <span>國際運費 預估</span><b class="n">${nt(s.est)}</b><span>國際運費 實付</span><b class="n">${s.hasIntl?nt(s.intlA):'—'}</b>
  <span>和預估差</span><b class="n ${(s.hasCard?s.estCard-s.cardA:0)+(s.hasIntl?s.est-s.intlA:0)<0?'neg':'pos'}">${nt((s.hasCard?s.estCard-s.cardA:0)+(s.hasIntl?s.est-s.intlA:0))}</b></div>
- <p class="note" style="margin:10px 0 0">境內運費和差額都已算進上方淨利。</p></section>${mailPanel(g,sub)}</aside></div>`;
+ <p class="note" style="margin:10px 0 0">境內運費和差額都已算進頁首的淨利。</p></section>${mailPanel(g,sub)}</aside></div>`;
 }
 function tPay(g,s){
  const B=s.B.filter(x=>x.b.cid!==SELF),self=s.B.find(x=>x.b.cid===SELF);
- return `<div class="ow pw"><div>${B.length?`<div class="tools"><button class="btn sm" data-act="copy-unpaid">複製未付款名單</button><button class="btn sm" data-act="copy-all-bills">複製所有人明細</button><button class="btn sm" data-act="all-paid">未付的全部標記已收</button><button class="btn sm" data-act="all-picked">未交的全部標記已取</button><button class="btn sm" data-act="ms-export">產生賣貨便上架檔</button></div>
+ const mp=msPanel(g,s);
+ return `<div class="ow ${mp?'pw':'full'}"><div>${B.length?`<div class="tools"><button class="btn sm" data-act="copy-unpaid">複製未付款名單</button><button class="btn sm" data-act="copy-all-bills">複製所有人明細</button><button class="btn sm" data-act="all-paid">未付的全部標記已收</button><button class="btn sm" data-act="all-picked">未交的全部標記已取</button><button class="btn sm" data-act="ms-export">產生賣貨便上架檔</button></div>
  <div class="tw"><table class="tbl stack"><thead><tr><th>客人</th><th class="r">件數</th><th class="r">應付</th><th class="r">已收</th><th>交貨</th><th>備註</th><th></th></tr></thead><tbody>
  ${B.map(x=>{const b=x.b,c=esc(b.cid);return `<tr><td><button class="lk" style="padding:0;font-weight:700" data-act="cust" data-c="${c}">${esc(cname(b.cid))}</button>${CU[b.cid]?.channel?`<small>${esc(CU[b.cid].channel)}</small>`:''}${msChip(b)}</td>
  <td data-l="件數" class="r n">${x.qty}</td><td data-l="應付" class="r n">${nt(x.rev)}${x.dom&&x.b.cid!==SELF?`<small class="mut">含境內 ${nt(x.dom)}</small>`:''}${x.owed>0.5?`<small class="neg">差 ${nt(x.owed)}</small>`:''}</td>
@@ -1234,7 +1379,7 @@ function tPay(g,s){
  <td data-l="備註"><input class="cell w" id="nt-${c}" data-bf="note" data-c="${c}" value="${esc(b.note)}" placeholder="寄送方式、面交…" style="width:10em;text-align:left" aria-label="備註"></td>
  <td><button class="btn sm" data-act="copy-bill" data-c="${c}">複製明細</button></td></tr>`}).join('')}</tbody>
  <tfoot><tr><td>合計</td><td data-l="件數" class="r n">${B.reduce((a,x)=>a+x.qty,0)}</td><td data-l="應付" class="r n">${nt(s.rev)}</td><td data-l="已收" class="r n">${nt(s.paid)}</td><td data-l="未收" class="n neg">${s.owed>0.5?'未收 '+nt(s.owed):''}</td><td></td><td></td></tr></tfoot></table></div>`:'<div class="empty"><p>這團還沒有客人。</p></div>'}
- ${self?`<p class="note">自留 ${self.qty} 件，成本 ${nt(self.cost)}（不列入營收與淨利）。</p>`:''}</div><aside class="oside">${msPanel(g,s)}${gSum(g,s)}</aside></div>`;
+ ${self?`<p class="note">自留 ${self.qty} 件，成本 ${nt(self.cost)}（不列入營收與淨利）。</p>`:''}</div>${mp?`<aside class="oside">${mp}</aside>`:''}</div>`;
 }
 
 /* ---------- 現貨 ---------- */
