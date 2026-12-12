@@ -152,9 +152,11 @@ function detail(g){
  if(g.arriveEst&&!closed)T.push(['預計抵台',esc(g.arriveEst),'','']);
  const tiles=T.length?`<div class="tiles">${T.map(([a,b,c,h])=>`<div class="tile ${h}"><b>${a}</b><strong>${b}</strong>${c?`<small>${c}</small>`:''}</div>`).join('')}</div>`:'';
  // 品項和名額放同一張表：每列一個品項，每欄一車
+ const ZC=new Intl.Collator('zh-Hant',{numeric:true,sensitivity:'base'});
  const P=new Map((g.items||[]).map(it=>[it.t,it.p])),C=live?(g.carts||[]):[],R=[];
  const seen=new Map();for(const c of C)for(const r of c.rows||[])if(!seen.has(r.t)){seen.set(r.t,R.length);R.push({t:r.t,p:r.p??P.get(r.t)})}
  if(!R.length)for(const it of g.items||[])if(it.t)R.push({t:it.t,p:it.p});
+ R.sort((a,b)=>ZC.compare(String(a.t),String(b.t)));
  const pr=p=>p===undefined||p===''||p===0?'':typeof p==='number'?'$'+p.toLocaleString():'$'+esc(p);
  const min=num(g.minCart);
  const head=C.map(c=>{const t=num(c.tot),need=min?min-t:0;return `<th class="cc"><span>第 ${num(c.n)} 車</span><small class="cnt">已登記 ${t} 個</small>${min?`<small class="${need>0?'need':'ok'}">${need>0?`再 ${need} 個才會下單`:'夠數量，會下單'}</small>`:''}</th>`}).join('');
