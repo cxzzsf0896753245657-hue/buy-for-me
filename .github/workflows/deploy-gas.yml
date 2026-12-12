@@ -1,0 +1,28 @@
+name: 部署信件腳本
+
+on:
+  push:
+    branches: [main]
+    paths: ['gas/**']
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: 安裝 clasp
+        run: npm i -g @google/clasp@2.4.2
+      - name: 部署到主信箱的 Apps Script
+        env:
+          CLASPRC: ${{ secrets.CLASPRC_JSON }}
+          SCRIPT_ID: ${{ vars.SCRIPT_ID || '1x6WnpjEz6O-AKhUXw6XMsjSXDFAEq_mNmsaj5QAWn7QVfAI_knmjZjKY' }}
+        run: bash gas/deploy.sh
+      - name: 部署到第二個信箱的 Apps Script（有設定才會跑）
+        env:
+          CLASPRC: ${{ secrets.CLASPRC_JSON_2 }}
+          SCRIPT_ID: ${{ vars.SCRIPT_ID_2 }}
+        run: bash gas/deploy.sh
