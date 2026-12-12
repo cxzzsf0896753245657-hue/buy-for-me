@@ -724,7 +724,8 @@ a{color:var(--blu)}
 .cell.zero{background:color-mix(in srgb,#c0392b 10%,transparent)!important;color:#c0392b!important;font-weight:700;border-color:color-mix(in srgb,#c0392b 40%,transparent)!important}
 .cell.over{background:color-mix(in srgb,#c0392b 14%,transparent)!important;color:#c0392b!important;font-weight:700}
 .limt{display:grid;gap:6px;margin-top:10px}.limh,.limr{display:grid;grid-template-columns:minmax(0,1fr) 6.5em 7.5em;gap:8px;align-items:center}.limh{font-size:12px;font-weight:700;color:var(--mut)}.limr .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mchip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;background:color-mix(in srgb,var(--yel) 55%,var(--bg));color:var(--ink)}.mchip.shipped{background:color-mix(in srgb,var(--grn) 22%,var(--bg));color:var(--grn)}.mchip.cancel{background:color-mix(in srgb,#c0392b 16%,var(--bg));color:#c0392b}.mlk{display:block;font-size:12px;color:var(--blu);word-break:break-all;margin-top:2px}
+.mchip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;background:color-mix(in srgb,var(--yel) 55%,var(--bg));color:var(--ink)}.mchip.shipped{background:color-mix(in srgb,var(--grn) 22%,var(--bg));color:var(--grn)}.mchip.mbtn{border:0;cursor:pointer;font-family:inherit}.mchip.mbtn:hover{filter:brightness(.95);text-decoration:underline}
+.mchip.cancel{background:color-mix(in srgb,#c0392b 16%,var(--bg));color:#c0392b}.mlk{display:block;font-size:12px;color:var(--blu);word-break:break-all;margin-top:2px}
 .opc{padding:8px 0;border-top:1px solid var(--line)}.opc ul{margin:4px 0 0;padding-left:18px}.opc .bad{color:#c0392b;font-size:14px;margin-top:2px}#op-pv{margin-top:4px}
 .ptx{min-height:11em;line-height:1.55;white-space:pre-wrap;font-family:inherit;resize:vertical}.pcnt{font-weight:400;color:var(--mut);margin-left:8px}.pcnt.neg{color:#c0392b;font-weight:700}.pset{border-top:1px solid var(--line);padding-top:12px;margin-top:12px;display:grid;gap:10px}
 </style>
@@ -1303,7 +1304,7 @@ function myshipGroup(list){const by=new Map();
  const out=[];for(const [no,L] of by){L.sort((a,b)=>String(a.date).localeCompare(String(b.date)));
   const o={no,date:L[0].date,shop:'',pay:'',items:[],total:null,st:'ordered',at:L[L.length-1].date,src:L[0].src||''};
   for(const m of L){if(m.type==='ordered'){o.date=m.date;o.shop=m.shop||o.shop;o.pay=m.pay||o.pay;o.items=m.items||o.items;o.total=m.total??o.total}else if(o.st!=='cancel')o.st=m.type}
-  out.push(o)}
+  o.mails=L.map(m=>({type:m.type,date:m.date,src:m.src||''}));out.push(o)}
  return out.sort((a,b)=>String(b.at).localeCompare(String(a.at)))}
 function msLinked(){const m=new Set();for(const g of G.values())for(const b of g.buyers||[])if(b.ms&&b.ms.no)m.add(b.ms.no+'|'+(b.ms.i||0));return m}
 function applyMyship(g){if(!MYSHIP.length)return false;let ch=false;
@@ -1321,7 +1322,21 @@ function applyMyship(g){if(!MYSHIP.length)return false;let ch=false;
 function msChip(b){const c=esc(b.cid);
  if(!b.ms||!b.ms.no)return b.msManual?`<small class="mut" style="display:block"><span class="mchip ordered" title="手動標記">已下單（手動）</span> <button class="lk" style="padding:0;font-size:inherit" data-act="ms-unmark" data-c="${c}" aria-label="取消已下單標記">×</button></small>`:`<small style="display:block"><button class="lk" style="padding:0;font-size:12px" data-act="ms-mark" data-c="${c}">＋標記已下單</button></small>`;
  const m=b.ms;
- return `<small class="mut" style="display:block"><span class="mchip ${m.st==='cancel'?'cancel':m.st==='picked'?'shipped':'ordered'}" title="${esc(m.no)}${m.pay?' · '+esc(m.pay):''}">${MSST[m.st]||m.st}</span> <button class="lk" style="padding:0;font-size:inherit" data-act="ms-unlink" data-c="${esc(b.cid)}" aria-label="取消配對這筆賣貨便訂單">×</button></small>`}
+ return `<small class="mut" style="display:block"><button class="mchip mbtn ${m.st==='cancel'?'cancel':m.st==='picked'?'shipped':'ordered'}" data-act="ms-view" data-c="${c}" title="看賣貨便訂單信 ${esc(m.no)}">${MSST[m.st]||m.st}</button> <button class="lk" style="padding:0;font-size:inherit" data-act="ms-unlink" data-c="${esc(b.cid)}" aria-label="取消配對這筆賣貨便訂單">×</button></small>`}
+const lt=v=>{const d=new Date(v);return isNaN(d)?'':d.toLocaleString('zh-TW',{year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})};
+// 點「賣貨便已下單」：顯示這筆訂單通知信的內容（只有訂單資料，不含買家姓名、電話、門市）
+function msView(g,cid){const b=(g.buyers||[]).find(x=>x.cid===cid);if(!b||!b.ms||!b.ms.no)return;const m=b.ms,o=MYSHIP.find(x=>x.no===m.no),x=gs(g).B.find(y=>y.b.cid===cid);
+ const its=o&&o.items&&o.items.length?o.items:[{name:'（同步信件後可看到品項）',price:null,qty:null,sub:m.amt}],it=its[m.i||0]||its[0],sub=it&&it.sub!=null?num(it.sub):(m.amt!=null?num(m.amt):null),rev=x?Math.round(x.rev):null;
+ const cmp=sub!=null&&rev!=null?(Math.abs(sub-rev)<=0.5?`<span style="color:var(--grn)">和應付金額一樣</span>`:`<span style="color:var(--red)">和應付 ${nt(rev)} 差 ${nt(Math.abs(sub-rev))}</span>`):'';
+ const st=(o&&o.st)||m.st,row=(k,v)=>v?`<span>${k}</span><b style="font-weight:600">${v}</b>`:'';
+ show(`${shead('賣貨便訂單信')}<div class="sb">
+ <p style="margin:0 0 10px"><span class="mchip ${st==='cancel'?'cancel':st==='picked'?'shipped':'ordered'}">${MSST[st]||esc(st)}</span> <b>${esc(cname(cid))}</b></p>
+ <div class="kv" style="font-size:14px">${row('訂單編號',esc(m.no))}${row('下單時間',esc(lt((o&&o.date)||m.date)))}${row('賣場',esc((o&&o.shop)||''))}${row('付款方式',esc((o&&o.pay)||m.pay||''))}${row('訂單總額',o&&o.total!=null?nt(o.total):'')}${o&&o.src&&MS().length>1?row('信箱',esc(o.src)):''}</div>
+ <h3 class="subh" style="font-size:13px;margin:14px 0 6px;color:var(--mut)">商品</h3>
+ <ul class="lst" style="margin:0;padding:0;list-style:none">${its.map((y,k)=>`<li style="display:flex;gap:10px;padding:7px 0;border-top:1px solid var(--line)${k===(m.i||0)?';font-weight:700':''}"><span style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(y.name)}</span><span class="n mut">${y.price!=null?nt(y.price)+' × '+(y.qty||1):''}</span><b class="n">${y.sub!=null?nt(y.sub):''}</b></li>`).join('')}</ul>
+ ${cmp?`<p class="note" style="margin:8px 0 0">配對的規格 ${sub!=null?nt(sub):''}，${cmp}</p>`:''}
+ ${o&&o.mails&&o.mails.length?`<h3 class="subh" style="font-size:13px;margin:14px 0 6px;color:var(--mut)">收到的通知信</h3><ul style="margin:0;padding:0;list-style:none">${o.mails.map(e=>`<li style="display:flex;gap:10px;padding:4px 0"><span style="flex:1">${MSST[e.type]||esc(e.type)}</span><span class="n mut">${esc(lt(e.date))}</span></li>`).join('')}</ul>`:(o?'':`<p class="note" style="margin:10px 0 0">按「同步信件」後可以看到完整品項和通知信紀錄。</p>`)}
+ </div><footer class="sf"><a class="btn" href="https://mail.google.com/mail/u/0/#search/${encodeURIComponent(m.no)}" target="_blank" rel="noopener">在 Gmail 找這封信</a><button class="btn" data-act="copy-txt" data-v="${esc(m.no)}">複製訂單編號</button><span class="sp"></span><button class="btn pri" data-act="close">關閉</button></footer>`,'msview')}
 function buyerMenu(g,cid){const s=gs(g),L=s.B.map(y=>y.b.cid),x=s.B.find(y=>y.b.cid===cid),i=L.indexOf(cid),c=esc(cid);
  show(`${shead(esc(cname(cid)))}<div class="sb"><p style="margin:0">這團訂了 <b>${x?.qty||0}</b> 件，應付 <b>${nt(x?.rev||0)}</b>。</p>
  <div class="row" style="gap:6px;margin-top:10px;align-items:center"><span class="note" style="margin:0">順序：第 ${i+1} 位，共 ${L.length} 位</span><button class="btn sm" data-act="b-move" data-c="${c}" data-d="first" ${i<=0?'disabled':''}>移到最前</button><button class="btn sm" data-act="b-move" data-c="${c}" data-d="-1" ${i<=0?'disabled':''}>往前</button><button class="btn sm" data-act="b-move" data-c="${c}" data-d="1" ${i>=L.length-1?'disabled':''}>往後</button><button class="btn sm" data-act="b-move" data-c="${c}" data-d="last" ${i>=L.length-1?'disabled':''}>移到最後</button></div></div>
@@ -1793,6 +1808,8 @@ document.addEventListener('click',e=>{
   const o=MYSHIP.find(x=>x.no===t.dataset.o),i=+t.dataset.i,it=o&&o.items[i];if(!it)return;
   b.ms={no:o.no,i,st:o.st,at:o.at,amt:it.sub,date:o.date,pay:o.pay||''};g.msSkip=(g.msSkip||[]).filter(k=>k!==o.no+'|'+i);saveG(g,0);render();toast('已配對給 '+cname(b.cid))}
  else if((a==='ms-mark'||a==='ms-unmark')&&g){const b=(g.buyers||[]).find(x=>x.cid===t.dataset.c);if(!b)return;if(a==='ms-mark')b.msManual=true;else delete b.msManual;saveG(g,0);render()}
+ else if(a==='ms-view'&&g)msView(g,t.dataset.c);
+ else if(a==='copy-txt')copy(t.dataset.v,'已複製');
  else if(a==='ms-unlink'&&g){const b=(g.buyers||[]).find(x=>x.cid===t.dataset.c);if(!b||!b.ms)return;const old=b.ms,key=old.no+'|'+(old.i||0);delete b.ms;g.msSkip=[...new Set([...(g.msSkip||[]),key])];saveG(g,0);render();
   toast('已取消配對',()=>{b.ms=old;g.msSkip=(g.msSkip||[]).filter(k=>k!==key);saveG(g,0);render()})}
  else if(a==='mail-link'&&g){const sel=$('#ml-'+t.dataset.i),ci=sel?+sel.value:-1,c=(g.carts||[])[ci];if(!c)return;c.ord=t.dataset.o;delete c.ordAuto;applyMail(g);saveG(g,0);toast('已配對到第 '+(ci+1)+' 車');render()}
