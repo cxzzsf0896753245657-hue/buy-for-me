@@ -650,7 +650,7 @@ a{color:var(--blu)}
 .ghr h1{font-size:clamp(22px,2.4vw,28px);font-weight:800;line-height:1.2}
 .gmeta{font-size:13.5px}
 .gacts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.steps2{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.steps2{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}@media(max-width:760px){.steps2{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:10px}}
 .steps2 button{width:100%;display:flex;flex-direction:column;align-items:flex-start;gap:2px;background:none;border:0;border-top:4px solid var(--pan2);padding:7px 2px 2px;cursor:pointer;text-align:left;color:var(--mut);font-weight:600;font-size:13.5px}
 .steps2 button:hover{color:var(--ink)}
 .steps2 small{font-size:12px;font-weight:500;color:var(--mut)}
@@ -765,7 +765,10 @@ const yen=n=>CS()+Math.round(n).toLocaleString('zh-TW');
 const pct=n=>+(num(n)*100).toFixed(2)+'%';
 const plain=o=>JSON.parse(JSON.stringify(o));
 const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const STS=['收單中','已下單','已到貨','已寄出','結團'];
+const STS=['收單中','已下單','抵達集運','申請打包','已到貨','通知團員','已寄出','結團'];
+// 新增的三個進度沿用相近階段的顏色；已到貨之後（含通知團員、已寄出）都算貨在台灣
+const STC={'收單中':0,'已下單':1,'抵達集運':1,'申請打包':1,'已到貨':2,'通知團員':2,'已寄出':3,'結團':4};
+const inTW=g=>STS.indexOf(g.status||'收單中')>=STS.indexOf('已到貨');
 const PICK=['未交','已取','已寄'];
 const SELF='c_self';
 const DEF={rate:0.21,card:0.015,markup:0.1,taxr:0,shopee:0.075,flow:0.075,round:5,limit:1,domCart:210,pack:2,cats:[{n:'吊飾',s:25},{n:'S娃',s:55},{n:'小物',s:15},{n:'貼紙',s:10},{n:'包',s:60}],sites:[],works:['吉伊卡哇','自嘲熊','寶可夢','三麗鷗'],cur:'JPY',fx:{JPY:0.208,KRW:0.02719,USD:33.07,CNY:4.981,HKD:4.247,THB:0.9987,EUR:36.035,GBP:43.195,TWD:1},fxAt:'2026/12/05 09:25 臺灣銀行即期賣出（韓元為現金賣出）',fwd:{name:'',tel:'',addr:''},lastDueTime:'23:00',sources:['LINE','噗浪','FB','IG','蝦皮','朋友介紹'],posts:[{"id": "line", "name": "LINE", "lim": "", "tpl": "【{編號}】{名稱}\n?📍結單時間：{收單}\n?📍賣貨便下單截止時間：{賣貨便截止}\n📍價格已包含國際運，湊免運優先，{每車最少}如有境內產生為 {境內運}/車，依當車數量均分\n※匯率如有高幅度調整會改金額，價格內收\n※優先湊受註確保免運，有非受註的商品會另外湊\n\n{品項}\n\n【喊單格式】\n[回覆表單確認用暱稱]+商品+數量\n可均分境內({境內運}/車)：是/否\n\n範例：\n阿緋\n{範例品項}*1\n可均分境內({境內運}/車)：是\n\n?【抵台時間】{抵台}\n【付款方式】賣貨便到付，限會員\n【寄送方式】賣貨便到付，限會員"}, {"id": "plurk", "name": "噗浪", "lim": 360, "tpl": "{標籤} 【{編號}】{名稱}\n?📍結單時間：{收單0}\n?📍賣貨便下單截止時間：{賣貨便截止}\n📍價格已包含國際運，湊免運優先，{每車最少}如有境內產生 {境內運}/車，依當車數量均分\n※匯率如有高幅度調整會改金額，品項多，價格內收\n\n※其他官網現貨也可一起湊單\n=====\n{名稱}\n{品項}\n\n?【抵台時間】{抵台}\n【付款方式】賣貨便到付，限會員\n【寄送方式】賣貨便到付，限會員"}]};
@@ -820,7 +823,7 @@ function domShare(g,fees){const out=new Map(),bs=g.buyers||[];if(!fees.some(f=>f
  for(const [b,v] of L)out.set(b,v);return out}
 const cname=id=>CU[id]?.name||(id===SELF?'自己':'（已刪除的客人）');
 const groups=()=>[...G.values()].sort((a,b)=>String(b.date).localeCompare(String(a.date))||String(b.id).localeCompare(String(a.id)));
-const stc=s=>'chip s-'+Math.max(0,STS.indexOf(s||'收單中'));
+const stc=s=>'chip s-'+(STC[s||'收單中']??0);
 const isOpen=g=>(g.status||'收單中')!=='結團';
 const isStock=g=>g.kind==='stock';
 
@@ -910,7 +913,7 @@ function pubDoc(g){
  const e=gEta(g),str=v=>v?String(v):'',oc=C.filter(c=>c.ord&&!(c.mail&&c.mail.st==='cancel')),ref=g.orderedAt||g.date;
  const etas=[...new Set(oc.map(c=>c.mail&&c.mail.eta).filter(Boolean))].sort((a,b)=>(etaKey(a,ref)??9e15)-(etaKey(b,ref)??9e15));
  return{v:1,name:str(g.name),status:st,works:(g.works||[]).map(String),date:str(g.date),due:str(g.due),orderDue:str(g.orderDue),
-  orderedAt:str(g.orderedAt),arrivedAt:str(g.arrivedAt),shippedAt:str(g.shippedAt),closedAt:str(g.closedAt),
+  orderedAt:str(g.orderedAt),fwdAt:str(g.fwdAt),packAt:str(g.packAt),arrivedAt:str(g.arrivedAt),notifyAt:str(g.notifyAt),shippedAt:str(g.shippedAt),closedAt:str(g.closedAt),
   eta:e.txt&&e.txt!=='等待信件'?e.txt:'',eta1:str(etas[0]),offShip:!!e.done,arriveEst:str(g.arriveEst),minCart:num(g.minCart)||0,live,
   items:(g.items||[]).map(it=>({t:String(it.name||''),p:Math.round(num(s.P[it.id]?.price))||0})),carts,at:Date.now()}}
 function pubQ(g){if(!g||!g.pub||!pubOn()||isStock(g))return;const id=g.id;clearTimeout(PUBT.get(id));
@@ -1006,8 +1009,8 @@ function vOverview(){
   if(st==='收單中'&&g.due){const ms=dueLeft(g.due),k=daysTo(g.due);if(ms<0)add(g,1,'r','收單已截止，可以改成「已下單」');else if(k<=2)add(g,2,'y',when(k)+' '+fmtDT(g.due).split(' ')[1]+' 收單截止')}
   const left=(g.carts||[]).filter(c=>!c.done).length;
   if((st==='收單中'||st==='已下單')&&g.orderDue&&(left||!(g.carts||[]).length)){const ms=dueLeft(g.orderDue),k=daysTo(g.orderDue),cs=left?'還有 '+left+' 車沒下單':'還沒分車';if(ms<0)add(g,0,'r','下單已截止，'+cs);else if(k<=3)add(g,1,'y',when(k)+'下單截止，'+cs)}
-  if((st==='已到貨'||st==='已寄出')&&s.owed<=0.5&&!s.undel&&s.B.length)add(g,4,'g','錢和貨都齊了，可以結團')}
- for(const g of all){const s=S.get(g.id),n=s.B.filter(x=>x.owed>0.5).length,ud=(g.status==='已到貨'||g.status==='已寄出'||g.status==='結團'||isStock(g))?s.undel:0;
+  if(inTW(g)&&st!=='結團'&&s.owed<=0.5&&!s.undel&&s.B.length)add(g,4,'g','錢和貨都齊了，可以結團')}
+ for(const g of all){const s=S.get(g.id),n=s.B.filter(x=>x.owed>0.5).length,ud=(inTW(g)||isStock(g))?s.undel:0;
   if(n)add(g,3,'r',n+' 位客人未付','pay',nt(s.owed));if(ud)add(g,3,'b',ud+' 件還沒交貨','pay')}
  for(const g of open){const st=g.status||'收單中';if(st!=='收單中'&&st!=='已下單')continue;const sh=(g.carts||[]).map((c,ci)=>c.ord&&c.mail&&c.mail.st==='shipped'?ci+1:0).filter(Boolean);if(sh.length)add(g,2,'b',(sh.length===(g.carts||[]).filter(c=>c.ord).length&&sh.length>1?'全部 '+sh.length+' 車':'第 '+sh.join('、')+' 車')+'官網已發送','carts')}
  const unp=mailUnpaired();
@@ -1027,7 +1030,7 @@ function vOverview(){
 }
 
 /* ---------- 團列表 ---------- */
-const DKEY={'收單中':'openAt','已下單':'orderedAt','已到貨':'arrivedAt','已寄出':'shippedAt','結團':'closedAt'};
+const DKEY={'收單中':'openAt','已下單':'orderedAt','抵達集運':'fwdAt','申請打包':'packAt','已到貨':'arrivedAt','通知團員':'notifyAt','已寄出':'shippedAt','結團':'closedAt'};
 function srcOf(g){const u=String(g.site||'');if(!u)return'未填官網';let h='';try{h=new URL(u).hostname}catch(e){return'其他'}const m=(ST.sites||[]).find(x=>{try{return new URL(x.url).hostname===h}catch(e){return false}});return m?m.name:h.replace(/^www\./,'')}
 function fmtDT(v,y){if(!v)return'';const [d,t]=String(v).split('T');const p=d.split('-');return (y?p[0]+'/':'')+(+p[1])+'/'+(+p[2])+(t?' '+t.slice(0,5):'')}
 function dueLeft(v){if(!v)return null;const t=String(v).includes('T')?new Date(v):new Date(v+'T23:59');return t-new Date()}
@@ -1038,7 +1041,7 @@ function sth(k,l,r){const on=(GSK[ui.gso]?ui.gso:'date')===k,d=on?(ui.gsd||GSK[k
 function vGroups(){
  const all=groups(),years=[...new Set(all.map(g=>String(g.date).slice(0,4)))].sort().reverse(),q=ui.gq.trim().toLowerCase();
  const srcs=[...new Set(all.map(srcOf))];
- const F=['全部','進行中','收單中','已下單','已到貨','已寄出','結團'];
+ const F=['全部','進行中',...STS];
  const match=(g,f)=>f==='全部'||(f==='現貨'?isStock(g):f==='進行中'?isOpen(g)&&!isStock(g):!isStock(g)&&(g.status||'收單中')===f);
  let rows=all.filter(g=>match(g,ui.gst)&&(!ui.yr||String(g.date).startsWith(ui.yr))&&(!ui.src||srcOf(g)===ui.src)&&(!ui.wk||(g.works||[]).includes(ui.wk))&&(!q||(g.name+' '+(g.note||'')+' '+(g.items||[]).map(i=>i.name).join(' ')).toLowerCase().includes(q)));
  const S=new Map(rows.map(g=>[g.id,gs(g)])),E=new Map(rows.map(g=>[g.id,gEta(g)])),so=GSK[ui.gso]?ui.gso:'date',sd=ui.gsd||GSK[so][1];
@@ -1069,7 +1072,7 @@ function vGroup(id){
  if(st){const t=T[1];T[1]=T[2];T[2]=t}
  const body={items:tItems,orders:tOrders,carts:tCarts,pay:tPay}[ui.gtab]||tItems;
  const site2=site?`<a href="${esc(site)}" target="_blank" rel="noopener">官網 ↗</a>`:'';
- const ci=Math.max(0,STS.indexOf(g.status||'收單中')),SD=[g.date,g.orderedAt,g.arrivedAt,g.shippedAt,g.closedAt];
+ const ci=Math.max(0,STS.indexOf(g.status||'收單中')),SD=STS.map((x,i)=>i?g[DKEY[x]]:g.date);
  const meta=[(g.works||[]).length?`<b>${esc(g.works.join('、'))}</b>`:'',g.due?`收單截止 ${esc(fmtDT(g.due))}`:'',g.orderDue?`下單截止 ${esc(fmtDT(g.orderDue))}`:'',(e=>e.txt?`官方預計出貨 ${esc(e.txt)}`:'')(gEta(g)),`匯率 ${rateUp(g.rate)}`,site2,g.note?esc(g.note):''].filter(Boolean).join(' · ');
  return `<section class="gh2">
  <div class="ghr"><a class="gback" href="${st?'#stock':'#groups'}" aria-label="返回${st?'現貨':'開團列表'}">←</a><div class="gtitle"><h1>${esc(g.name)}${st?' <span class="chip">現貨</span>':''}</h1><div class="gmeta">${meta}</div></div>
@@ -1077,7 +1080,7 @@ function vGroup(id){
  ${`<ol class="steps2" aria-label="進度">${STS.map((x,i)=>`<li class="${i<ci?'done':i===ci?'cur':''}"><button data-act="gstatus" data-s="${x}" aria-current="${i===ci?'step':'false'}">${x}<small>${SD[i]?esc(fmtDT(SD[i])):i>ci?'按這裡標記':'—'}</small></button></li>`).join('')}</ol>`}
  ${gStat(g,s)}
  </section>
- ${(g.status==='已到貨'||g.status==='已寄出')&&s.owed<=0.5&&!s.undel&&s.B.length?`<div class="banner"><p><b>錢都收齊、貨也交完了。</b>可以把這團標成結團。</p><button class="btn pri sm" data-act="gstatus" data-s="結團">結團</button></div>`:''}
+ ${inTW(g)&&g.status!=='結團'&&s.owed<=0.5&&!s.undel&&s.B.length?`<div class="banner"><p><b>錢都收齊、貨也交完了。</b>可以把這團標成結團。</p><button class="btn pri sm" data-act="gstatus" data-s="結團">結團</button></div>`:''}
  <div class="gt" role="tablist">${T.map(([k,l,c],i)=>`<button role="tab" data-act="gtab" data-t="${k}" aria-selected="${ui.gtab===k}"><b>${i+1}</b>${l}${c!==''?`<em>${c}</em>`:''}</button>`).join('')}</div>
  ${body(g,s)}`;
 }
@@ -1623,7 +1626,7 @@ function groupForm(g,isNew){
   <div class="gfr3">${U('rate','成本匯率（自動進位到 0.005）','台幣/'+curOf(cur)[1],rateUp(g.rate))}${U('card','刷卡手續費','%',pct('card'))}${U('markup','加價','%',pct('markup'))}${U('taxr','消費稅','%',pct('taxr'))}${U('round','團價湊整到','元',num(g.round))}${U('limit','每車限購','件',num(g.limit)||1,'numeric')}</div>
   <p class="gfp" id="gf-pv"></p>
  </details>
- ${isNew?`<section class="gfs"><label class="gfx"><span>從舊團複製品項 <em>選填</em></span><select class="in" id="gf-copy"><option value="">不複製，建立後再加品項</option>${groups().slice(0,30).map(x=>`<option value="${esc(x.id)}">${esc(x.name)}（${(x.items||[]).length} 項）</option>`).join('')}</select></label></section>`:`<section class="gfs"><h3>進度與備註</h3><div class="gfr3 gfr4"><label class="gfx"><span>下單日</span><input class="in" id="gf-ord" type="date" value="${esc(g.orderedAt||'')}"></label><label class="gfx"><span>到貨日</span><input class="in" id="gf-arr" type="date" value="${esc(g.arrivedAt||'')}"></label><label class="gfx"><span>寄出日</span><input class="in" id="gf-shp" type="date" value="${esc(g.shippedAt||'')}"></label><label class="gfx"><span>結團日</span><input class="in" id="gf-cls" type="date" value="${esc(g.closedAt||'')}"></label></div><label class="gfx"><span>備註</span><input class="in" id="gf-note" value="${esc(g.note)}"></label><p class="note" style="margin:0">改匯率或加價後，「自動」計價的品項團價會跟著更新，手動價不變。</p></section>`}
+ ${isNew?`<section class="gfs"><label class="gfx"><span>從舊團複製品項 <em>選填</em></span><select class="in" id="gf-copy"><option value="">不複製，建立後再加品項</option>${groups().slice(0,30).map(x=>`<option value="${esc(x.id)}">${esc(x.name)}（${(x.items||[]).length} 項）</option>`).join('')}</select></label></section>`:`<section class="gfs"><h3>進度與備註</h3><div class="gfr3 gfr4"><label class="gfx"><span>下單日</span><input class="in" id="gf-ord" type="date" value="${esc(g.orderedAt||'')}"></label><label class="gfx"><span>抵達集運日</span><input class="in" id="gf-dfw" type="date" value="${esc(g.fwdAt||'')}"></label><label class="gfx"><span>申請打包日</span><input class="in" id="gf-dpk" type="date" value="${esc(g.packAt||'')}"></label><label class="gfx"><span>到貨日</span><input class="in" id="gf-arr" type="date" value="${esc(g.arrivedAt||'')}"></label><label class="gfx"><span>通知團員日</span><input class="in" id="gf-dnt" type="date" value="${esc(g.notifyAt||'')}"></label><label class="gfx"><span>寄出日</span><input class="in" id="gf-shp" type="date" value="${esc(g.shippedAt||'')}"></label><label class="gfx"><span>結團日</span><input class="in" id="gf-cls" type="date" value="${esc(g.closedAt||'')}"></label></div><label class="gfx"><span>備註</span><input class="in" id="gf-note" value="${esc(g.note)}"></label><p class="note" style="margin:0">改匯率或加價後，「自動」計價的品項團價會跟著更新，手動價不變。</p></section>`}
  <p class="err" id="gf-err" hidden></p></div>
  <footer class="sf">${isNew?'':'<button class="btn dan" data-act="del-group">刪除這團</button>'}<span class="sp"></span><button class="btn" data-act="close">取消</button><button class="btn pri" data-act="save-group">${isNew?'建立團':'儲存'}</button></footer>`,'group');
  draft={isNew,id:g.id,works:[...(g.works||[])]};{const e=$('#gf-works');if(e)e.innerHTML=worksChips()}gfPreview();if(isNew)setTimeout(()=>{const e=$('#gf-name');if(e)e.focus()},50);
@@ -1634,7 +1637,7 @@ function saveGroup(){
  if(draft.isNew){g.domFee=num(ST.domCart)||'';g.freeOver=num(ST.freeOver)||'';const fw=fwdDefault();if(fw)g.fwd=fw.id}
  Object.assign(g,{name,due:$('#gf-due').value,orderDue:$('#gf-odue').value,arriveEst:$('#gf-arrive').value.trim(),minCart:num($('#gf-minc').value)||'',date:$('#gf-date').value||today(),site:$('#gf-site').value.trim(),cur:$('#gf-cur').value,works:[...(draft.works||[])],rate:rateUp($('#gf-rate').value),card:num($('#gf-card').value)/100,markup:num($('#gf-markup').value)/100,taxr:num($('#gf-taxr').value)/100,round:num($('#gf-round').value)||1,limit:num($('#gf-limit').value)||1});
  if(draft.isNew){if(($('input[name=gf-kind]:checked')||{}).value==='stock'){g.kind='stock';g.domFee='';g.freeOver='';g.status='已下單';g.carts=[{done:true}]}if(g.kind!=='stock'&&pubOn())g.pub=true;const src=G.get($('#gf-copy').value);if(src)g.items=(src.items||[]).map(it=>({...plain(it),auto:true,extra:0,tax:0,dom:0,cq:[]}))}
- else{g.note=$('#gf-note').value.trim();g.orderedAt=$('#gf-ord').value;g.arrivedAt=$('#gf-arr').value;g.shippedAt=$('#gf-shp')?$('#gf-shp').value:(g.shippedAt||'');g.closedAt=$('#gf-cls').value}
+ else{g.note=$('#gf-note').value.trim();g.orderedAt=$('#gf-ord').value;g.arrivedAt=$('#gf-arr').value;g.shippedAt=$('#gf-shp')?$('#gf-shp').value:(g.shippedAt||'');for(const [k,id] of [['fwdAt','gf-dfw'],['packAt','gf-dpk'],['notifyAt','gf-dnt']])if($('#'+id))g[k]=$('#'+id).value;g.closedAt=$('#gf-cls').value}
  {const W=ST.works||(ST.works=[...DEF.works]);let add=false;for(const w of g.works)if(!W.includes(w)){W.push(w);add=true}if(add)saveS(0)}
  const wasNew=draft.isNew;G.set(g.id,g);saveG(g,0);hide();if(wasNew)ui.gtab='items';
  if(location.hash!=='#t-'+g.id)location.hash='t-'+g.id;else render();

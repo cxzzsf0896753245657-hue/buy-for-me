@@ -27,7 +27,6 @@ thead th.nm{text-align:left;padding-left:10px}
 col.ship{width:76px}col.ck{width:64px}
 tbody tr.g{cursor:pointer;border-top:1px solid var(--line)}
 tbody tr.g:hover{background:var(--pan)}
-tbody tr.g[aria-expanded=true]{background:var(--pan)}
 td{padding:7px 4px;vertical-align:middle}
 td.sh{text-align:center;font-size:13.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
 td.sh b{display:block;font-size:14px}td.sh small{color:var(--mut)}
@@ -41,9 +40,6 @@ td.ck{text-align:center}
 .s-0{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
 .s-1{background:color-mix(in srgb,var(--blu) 13%,transparent);color:var(--blu)}
 .warn{color:var(--red);font-weight:600}
-.arr{display:inline-block;transition:transform .15s;color:var(--mut);font-size:11px;margin-right:4px}
-tr.g[aria-expanded=true] .arr{transform:rotate(90deg)}
-tr.d td{padding:4px 10px 14px;background:var(--pan)}
 .facts{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13.5px;margin:2px 0 8px}.facts b{color:var(--mut);font-weight:600;margin-right:4px}
 h3{font-size:13.5px;margin:10px 0 4px;color:var(--mut)}
 .items{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:2px 16px;font-size:13.5px}
@@ -58,14 +54,27 @@ h3{font-size:13.5px;margin:10px 0 4px;color:var(--mut)}
 .note{font-size:12.5px;color:var(--mut);margin:6px 0 0}
 .empty{text-align:center;color:var(--mut);padding:36px 10px}
 footer{color:var(--mut);font-size:12.5px;text-align:center;margin-top:18px}
-@media(max-width:560px){main{padding:12px 6px 32px}col.ship{width:54px}col.ck{width:38px}thead th{font-size:11.5px;padding:6px 1px;line-height:1.2}td{padding:6px 2px}td.nm{padding-left:6px}.gn{font-size:14px}.box{width:18px;height:18px}td.sh{font-size:12.5px}}
+.mp{display:none}
+.dots{display:inline-flex;gap:3px;vertical-align:middle}.dots i{width:9px;height:9px;border-radius:50%;background:var(--pan2)}.dots i.on{background:var(--grn)}
+.back{display:inline-flex;align-items:center;gap:6px;font:inherit;font-weight:600;color:var(--blu);background:none;border:0;padding:6px 0;cursor:pointer;text-decoration:none}
+.dv{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:16px}
+.dv h2{font-size:20px;margin:0;line-height:1.3}
+.dv .top{display:flex;gap:10px;justify-content:space-between;align-items:flex-start;margin-bottom:4px}
+.stg{list-style:none;margin:14px 0 6px;padding:0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.stg li{font-size:12.5px;text-align:center;color:var(--mut)}
+.stg li::before{content:'';display:block;height:6px;border-radius:3px;background:var(--pan2);margin-bottom:5px}
+.stg li.on{color:var(--ink);font-weight:600}.stg li.on::before{background:var(--grn)}
+.stg small{display:block;font-weight:400;color:var(--mut);font-size:11.5px}
+@media(max-width:600px){main{padding:12px 6px 32px}col.ship{width:52px}col.ck,th.ckh,td.ck{display:none}thead th{font-size:12px;padding:7px 2px}td{padding:7px 3px}td.nm{padding-left:6px}.gn{font-size:14.5px}td.sh{font-size:12.5px}
+ .mp{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut);margin-top:3px}
+ .stg{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:10px}.dv{padding:14px 12px}}
 </style>
 </head>
 <body>
 <main>
 <h1>開團進度</h1>
-<p class="sub">點一團可以看截止時間、品項和每車剩下的名額。</p>
-<div class="tools"><input type="search" id="q" placeholder="搜尋團名或作品…" aria-label="搜尋團"><div class="seg" id="seg"></div></div>
+<p class="sub" id="sub">點一團可以看截止時間、品項和每車剩下的名額。</p>
+<div class="tools" id="tools"><input type="search" id="q" placeholder="搜尋團名或作品…" aria-label="搜尋團"><div class="seg" id="seg"></div></div>
 <div id="app"><p class="empty">載入中…</p></div>
 <footer id="ft"></footer>
 </main>
@@ -77,7 +86,8 @@ footer{color:var(--mut);font-size:12.5px;text-align:center;margin-top:18px}
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>{const n=Number(v);return isFinite(n)?n:0};
-const STS=['收單中','已下單','已到貨','已寄出','結團'];
+const STS=['收單中','已下單','抵達集運','申請打包','已到貨','通知團員','已寄出','結團'];
+const DK={'已下單':'orderedAt','抵達集運':'fwdAt','申請打包':'packAt','已到貨':'arrivedAt','通知團員':'notifyAt','已寄出':'shippedAt'};
 const z=n=>String(n).padStart(2,'0');
 const dt=v=>{if(!v)return'';const s=String(v),[d,t]=s.split('T'),p=d.split('-');if(p.length<3)return esc(s);return `${+p[1]}/${+p[2]}`+(t?' '+t.slice(0,5):'')};
 const endOf=v=>{const s=String(v||'');if(!s)return NaN;return Date.parse(s.includes('T')?s:s+'T23:59')};
@@ -88,10 +98,12 @@ function ship(g){const t=String(g.eta1||g.eta||'').replace(/[０-９]/g,c=>Strin
  const m=t.match(/(\d{1,2})\s*月\s*(上|中|下|初|末)?/);if(!m||+m[1]<1||+m[1]>12)return null;
  const x={上:'上旬',初:'上旬',中:'中旬',下:'下旬',末:'下旬'}[m[2]]||'';return{m:+m[1],x}}
 // 進度欄：下單、官方出貨、抵台、寄出
-const COLS=[['下單',(g,i)=>i>=1],['官方出貨',(g,i)=>i>=2||(i>=1&&!!g.offShip)],['抵台',(g,i)=>i>=2],['寄出',(g,i)=>i>=3]];
-let L=[],open=new Set(),flt='進行中';
+const ix=g=>Math.max(0,STS.indexOf(g.status));
+const COLS=[['下單',(g,i)=>i>=1,'orderedAt'],['官方出貨',(g,i)=>i>=2||(i>=1&&!!g.offShip),''],['抵達集運',(g,i)=>i>=2,'fwdAt'],['申請打包',(g,i)=>i>=3,'packAt'],['抵台整理中',(g,i)=>i>=4,'arrivedAt'],['通知團員',(g,i)=>i>=5,'notifyAt'],['出貨',(g,i)=>i>=6,'shippedAt']];
+const stage=g=>{const i=ix(g);if(i===0)return '收單中';if(i===7)return '已結團';let n='';COLS.forEach(([t,f])=>{if(f(g,i))n=t});return n}
+let L=[],ids=[],flt='進行中';
 function detail(g){
- const facts=[];
+ const i=ix(g),facts=[];
  if(g.status==='收單中'&&g.due)facts.push(['收單截止',`${dt(g.due)}　${left(g.due)}`]);
  if((g.status==='收單中'||g.status==='已下單')&&g.orderDue)facts.push(['下單截止',dt(g.orderDue)]);
  if(g.eta)facts.push(['官方預計出貨',esc(g.eta)]);
@@ -103,27 +115,36 @@ function detail(g){
    return `<div class="row"><span class="t">${esc(r.t)}</span><span class="q">${q}</span></div>`}).join('');
   const min=num(g.minCart),tag=c.ok?'<span class="chip s-1">已下單</span>':min&&g.live?(num(c.tot)>=min?'<span class="chip">夠下單了</span>':`<span class="chip">還差 ${min-num(c.tot)} 個</span>`):'';
   return `<div class="cart"><div class="h"><span>第 ${num(c.n)} 車</span>${tag}</div>${rows||'<p class="note">還沒有品項</p>'}</div>`}).join('');
- return `${facts.length?`<div class="facts">${facts.map(([a,b])=>`<span><b>${a}</b>${b}</span>`).join('')}</div>`:''}
+ return `<a class="back" href="#">← 回到全部團</a><div class="dv"><div class="top"><div><h2>${esc(g.name)}</h2>${(g.works||[]).length?`<div class="gs">${esc(g.works.join('、'))}</div>`:''}</div><span class="chip${i===0?' s-0':i<7?' s-1':''}">${esc(stage(g))}</span></div>
+ <ol class="stg">${COLS.map(([t,f,k])=>`<li class="${f(g,i)?'on':''}">${t}<small>${f(g,i)&&k&&g[k]?dt(g[k]):'&nbsp;'}</small></li>`).join('')}</ol>
+ ${facts.length?`<div class="facts">${facts.map(([a,b])=>`<span><b>${a}</b>${b}</span>`).join('')}</div>`:''}
  ${items.length?`<h3>品項</h3><ul class="items">${items.map(it=>`<li><span>${esc(it.t)}</span>${num(it.p)>0?`<span class="p">$${num(it.p).toLocaleString()}</span>`:''}</li>`).join('')}</ul>`:''}
- ${carts?`<h3>每車名額</h3><div class="carts">${carts}</div>${g.live&&g.status==='收單中'?`<p class="note">${num(g.minCart)?`每車至少 ${num(g.minCart)} 個才會下單。`:''}最後一車滿了會再開下一車。</p>`:''}`:''}`}
+ ${carts?`<h3>每車名額</h3><div class="carts">${carts}</div>${g.live&&g.status==='收單中'?`<p class="note">${num(g.minCart)?`每車至少 ${num(g.minCart)} 個才會下單。`:''}最後一車滿了會再開下一車。</p>`:''}`:''}</div>`}
 function row(g,k){
- const i=Math.max(0,STS.indexOf(g.status)),sh=ship(g),op=open.has(k);
- const sub=[g.status==='收單中'?`<span class="chip s-0">收單中</span>${g.due?' '+left(g.due):''}`:'',(g.works||[]).length?esc(g.works.join('、')):''].filter(Boolean).join(' · ');
- return `<tr class="g" data-k="${k}" tabindex="0" aria-expanded="${op}"><td class="sh">${sh?`<b>${sh.m}月</b><small>${sh.x}</small>`:'<small>—</small>'}</td>
- <td class="nm"><div class="gn"><span class="arr">▶</span>${esc(g.name)}</div>${sub?`<div class="gs">${sub}</div>`:''}</td>
- ${COLS.map(([n,f])=>`<td class="ck"><span class="box${f(g,i)?' on':''}" aria-label="${n}${f(g,i)?'：完成':'：還沒'}">✓</span></td>`).join('')}</tr>
- ${op?`<tr class="d"><td colspan="${2+COLS.length}">${detail(g)}</td></tr>`:''}`}
+ const i=ix(g),sh=ship(g);
+ const sub=[i===0?`<span class="chip s-0">收單中</span>${g.due?' '+left(g.due):''}`:'',(g.works||[]).length?esc(g.works.join('、')):''].filter(Boolean).join(' · ');
+ return `<tr class="g" data-k="${k}" tabindex="0" role="link"><td class="sh">${sh?`<b>${sh.m}月</b><small>${sh.x}</small>`:'<small>—</small>'}</td>
+ <td class="nm"><div class="gn">${esc(g.name)}</div>${sub?`<div class="gs">${sub}</div>`:''}${i>0?`<div class="mp"><span class="dots">${COLS.map(([t,f])=>`<i class="${f(g,i)?'on':''}"></i>`).join('')}</span>${esc(stage(g))}</div>`:''}</td>
+ ${COLS.map(([n,f])=>`<td class="ck"><span class="box${f(g,i)?' on':''}" aria-label="${n}${f(g,i)?'：完成':'：還沒'}">✓</span></td>`).join('')}</tr>`}
 const F={'進行中':g=>g.status!=='結團','收單中':g=>g.status==='收單中','已結團':g=>g.status==='結團','全部':()=>true};
 function draw(){
+ const id=decodeURIComponent((location.hash.match(/^#g=(.+)$/)||[])[1]||''),k=id?ids.indexOf(id):-1;
+ const list=k<0;$('#tools').hidden=!list;$('#sub').hidden=!list;
+ if(!list){$('#app').innerHTML=detail(L[k]);document.title=L[k].name+'｜開團進度';return}
+ document.title='開團進度';
+ if(id&&ids.length){$('#app').innerHTML='<a class="back" href="#">← 回到全部團</a><p class="empty">找不到這一團，可能已經不公開了。</p>';return}
  const q=$('#q').value.trim().toLowerCase();
  $('#seg').innerHTML=Object.keys(F).map(f=>`<button data-f="${f}" aria-pressed="${flt===f}">${f}<em>${L.filter(F[f]).length}</em></button>`).join('');
  const rows=L.map((g,k)=>[g,k]).filter(([g])=>F[flt](g)&&(!q||(g.name+' '+(g.works||[]).join(' ')).toLowerCase().includes(q)));
  $('#app').innerHTML=rows.length?`<div class="tw"><table><colgroup><col class="ship"><col>${COLS.map(()=>'<col class="ck">').join('')}</colgroup>
- <thead><tr><th>日方出貨</th><th class="nm">團名</th>${COLS.map(([n])=>`<th>${n}</th>`).join('')}</tr></thead><tbody>${rows.map(([g,k])=>row(g,k)).join('')}</tbody></table></div>`
+ <thead><tr><th>日方出貨</th><th class="nm">團名</th>${COLS.map(([n])=>`<th class="ckh">${n}</th>`).join('')}</tr></thead><tbody>${rows.map(([g,k])=>row(g,k)).join('')}</tbody></table></div>`
  :`<p class="empty">${L.length?'沒有符合的團。':'目前沒有公開的團。'}</p>`}
-const tog=tr=>{const k=+tr.dataset.k;open.has(k)?open.delete(k):open.add(k);draw()};
-$('#app').addEventListener('click',e=>{const tr=e.target.closest('tr.g');if(tr)tog(tr)});
-$('#app').addEventListener('keydown',e=>{const tr=e.target.closest('tr.g');if(tr&&(e.key==='Enter'||e.key===' ')){e.preventDefault();tog(tr);const n=$(`tr.g[data-k="${tr.dataset.k}"]`);if(n)n.focus()}});
+let sy=0;
+const go=tr=>{sy=scrollY;location.hash='g='+encodeURIComponent(ids[+tr.dataset.k])};
+$('#app').addEventListener('click',e=>{const tr=e.target.closest('tr.g');if(tr)go(tr);const b=e.target.closest('a.back');if(b&&history.length>1&&prevList){e.preventDefault();history.back()}});
+$('#app').addEventListener('keydown',e=>{const tr=e.target.closest('tr.g');if(tr&&(e.key==='Enter'||e.key===' ')){e.preventDefault();go(tr)}});
+let prevList=false;
+addEventListener('hashchange',e=>{const toDetail=/^#g=/.test(location.hash);prevList=toDetail&&!/#g=/.test(e.oldURL||'');draw();if(toDetail)scrollTo(0,0);else scrollTo(0,sy)});
 $('#seg').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(b){flt=b.dataset.f;draw()}});
 $('#q').addEventListener('input',draw);
 const u=new URLSearchParams(location.search).get('u')||'';
@@ -132,12 +153,10 @@ if(!/^[A-Za-z0-9_-]{6,128}$/.test(u)){app.innerHTML='<p class="empty">這個連�
 else if(typeof firebase==='undefined'||!window.FIREBASE_CONFIG){app.innerHTML='<p class="empty">連不上資料，請稍後再試。</p>'}
 else{
  firebase.initializeApp(window.FIREBASE_CONFIG);
- let ids=[];
  firebase.firestore().collection('pubs/'+u+'/groups').onSnapshot(sn=>{
   const D=sn.docs.map(d=>({id:d.id,g:d.data()})).filter(x=>x.g&&x.g.name);
   D.sort((a,b)=>String(b.g.date).localeCompare(String(a.g.date))||String(a.g.name).localeCompare(String(b.g.name)));
-  const was=new Set([...open].map(k=>ids[k]));ids=D.map(x=>x.id);L=D.map(x=>x.g);open=new Set(ids.map((id,k)=>was.has(id)?k:-1).filter(k=>k>=0));
-  draw();
+  ids=D.map(x=>x.id);L=D.map(x=>x.g);draw();
   const at=Math.max(0,...L.map(g=>num(g.at)));if(at){const d=new Date(at);$('#ft').textContent=`資料更新於 ${d.getMonth()+1}/${d.getDate()} ${z(d.getHours())}:${z(d.getMinutes())}`}
  },e=>{app.innerHTML=(e&&e.code)==='permission-denied'?'<p class="empty">這個頁面還沒開放。</p>':'<p class="empty">連不上資料，請稍後再試。</p>'});
 }
