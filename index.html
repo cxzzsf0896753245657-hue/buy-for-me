@@ -1726,8 +1726,9 @@ function cartPlan(g,s){
  return{plan,n}
 }
 function autoSplit(g){const s=gs(g),{plan,n}=cartPlan(g,s);
- const old=g.carts||[];g.carts=Array.from({length:n},(_,i)=>({done:!!old[i]?.done}));
- for(const it of g.items||[]){const x=plan.get(it.id);it.cz=[];it.cq=Array.from({length:n},(_,i)=>{const j=i-x.st;return j<0?0:(x.parts[j]||0)})}}
+ const old=g.carts||[];g.carts=Array.from({length:n},(_,i)=>old[i]?{...old[i]}:{done:false});
+ for(const it of g.items||[]){const x=plan.get(it.id);it.cz=[];it.cq=Array.from({length:n},(_,i)=>{const j=i-x.st;return j<0?0:(x.parts[j]||0)})}
+ return old.slice(n).filter(c=>c&&c.ord).length}
 function cartIssues(g){const bad=new Set(),C=g.carts||[];
  for(const list of serMap(g).values()){
   const modes=[...new Set(list.map(modeOf).filter(Boolean))];
@@ -1879,11 +1880,11 @@ document.addEventListener('click',e=>{
  else if(a==='mail-link'&&g){const sel=$('#ml-'+t.dataset.i),ci=sel?+sel.value:-1,c=(g.carts||[])[ci];if(!c)return;c.ord=t.dataset.o;delete c.ordAuto;applyMail(g);saveG(g,0);toast('已配對到第 '+(ci+1)+' 車');render()}
  else if(a==='signout'){firebase.auth().signOut()}
  else if(a==='lim-rules'&&g){limModal(g)}
- else if(a==='lim-split'&&g){const before=plain(g);hide();autoSplit(g);touch(g,0);toast(`已依限購規則分成 ${g.carts.length} 車`,()=>{G.set(g.id,before);saveG(before,0);render()})}
+ else if(a==='lim-split'&&g){const before=plain(g);hide();const lost=autoSplit(g);touch(g,0);toast(`已依限購規則分成 ${g.carts.length} 車`+(lost?`，原本第 ${g.carts.length+1} 車之後的 ${lost} 個官網訂單編號已拿掉`:''),()=>{G.set(g.id,before);saveG(before,0);render()})}
  else if(a==='lim-auto'&&g){let n=0;const bySer=new Map();for(const it of g.items||[]){const k=seriesOf(it);if(!bySer.has(k))bySer.set(k,[]);bySer.get(k).push(it)}
   for(const list of bySer.values()){const isBox=it=>/box|盒/i.test(variantOf(it)||it.name),bx=list.filter(isBox),sg=list.filter(it=>!isBox(it));if(!bx.length||!sg.length)continue;bx.forEach(it=>{it.mode='BOX';if(!it.lim)it.lim=1});sg.forEach(it=>{it.mode='單抽'});n++}
   touch(g,0);limModal(g);toast(n?`已設定 ${n} 個系列，BOX 預設限購 1，請在下方填單抽的限購數`:'沒有同時有 BOX 和單抽的系列')}
- else if(a==='auto-split'&&g){const before=plain(g);autoSplit(g);touch(g,0);toast(`已分成 ${g.carts.length} 車`,()=>{G.set(g.id,before);saveG(before,0);render()})}
+ else if(a==='auto-split'&&g){const before=plain(g),lost=autoSplit(g);touch(g,0);toast(`已分成 ${g.carts.length} 車`+(lost?`，原本第 ${g.carts.length+1} 車之後的 ${lost} 個官網訂單編號已拿掉`:''),()=>{G.set(g.id,before);saveG(before,0);render()})}
  else if(a==='add-cart'&&g){(g.carts=g.carts||[]).push({done:false});touch(g,0)}
  else if(a==='del-cart'&&g){const ci=+t.dataset.ci,before=plain(g);g.carts.splice(ci,1);for(const it of g.items||[]){if(it.cq)it.cq.splice(ci,1);if(it.cz)it.cz.splice(ci,1)}touch(g,0);toast(`已刪除第 ${ci+1} 車`,()=>{G.set(g.id,before);saveG(before,0);render()})}
  else if(a==='cart-done'&&g){g.carts[+t.dataset.ci].done=t.checked;touch(g,0)}
