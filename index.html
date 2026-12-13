@@ -769,6 +769,26 @@ a{color:var(--blu)}
 .pubsw.on{color:#1d7a46;border-color:#bfe3cc;background:#e8f6ee}.pubsw.on i{background:#2ea866}.pubsw.on i::after{left:12px}
 .pubsw:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 .vh .vacts{display:flex;gap:8px;align-items:center}
+
+/* 品項欄分層：系列標題和單品同字級粗體，款式小一號灰字；系列整塊淡藍底 */
+:root{--sgb:color-mix(in srgb,var(--blu) 7%,var(--bg));--sgb2:color-mix(in srgb,var(--blu) 12%,var(--bg))}
+.grid:is(.items,.mx) tr:is(.ser,.var):not(.bad)>td:not(.bp):not(.bc){background:var(--sgb)}
+.grid:is(.items,.mx) tr:is(.ser,.var):not(.bad)>td.bi{background:var(--sgb2)}
+.grid:is(.items,.mx) tbody tr:is(.ser,.var):not(.bad):hover>td:not(.bp):not(.bc){background:var(--sgb2)}
+.grid:is(.items,.mx) tr.ser>td{border-top:2px solid color-mix(in srgb,var(--blu) 30%,var(--line))}
+.grid.items td.st .cell.nm,.grid.items tr.ser td.st .cell.sn{font-size:15px;font-weight:700;color:var(--ink)}
+.grid.items tr.var td.st .cell.nm{font-size:13px;font-weight:400;color:var(--mut)}
+.grid.items tr.var td.st .cell.nm:focus{color:var(--ink)}
+.grid.mx td.st .nm,.grid.mx tr.ser .st b{font-size:15px;font-weight:700;color:var(--ink)}
+.grid.mx tr.var td.st .nm{font-size:13px;font-weight:400;color:var(--mut)}
+.cql .cqh b,.cql .cq:not(.v) .nm{font-size:15px;font-weight:700;color:var(--ink)}
+.cql .cq.v .nm{font-size:13px;font-weight:400;color:var(--mut)}
+.cql .cq.v.on .nm{font-weight:700;color:var(--ink)}
+.cql .cqh,.cql .cq.v{background:var(--sgb);margin-left:-8px;margin-right:-8px;padding-left:8px;padding-right:8px}
+.cql .cq.v{padding-left:20px}
+.cql .cqh{border-top:2px solid color-mix(in srgb,var(--blu) 30%,var(--line));padding-top:8px}
+.cql .cqh:first-child{border-top:0;padding-top:6px}
+.cql .cq.v+.cq:not(.v),.cql .cq.v+.cqh{border-top:1px solid color-mix(in srgb,var(--blu) 30%,var(--line))}
 </style>
 <div class="ov" id="ov" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t" id="sheet"></div></div>
 <div class="toast" id="toast" hidden><span id="toast-t"></span><button id="toast-u" hidden>復原</button></div>
