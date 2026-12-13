@@ -44,19 +44,18 @@ td.ck{text-align:center}
 .s-1{background:color-mix(in srgb,var(--blu) 13%,transparent);color:var(--blu)}
 .warn{color:var(--red);font-weight:600}
 h3{font-size:15px;margin:20px 0 6px}
-/* 參團名單：跟品項名額同一種表格 */
+/* 參團名單：客人一欄、品項一列，跟品項名額同一種表格 */
 .whd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:20px 0 6px}
 .whd h3{margin:0}.whd h3 small{font-weight:500;color:var(--mut);margin-left:6px;font-size:13px}
 .whd input{flex:0 1 200px;font:inherit;font-size:14px;padding:6px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
-table.who th.wn{text-align:left;font-weight:700;vertical-align:top;white-space:normal;min-width:5em}
-table.who td.wi{white-space:normal}
-table.who td.wq{text-align:center;font-variant-numeric:tabular-nums;font-weight:600}
-table.who td.wc{text-align:center}table.who td.wc.c0{color:var(--mut)}
-table.who thead th:first-child{text-align:left}
-table.who tbody tr.b1>*{border-top:2px solid var(--line)}
-table.who tbody tr:first-child>*{border-top:0}
-table.who tr[hidden]{display:none}
-table.who tr.none td{text-align:center;color:var(--mut)}
+table.who th.wh span{white-space:normal;overflow-wrap:anywhere}
+table.who .cc{min-width:64px}
+table.who td.wv.on{background:color-mix(in srgb,var(--blu) 8%,transparent)}
+table.who td.wv b{font-size:15px}table.who td.wv small{display:block;font-size:11px;color:var(--mut)}
+table.who tr.wt>*{border-top:2px solid var(--line);font-weight:700}
+table.who [hidden]{display:none}
+.mx .none{color:var(--mut);text-align:center;margin:0;padding:14px}
+.mx .none[hidden]{display:none}
 
 .empty{text-align:center;color:var(--mut);padding:36px 10px}
 footer{color:var(--mut);font-size:12.5px;text-align:center;margin-top:18px}
@@ -179,14 +178,22 @@ function detail(g){
  const table=R.length?`<h3>${live&&C.length?'品項和每車剩下的名額':'品項'}</h3>${legend}<div class="mx"><table class="slots${C.length?'':' only'}"><thead><tr><th class="it">品項</th><th class="pr">團價</th>${head}</tr></thead><tbody>${body}</tbody></table></div>`:'';
  return `<a class="back" href="#">← 回到全部團</a><div class="dv"><div class="top"><div><h2>${esc(g.name)}</h2>${(g.works||[]).length?`<div class="gs">${esc(g.works.join('、'))}</div>`:''}</div><span class="chip${i===0?' s-0':i<7?' s-1':''}">${esc(stage(g))}</span></div>
  ${steps}${tiles}${table}${who(g)}</div>`}
-// 參團名單：公開的團才有資料；每位客人每個品項一列
+// 參團名單：每位客人一欄、每個品項一列，格子是數量；欄位標題寫第幾車
 function who(g){const W=Array.isArray(g.buyers)?g.buyers.filter(x=>x&&Array.isArray(x.o)&&x.o.length):[];if(!W.length)return '';
- const rows=W.map(x=>{const n=esc(String(x.n).toLowerCase());return x.o.map((o,j)=>`<tr data-n="${n}"${j?'':' class="b1"'}>${j?'':`<th class="wn" rowspan="${x.o.length}">${esc(x.n)}</th>`}<td class="wi">${esc(o.t)}</td><td class="wq">${num(o.q)}</td><td class="wc${o.c?'':' c0'}">${o.c?`第 ${num(o.c)} 車`:'還沒分車'}</td></tr>`).join('')}).join('');
+ const ZC=new Intl.Collator('zh-Hant',{numeric:true,sensitivity:'base'}),car=c=>c?`第 ${c} 車`:'還沒分車';
+ const its=[...new Set(W.flatMap(x=>x.o.map(o=>String(o.t))))].sort(ZC.compare);
+ const cols=W.map(x=>{const m=new Map();for(const o of x.o){const k=String(o.t),e=m.get(k)||m.set(k,{q:0,c:new Set()}).get(k);e.q+=num(o.q);e.c.add(num(o.c))}
+  const cs=[...new Set(x.o.map(o=>num(o.c)))].sort((a,b)=>(a||1e9)-(b||1e9));return{n:String(x.n),m,cs,mix:cs.length>1,tot:x.o.reduce((a,o)=>a+num(o.q),0)}});
+ const head=cols.map((c,j)=>`<th class="cc wh" data-w="${j}"><span>${esc(c.n)}</span><small class="cnt">${c.mix?c.cs.map(car).join('、'):car(c.cs[0])}</small></th>`).join('');
+ const body=its.map(t=>`<tr><th class="it">${esc(t)}</th>${cols.map((c,j)=>{const e=c.m.get(t);if(!e)return `<td class="cc wv" data-w="${j}"></td>`;return `<td class="cc wv on" data-w="${j}"><b>${e.q}</b>${c.mix?`<small>${[...e.c].sort((a,b)=>(a||1e9)-(b||1e9)).map(car).join('、')}</small>`:''}</td>`}).join('')}</tr>`).join('');
+ const foot=`<tr class="wt"><th class="it">合計</th>${cols.map((c,j)=>`<td class="cc" data-w="${j}"><b>${c.tot}</b></td>`).join('')}</tr>`;
  return `<div class="whd"><h3>參團名單<small>${W.length} 人</small></h3><input type="search" id="wq" placeholder="找自己的暱稱…" aria-label="搜尋暱稱" value="${esc(wq)}"></div>
- <div class="mx"><table class="slots who"><thead><tr><th>暱稱</th><th>品項</th><th>數量</th><th>第幾車</th></tr></thead><tbody>${rows}<tr class="none" hidden><td colspan="4">沒有符合的暱稱</td></tr></tbody></table></div>`}
-function whoFilter(){const q=wq.trim().toLowerCase();let n=0;
- document.querySelectorAll('table.who tbody tr[data-n]').forEach(tr=>{const v=!q||tr.dataset.n.includes(q);tr.hidden=!v;if(v)n++});
- const e=document.querySelector('table.who tr.none');if(e)e.hidden=!!n}
+ <div class="mx"><table class="slots who"><thead><tr><th class="it">品項</th>${head}</tr></thead><tbody>${body}${foot}</tbody></table><p class="none" hidden>沒有符合的暱稱</p></div>`}
+// 搜尋暱稱：只留下符合的客人那幾欄
+function whoFilter(){const q=wq.trim().toLowerCase(),t=document.querySelector('table.who');if(!t)return;
+ const ok=new Set();t.querySelectorAll('th.wh').forEach(th=>{if(!q||th.querySelector('span').textContent.toLowerCase().includes(q))ok.add(th.dataset.w)});
+ t.querySelectorAll('[data-w]').forEach(el=>{el.hidden=!ok.has(el.dataset.w)});
+ const e=t.parentNode.querySelector('.none');if(e)e.hidden=!!ok.size;t.hidden=!ok.size}
 function row(g,k){
  const i=ix(g),sh=ship(g);
  const sub=[i===0?`<span class="chip s-0">收單中</span>${g.due?' '+left(g.due):''}`:'',(g.works||[]).length?esc(g.works.join('、')):''].filter(Boolean).join(' · ');
