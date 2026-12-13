@@ -44,6 +44,26 @@ td.ck{text-align:center}
 .s-1{background:color-mix(in srgb,var(--blu) 13%,transparent);color:var(--blu)}
 .warn{color:var(--red);font-weight:600}
 h3{font-size:15px;margin:20px 0 6px}
+/* 參團名單 */
+.who{margin-top:4px}
+.whd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:20px 0 8px}
+.whd h3{margin:0}.whd h3 small{font-weight:500;color:var(--mut);margin-left:6px;font-size:13px}
+.whd input{flex:0 1 200px;font:inherit;font-size:14px;padding:6px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.who .seg{margin:0 0 8px}
+.wl{background:var(--bg);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.wl table{table-layout:auto}
+.wl th,.wl td{padding:8px 12px;border-top:1px solid var(--line);text-align:left;vertical-align:top}
+.wl thead th{position:static;border-top:0}
+.wl tbody th{font-weight:700;white-space:nowrap;width:1%}
+.wl ul{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.wl li{display:flex;gap:8px;align-items:baseline;justify-content:space-between}
+.wl li span{min-width:0}.wl li b{font-variant-numeric:tabular-nums;margin-left:4px}
+.wl .car{flex:none;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--pan2);color:var(--mut);white-space:nowrap}
+.wl .car.c0{background:transparent;border:1px dashed var(--line)}
+.wl tr[hidden],.wl li[hidden]{display:none}
+.wl .none{color:var(--mut);text-align:center}
+@media(max-width:600px){.wl th,.wl td{padding:7px 8px}.wl tbody th{white-space:normal;width:30%}}
+
 .empty{text-align:center;color:var(--mut);padding:36px 10px}
 footer{color:var(--mut);font-size:12.5px;text-align:center;margin-top:18px}
 .mp{display:none}
@@ -138,7 +158,7 @@ const ix=g=>Math.max(0,STS.indexOf(g.status));
 // 名稱跟帳本的進度一樣；官方出貨是看官方信件自動打勾
 const COLS=[['已下單',(g,i)=>i>=1,'orderedAt'],['官方出貨',(g,i)=>i>=2||(i>=1&&!!g.offShip),''],['抵達集運',(g,i)=>i>=2,'fwdAt'],['申請打包',(g,i)=>i>=3,'packAt'],['已到貨',(g,i)=>i>=4,'arrivedAt'],['通知團員',(g,i)=>i>=5,'notifyAt'],['已寄出',(g,i)=>i>=6,'shippedAt'],['結團',(g,i)=>i>=7,'closedAt']];
 const stage=g=>{const i=ix(g);if(i===0)return '收單中';let n='';COLS.forEach(([t,f])=>{if(f(g,i))n=t});return n}
-let L=[],ids=[],flt='進行中';
+let L=[],ids=[],flt='進行中',wq='',wc=0,wg='';
 function detail(g){
  const i=ix(g),closed=i===7,live=i===0;
  // 進度：收單中加上七個欄位，最後一個打勾的就是目前階段
@@ -164,7 +184,19 @@ function detail(g){
  const legend=live&&C.length?`<p class="lg">${min?`<b>每一車至少要有 ${min} 個才會下單</b>，還不夠的車會等湊滿再下單。`:''}綠色「剩 n」是還能登記的名額，最後一車滿了會再開下一車。${C.some(c=>(c.rows||[]).some(r=>r.x))?'「—」是這一車已經選了同系列的另一種。':''}</p>`:'';
  const table=R.length?`<h3>${live&&C.length?'品項和每車剩下的名額':'品項'}</h3>${legend}<div class="mx"><table class="slots${C.length?'':' only'}"><thead><tr><th class="it">品項</th><th class="pr">團價</th>${head}</tr></thead><tbody>${body}</tbody></table></div>`:'';
  return `<a class="back" href="#">← 回到全部團</a><div class="dv"><div class="top"><div><h2>${esc(g.name)}</h2>${(g.works||[]).length?`<div class="gs">${esc(g.works.join('、'))}</div>`:''}</div><span class="chip${i===0?' s-0':i<7?' s-1':''}">${esc(stage(g))}</span></div>
- ${steps}${tiles}${table}</div>`}
+ ${steps}${tiles}${table}${who(g)}</div>`}
+// 參團名單：團主在帳本打開「公開頁顯示名單」才會有資料
+function who(g){const W=Array.isArray(g.buyers)?g.buyers.filter(x=>x&&Array.isArray(x.o)&&x.o.length):[];if(!W.length)return '';
+ const cars=[...new Set(W.flatMap(x=>x.o.map(o=>num(o.c))))].sort((a,b)=>(a||1e9)-(b||1e9)),many=cars.length>1||cars[0]===0;
+ const car=c=>c?`第 ${c} 車`:'還沒分車';
+ const seg=many?`<div class="seg" id="wseg">${[0,...cars.filter(c=>c)].map(c=>`<button data-c="${c}" aria-pressed="${wc===c}">${c?car(c):'全部'}</button>`).join('')}</div>`:'';
+ const rows=W.map(x=>`<tr data-n="${esc(String(x.n).toLowerCase())}"><th>${esc(x.n)}</th><td><ul>${x.o.map(o=>`<li data-c="${num(o.c)}"><span>${esc(o.t)}<b>×${num(o.q)}</b></span>${many?`<em class="car${o.c?'':' c0'}" style="font-style:normal">${car(num(o.c))}</em>`:''}</li>`).join('')}</ul></td></tr>`).join('');
+ return `<section class="who"><div class="whd"><h3>參團名單<small>${W.length} 人</small></h3><input type="search" id="wq" placeholder="找自己的暱稱…" aria-label="搜尋暱稱" value="${esc(wq)}"></div>${seg}
+ <div class="wl"><table><thead><tr><th>暱稱</th><th>訂購內容${many?'和車次':''}</th></tr></thead><tbody>${rows}<tr class="none" hidden><td colspan="2">沒有符合的暱稱</td></tr></tbody></table></div></section>`}
+function whoFilter(){const q=wq.trim().toLowerCase();let n=0;
+ document.querySelectorAll('.wl tbody tr[data-n]').forEach(tr=>{let any=false;tr.querySelectorAll('li').forEach(li=>{const ok=!wc||+li.dataset.c===wc;li.hidden=!ok;if(ok)any=true});const v=any&&(!q||tr.dataset.n.includes(q));tr.hidden=!v;if(v)n++});
+ const e=document.querySelector('.wl tr.none');if(e)e.hidden=!!n;
+ document.querySelectorAll('#wseg button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.c===wc)))}
 function row(g,k){
  const i=ix(g),sh=ship(g);
  const sub=[i===0?`<span class="chip s-0">收單中</span>${g.due?' '+left(g.due):''}`:'',(g.works||[]).length?esc(g.works.join('、')):''].filter(Boolean).join(' · ');
@@ -175,7 +207,7 @@ const F={'進行中':g=>g.status!=='結團','收單中':g=>g.status==='收單中
 function draw(){
  const id=decodeURIComponent((location.hash.match(/^#g=(.+)$/)||[])[1]||''),k=id?ids.indexOf(id):-1;
  const list=k<0;$('#tools').hidden=!list;$('#sub').hidden=!list;
- if(!list){$('#app').innerHTML=detail(L[k]);document.title=L[k].name+'｜開團進度';return}
+ if(!list){if(wg!==id){wg=id;wq='';wc=0}$('#app').innerHTML=detail(L[k]);whoFilter();document.title=L[k].name+'｜開團進度';return}
  document.title='開團進度';
  if(id&&ids.length){$('#app').innerHTML='<a class="back" href="#">← 回到全部團</a><p class="empty">找不到這一團，可能已經不公開了。</p>';return}
  const q=$('#q').value.trim().toLowerCase();
@@ -192,6 +224,8 @@ let prevList=false;
 addEventListener('hashchange',e=>{const toDetail=/^#g=/.test(location.hash);prevList=toDetail&&!/#g=/.test(e.oldURL||'');draw();if(toDetail)scrollTo(0,0);else scrollTo(0,sy)});
 $('#seg').addEventListener('click',e=>{const b=e.target.closest('button[data-f]');if(b){flt=b.dataset.f;draw()}});
 $('#q').addEventListener('input',draw);
+$('#app').addEventListener('input',e=>{if(e.target.id==='wq'){wq=e.target.value;whoFilter()}});
+$('#app').addEventListener('click',e=>{const b=e.target.closest('#wseg button');if(b){wc=+b.dataset.c;whoFilter()}});
 const u=new URLSearchParams(location.search).get('u')||'';
 const app=$('#app');
 if(!/^[A-Za-z0-9_-]{6,128}$/.test(u)){app.innerHTML='<p class="empty">這個連結不完整，請跟團主要一次連結。</p>'}

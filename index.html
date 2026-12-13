@@ -886,13 +886,14 @@ function save(path,getObj,delay){
 }
 window.addEventListener('beforeunload',e=>{if(pending.size||(db&&dirty.size)){e.preventDefault();e.returnValue=''}});
 const saveG=(g,d)=>{save('groups/'+g.id,()=>G.get(g.id)||g,d);pubQ(g)};
-const saveC=d=>save('app/customers',()=>({m:CU}),d);
+const saveC=d=>{const r=save('app/customers',()=>({m:CU}),d);if(ST.pubNames)for(const g of G.values())pubQ(g);return r};
 const saveS=d=>save('app/settings',()=>ST,d);
 const saveL=d=>save('app/shiplog',()=>({v:SL}),d);
 function keepShip(g){const seen=new Set(SL.map(r=>r[0]+'|'+r[1]));let n=0;for(const it of g.items||[]){const v=num(it.ship);if(!it.name||v<=0)continue;const k=it.name+'|'+v;if(seen.has(k))continue;seen.add(k);SL.push([it.name,v,g.date||'',(g.works||[]).join('、')]);n++}if(n)saveL(0)}
 function delG(id){const had=G.get(id)?.pub;G.delete(id);cache();if(db)chain('groups/'+id,()=>db.doc('groups/'+id).delete());if(had)pubDel(id)}
 /* ---------- 公開進度：另外存一份只有團名、進度、名額的資料，給客人在 view.html 看 ----------
-   這份資料由下面的白名單一欄一欄組出來，客人名字、每人數量、付款、成本、訂單／追蹤編號、地址都不會放進去 */
+   這份資料由下面的白名單一欄一欄組出來；付款、金額、成本、聯絡方式、訂單／追蹤編號、地址都不會放進去。
+   只有在團列表打開「公開頁顯示名單」時，才會多放客人暱稱、訂購的品項數量和在第幾車 */
 let PUB=null;const PUBT=new Map();
 const pubOn=()=>!!(PUB&&!window.claude);
 const pubRef=id=>PUB.fs.doc('pubs/'+PUB.uid+'/groups/'+id);
@@ -910,12 +911,21 @@ function pubDoc(g){
    for(const m of modes){const inm=list.filter(it=>modeOf(it)===m),u=inm.reduce((a,it)=>a+used(it,ci),0);tot+=u;
     rows.push({t:String(ser)+' '+m,u,c:modeLim(g,list,m),p:(a=>a.length>1?Math.min(...a)+'～'+Math.max(...a):a[0]||0)([...new Set(inm.map(PR))]),i:inm.length>1?inm.map(it=>variantOf(it)||String(it.name||'')).join('、'):'',x:pick.length&&!pick.includes(m)?1:0})}}
   carts.push({n:ci+1,tot,ok:!live&&!!(C[ci]&&C[ci].done),rows})}
+ // 參團名單：品項照客人順序放進各車（跟帳本分攤境內運的算法一樣），只放暱稱、品項、數量、第幾車
+ let buyers=null;
+ if(ST.pubNames){const A=new Map();
+  for(const it of byName(g.items)){const cap=Array.from({length:n},(_,ci)=>used(it,ci));let ci=0;
+   for(const b of g.buyers||[]){let q=Math.max(0,Math.round(num(b.q?.[it.id])));
+    while(q>0){while(ci<n&&cap[ci]<=0)ci++;const t=ci<n?Math.min(q,cap[ci]):q;if(ci<n)cap[ci]-=t;q-=t;
+     const L=A.get(b)||A.set(b,[]).get(b),c=ci<n?ci+1:0,last=L[L.length-1];
+     if(last&&last.t===String(it.name||'')&&last.c===c)last.q+=t;else L.push({t:String(it.name||''),q:t,c})}}}
+  buyers=s.B.map(x=>({n:x.b.cid===SELF?'自留':String(cname(x.b.cid)),o:A.get(x.b)||[]})).filter(x=>x.o.length)}
  const e=gEta(g),str=v=>v?String(v):'',oc=C.filter(c=>c.ord&&!(c.mail&&c.mail.st==='cancel')),ref=g.orderedAt||g.date;
  const etas=[...new Set(oc.map(c=>c.mail&&c.mail.eta).filter(Boolean))].sort((a,b)=>(etaKey(a,ref)??9e15)-(etaKey(b,ref)??9e15));
  return{v:1,name:str(g.name),status:st,works:(g.works||[]).map(String),date:str(g.date),due:str(g.due),orderDue:str(g.orderDue),
   orderedAt:str(g.orderedAt),fwdAt:str(g.fwdAt),packAt:str(g.packAt),arrivedAt:str(g.arrivedAt),notifyAt:str(g.notifyAt),shippedAt:str(g.shippedAt),closedAt:str(g.closedAt),
   eta:e.txt&&e.txt!=='等待信件'?e.txt:'',eta1:str(etas[0]),offShip:!!e.done,arriveEst:str(g.arriveEst),minCart:num(g.minCart)||0,live,
-  items:byName(g.items).map(it=>({t:String(it.name||''),p:Math.round(num(s.P[it.id]?.price))||0})),carts,at:Date.now()}}
+  items:byName(g.items).map(it=>({t:String(it.name||''),p:Math.round(num(s.P[it.id]?.price))||0})),carts,...(buyers?{buyers}:{}),at:Date.now()}}
 function pubQ(g){if(!g||!g.pub||!pubOn()||isStock(g))return;const id=g.id;clearTimeout(PUBT.get(id));
  PUBT.set(id,setTimeout(()=>{PUBT.delete(id);const x=G.get(id);if(!x||!x.pub)return;pubRef(id).set(pubDoc(x)).then(()=>{delete DIAG.pubErr}).catch(e=>{DIAG.pubErr=(e&&e.code)||String(e)})},1500))}
 function pubDel(id){clearTimeout(PUBT.get(id));PUBT.delete(id);if(!pubOn())return Promise.resolve();return pubRef(id).delete().catch(e=>{DIAG.pubErr=(e&&e.code)||String(e)})}
@@ -1055,7 +1065,7 @@ function vGroups(){
  const pubTd=g=>!PC?'':`<td data-l="公開" class="pubc">${isStock(g)?'<span class="mut">—</span>':`<button class="pubsw${g.pub?' on':''}" data-act="pub-toggle" data-gid="${esc(g.id)}" aria-pressed="${!!g.pub}" title="${g.pub?'客人可以在公開頁看到這團，按一下關掉':'按一下讓客人在公開頁看到這團的進度和名額'}"><i></i>${g.pub?'公開':'不公開'}</button>`}</td>`;
  const body=rows.map(g=>{const s=S.get(g.id);T.rev+=s.rev;T.profit+=s.profit;T.owed+=s.owed;T.qty+=s.qty;
   return `<tr class="click" data-href="#t-${esc(g.id)}" tabindex="0"><td>${esc(g.name)}${isStock(g)?' <span class="chip">現貨</span>':''}<small>${(g.works||[]).length?esc(g.works.join('、'))+' · ':''}${esc(srcOf(g))}</small></td><td data-l="狀態"><span class="${stc(g.status)}">${esc(g.status||'收單中')}</span> ${dueChip(g)}</td>${pubTd(g)}<td data-l="開團" class="n${g.date?'':' e'}">${fd(g.date)}</td><td data-l="官方預計出貨" class="${E.get(g.id).txt?'':'e'}">${(e=>e.txt?`<span class="${e.done?'mut':e.delay?'neg':''}">${esc(e.txt)}</span>${e.delay?' <small class="neg">信件提到延遲</small>':''}`:'<span class="mut">—</span>')(E.get(g.id))}</td><td data-l="客人" class="r n">${s.B.filter(x=>x.b.cid!==SELF).length}</td><td data-l="件數" class="r n">${s.qty}</td><td data-l="營收" class="r n">${nt(s.rev)}</td><td data-l="淨利" class="r n ${s.profit<0?'neg':'pos'}">${nt(s.profit)}</td><td data-l="未收" class="r n ${s.owed>0.5?'neg':'mut'}">${s.owed>0.5?nt(s.owed):'—'}</td></tr>`}).join('');
- return `<div class="vh"><div><h1>開團</h1><p>${all.filter(g=>match(g,'進行中')).length} 團進行中 · 點一團進去編輯</p></div>${PC?`<div class="vacts"><button class="btn sm" data-act="pub-link"${all.some(g=>g.pub)?'':' disabled title="先把至少一團設成公開"'}>複製公開頁連結</button></div>`:''}</div>${importBanner()}
+ return `<div class="vh"><div><h1>開團</h1><p>${all.filter(g=>match(g,'進行中')).length} 團進行中 · 點一團進去編輯</p></div>${PC?`<div class="vacts"><button class="pubsw${ST.pubNames?' on':''}" data-act="pub-names" title="打開後，公開頁每一團會列出參團的暱稱、訂購內容和第幾車，拿到連結的人都看得到"><i></i>公開頁顯示名單</button><button class="btn sm" data-act="pub-link"${all.some(g=>g.pub)?'':' disabled title="先把至少一團設成公開"'}>複製公開頁連結</button></div>`:''}</div>${importBanner()}
  <div class="filters"><div class="seg">${F.map(f=>`<button data-act="gst" data-s="${f}" aria-pressed="${ui.gst===f}">${f}<em>${all.filter(g=>match(g,f)).length}</em></button>`).join('')}</div></div>
  <div class="ftool"><input class="in search" id="gq" type="search" placeholder="搜尋團名、品項、備註…" value="${esc(ui.gq)}" aria-label="搜尋團">
  <select class="in" id="gyr" aria-label="年份"><option value="">所有年份</option>${years.map(y=>`<option ${y===ui.yr?'selected':''}>${y}</option>`).join('')}</select>
@@ -1878,6 +1888,7 @@ document.addEventListener('click',e=>{
  else if(a==='pub-toggle'&&(t.dataset.gid?G.get(t.dataset.gid):g)){const g=t.dataset.gid?G.get(t.dataset.gid):curG();if(!pubOn()||isStock(g))return;
    if(g.pub){g.pub=false;touch(g,0);pubDel(g.id);toast('這團已經不公開，公開頁上不會再出現')}
    else{g.pub=true;G.set(g.id,g);saveG(g,0);render();pubRef(g.id).set(pubDoc(g)).then(()=>{copy(pubLink(),'已公開這團的進度，公開頁連結已複製')}).catch(e=>{g.pub=false;touch(g,0);toast((e&&e.code)==='permission-denied'?'公開頁還沒開好：請先到 Firebase 貼上新的安全規則（README 有寫）':'公開失敗，請檢查網路後再試')})}}
+  else if(a==='pub-names'){ST.pubNames=!ST.pubNames;saveS(0);for(const g2 of G.values())pubQ(g2);render();toast(ST.pubNames?'公開頁會列出參團暱稱、訂購內容和第幾車':'公開頁不再列出參團名單')}
   else if(a==='pub-link'){copy(pubLink(),'公開頁連結已複製，所有公開中的團都在同一個連結')}
   else if(a==='auto-split'&&g){const before=plain(g),lost=autoSplit(g);touch(g,0);toast(`已分成 ${g.carts.length} 車`+(lost?`，原本第 ${g.carts.length+1} 車之後的 ${lost} 個官網訂單編號已拿掉`:''),()=>{G.set(g.id,before);saveG(before,0);render()})}
  else if(a==='add-cart'&&g){(g.carts=g.carts||[]).push({done:false});touch(g,0)}
