@@ -806,6 +806,9 @@ a{color:var(--blu)}
 .th-bad{color:var(--red);font-size:13px;margin:0 0 0 28px}
 .th-raw{margin-left:28px;font-size:12px;color:var(--mut)}.th-raw pre{white-space:pre-wrap;font:inherit;margin:4px 0 0}
 .th-steps{margin:0;padding-left:1.4em;font-size:13px;display:grid;gap:6px;color:var(--ink)}.th-cb{word-break:break-all;font-size:12px;background:var(--pan);padding:2px 6px;border-radius:6px;user-select:all}
+
+/* 工具列按鈕一律同高 */
+.tools .btn[class],.tools .btn.sm[class],.tools .btn.pri[class],.tools .seg button{min-height:36px;height:36px;font-size:14px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;line-height:1}
 </style>
 <div class="ov" id="ov" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t" id="sheet"></div></div>
 <div class="toast" id="toast" hidden><span id="toast-t"></span><button id="toast-u" hidden>復原</button></div>
