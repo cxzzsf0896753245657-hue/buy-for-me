@@ -148,6 +148,17 @@ main{padding-block:22px 56px}
 .sb.bo #bo-l{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;border-top:1px solid var(--line);margin:0 -20px;padding:0 20px 12px}
 @media(max-width:700px){.sheet.bos{height:100vh;height:100dvh;max-height:none;min-height:0}.sf.stk{border-radius:0;padding-bottom:max(14px,env(safe-area-inset-bottom))}}
 .bo-sum{font-weight:700;font-variant-numeric:tabular-nums}
+.cs{position:fixed;z-index:70;background:var(--bg);color:var(--ink);border:1px solid var(--out);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.18);overflow-y:auto;padding:6px;overscroll-behavior:contain}
+.cs[hidden]{display:none}
+.cs .csh{font-size:12px;color:var(--mut);padding:4px 10px 6px}
+.cs .cso{display:flex;align-items:baseline;gap:10px;padding:9px 10px;border-radius:8px;cursor:pointer;font-size:15px}
+.cs .cso .csn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cs .cso .csn b{font-weight:800;color:var(--opc,inherit)}
+.cs .cso small{flex:none;font-size:12px;color:var(--mut)}
+.cs .cso small .in-g{font-style:normal;color:var(--red);font-weight:600}
+.cs .cso.on{background:var(--pan2)}
+.cs .csnew .csn{font-weight:700}
+.cs .csnew{border-bottom:1px solid var(--line);border-radius:8px 8px 0 0;margin-bottom:4px}
 .lst li{border-top:1px solid var(--line)}
 .lst li:first-child{border-top:0}
 .lk{display:flex;gap:12px;align-items:center;padding:10px 0;color:inherit;text-decoration:none;width:100%;background:none;border:0;text-align:left;cursor:pointer}
@@ -997,6 +1008,31 @@ function toast(t,undo){$('#toast-t').textContent=t;undoFn=undo||null;$('#toast-u
 function custDL(q){const el=$('#dl-cust');if(!el)return;const n={};for(const g of G.values())for(const b of g.buyers||[])n[b.cid]=(n[b.cid]||0)+1;
  const k=String(q||'').trim().toLowerCase(),L=Object.entries(CU).filter(([id,c])=>c&&c.name&&(!k||String(c.name).toLowerCase().includes(k))).sort((a,b)=>(n[b[0]]||0)-(n[a[0]]||0)||String(a[1].name).localeCompare(String(b[1].name),'zh-Hant'));
  const html=(k?L:L.slice(0,15)).map(([id,c])=>`<option value="${esc(c.name)}"></option>`).join('');if(el.innerHTML!==html)el.innerHTML=html}
+// 客人名字的建議清單（取代瀏覽器原生的下拉選單）：沒打字時列最常參團的 15 位，打字後列出所有符合的客人
+const CSG={el:null,inp:null,i:-1};
+function csEl(){if(!CSG.el){const d=document.createElement('div');d.className='cs';d.id='cs';d.setAttribute('role','listbox');d.hidden=true;
+ d.addEventListener('mousedown',e=>e.preventDefault());d.addEventListener('click',e=>{const o=e.target.closest('[data-cs]');if(o)csPick(o)});
+ d.addEventListener('mousemove',e=>{const o=e.target.closest('[data-cs]');if(!o)return;const L=[...d.querySelectorAll('[data-cs]')],i=L.indexOf(o);if(i!==CSG.i){CSG.i=i;csMark(true)}});document.body.appendChild(d);CSG.el=d}return CSG.el}
+function csOpen(inp){csEl();CSG.inp=inp;CSG.i=-1;csFill()}
+function csClose(){if(CSG.el)CSG.el.hidden=true;if(CSG.inp)CSG.inp.setAttribute('aria-expanded','false');CSG.inp=null;CSG.i=-1}
+function csFill(){const el=csEl(),inp=CSG.inp;if(!inp)return;const raw=String(inp.value||'').trim(),k=raw.toLowerCase().replace(/\s+/g,''),n={};
+ for(const g of G.values())for(const b of g.buyers||[])n[b.cid]=(n[b.cid]||0)+1;
+ const gg=draft&&draft.k==='bo'?G.get(draft.g):curG(),inG=new Set(((gg&&gg.buyers)||[]).map(b=>b.cid));
+ const nm=c=>String(c.name).toLowerCase().replace(/\s+/g,'');
+ let L=Object.entries(CU).filter(([id,c])=>c&&c.name&&(!k||nm(c).includes(k)));
+ L.sort((a,b)=>(k?(nm(a[1]).startsWith(k)?0:1)-(nm(b[1]).startsWith(k)?0:1):0)||(n[b[0]]||0)-(n[a[0]]||0)||ZC.compare(String(a[1].name),String(b[1].name)));
+ L=L.slice(0,k?50:15);
+ const hl=t=>{if(!raw)return esc(t);const i=String(t).toLowerCase().indexOf(raw.toLowerCase());return i<0?esc(t):esc(t.slice(0,i))+'<b>'+esc(t.slice(i,i+raw.length))+'</b>'+esc(t.slice(i+raw.length))};
+ const rows=L.map(([id,c])=>{const cnt=n[id]||0,hint=inG.has(id)?'<em class="in-g">已在這團</em>':id===SELF?'自留':[c.channel,cnt>=3?`常客・${cnt} 團`:cnt?`${cnt} 團`:'還沒參團'].filter(Boolean).join('・');
+  return `<div class="cso" data-cs="${esc(c.name)}" role="option"><span class="csn">${hl(c.name)}</span><small>${hint}</small></div>`});
+ const isNew=raw&&!findCust(raw)&&inp.dataset.cust==='new';
+ if(isNew)rows.unshift(`<div class="cso csnew" data-cs="${esc(raw)}" data-new="1" role="option"><span class="csn">＋ 新客人「${esc(raw)}」</span><small>加入後建立客人資料</small></div>`);
+ el.innerHTML=(!raw&&rows.length?'<div class="csh">最常參團的客人</div>':'')+rows.join('')+(!rows.length&&raw?'<div class="csh">沒有符合的客人</div>':'');
+ el.hidden=!rows.length&&!raw;if(CSG.i>=rows.length)CSG.i=-1;inp.setAttribute('aria-expanded',el.hidden?'false':'true');csMark();csPos()}
+function csMark(noScroll){const L=CSG.el.querySelectorAll('[data-cs]');L.forEach((o,i)=>o.classList.toggle('on',i===CSG.i));const o=L[CSG.i];if(o&&!noScroll)o.scrollIntoView({block:'nearest'})}
+function csPos(){const el=CSG.el,inp=CSG.inp;if(!inp||!inp.isConnected){csClose();return}const r=inp.getBoundingClientRect(),w=Math.max(r.width,240),below=innerHeight-r.bottom-12,above=r.top-12,up=below<200&&above>below,h=Math.min(320,Math.max(120,up?above:below));
+ el.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+'px';el.style.width=w+'px';el.style.maxHeight=h+'px';if(up){el.style.top='';el.style.bottom=(innerHeight-r.top+4)+'px'}else{el.style.bottom='';el.style.top=(r.bottom+4)+'px'}}
+function csPick(o){const inp=CSG.inp;if(!inp)return;inp.value=o.dataset.cs;CSG.skip=true;try{inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}))}finally{CSG.skip=false}CSG.inp=inp;CSG.i=-1;CSG.el.hidden=true;inp.setAttribute('aria-expanded','false');inp.focus()}
 function fillLists(){
  custDL('');
  $('#dl-site').innerHTML=(ST.sites||[]).map(s=>`<option value="${esc(s.url)}">${esc(s.name)}</option>`).join('');
@@ -1419,18 +1455,22 @@ function buyerMenu(g,cid){const s=gs(g),L=s.B.map(y=>y.b.cid),x=s.B.find(y=>y.b.
  <div class="row" style="gap:6px;margin-top:10px;align-items:center"><span class="note" style="margin:0">順序：第 ${i+1} 位，共 ${L.length} 位</span><button class="btn sm" data-act="b-move" data-c="${c}" data-d="first" ${i<=0?'disabled':''}>移到最前</button><button class="btn sm" data-act="b-move" data-c="${c}" data-d="-1" ${i<=0?'disabled':''}>往前</button><button class="btn sm" data-act="b-move" data-c="${c}" data-d="1" ${i>=L.length-1?'disabled':''}>往後</button><button class="btn sm" data-act="b-move" data-c="${c}" data-d="last" ${i>=L.length-1?'disabled':''}>移到最後</button></div></div>
  <footer class="sf"><button class="btn dan" data-act="rm-buyer" data-c="${c}">從這團移除</button><span class="sp"></span><button class="btn" data-act="cust" data-c="${c}">客人資料</button><button class="btn pri" data-act="close">完成</button></footer>`,'buyer')}
 // 加入客人／修改客人數量的視窗：選客人、搜尋品項、打數量，一次存好
-function boOpen(g,cid,name){const b=cid&&(g.buyers||[]).find(x=>x.cid===cid);draft={k:'bo',g:g.id,cid:b?cid:null,name:b?'':(name||''),q:b?{...(b.q||{})}:{},f:'',loaded:b?cid:null};boShow(g)}
+function boOpen(g,cid,name){const b=cid&&(g.buyers||[]).find(x=>x.cid===cid);draft={k:'bo',g:g.id,cid:b?cid:null,name:b?'':(name||''),q:b?{...(b.q||{})}:{},f:'',src:'',loaded:b?cid:null};boShow(g)}
 function boRows(g){const s=gs(g),d=draft,nz=t=>String(t).replace(/[\s\u3000]+/g,'').toLowerCase();let si=0;
  return seriesGroups(byName(g.items)).map(sg=>{si++;const ps=[...new Set(sg.list.map(it=>s.P[it.id].price))],one=ps.length===1;
   return (sg.multi?`<li class="cqh" data-s="${si}"><b>${esc(sg.k)}</b><small>${sg.list.length} 款${one?' · '+nt(ps[0]):''}</small></li>`:'')+sg.list.map(it=>{const q=num(d.q[it.id]),i=esc(it.id),lb=sg.multi?variantOf(it):it.name;
    return `<li class="cq bor${sg.multi?' v':''}${q?' on':''}" data-s="${si}" data-n="${esc(nz(it.name))}"><span class="nm" title="${esc(it.name)}">${esc(lb)}</span>${sg.multi&&one?'':`<small class="pr n">${nt(s.P[it.id].price)}</small>`}<span class="stp"><button type="button" data-act="bo-st" data-it="${i}" data-d="-1" aria-label="減少 ${esc(it.name)}">−</button><input class="bq" id="bo-q-${i}" data-boq data-it="${i}" inputmode="numeric" autocomplete="off" value="${q||''}" placeholder="0" aria-label="${esc(it.name)} 數量"><button type="button" data-act="bo-st" data-it="${i}" data-d="1" aria-label="增加 ${esc(it.name)}">＋</button></span></li>`}).join('')}).join('')}
 function boShow(g){const d=draft,ed=!!d.cid,has=(g.items||[]).length;
  show(`${shead(ed?'修改 '+esc(cname(d.cid))+' 的數量':'加入客人')}<div class="sb bo">
- ${ed?'':`<div><label class="note" for="bo-n" style="margin:0 0 4px;display:block">客人暱稱</label><input class="in" id="bo-n" list="dl-cust" autocomplete="off" value="${esc(d.name)}" placeholder="輸入或選擇客人"><p class="note" id="bo-nh" style="margin:4px 0 0" role="status"></p></div>`}
+ ${ed?'':`<div><label class="note" for="bo-n" style="margin:0 0 4px;display:block">客人暱稱</label><input class="in" id="bo-n" data-cust="new" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" value="${esc(d.name)}" placeholder="輸入或選擇客人"><p class="note" id="bo-nh" style="margin:4px 0 0" role="status"></p></div>`}
+ <div id="bo-srcw" hidden><label class="note" for="bo-src" style="margin:0 0 4px;display:block">客戶來源<small class="mut">（這位客人還沒填，加入時一起存）</small></label><div class="gfc" id="bo-chips" role="group" aria-label="客戶來源" style="margin-bottom:6px">${srcList().map(x=>`<button type="button" class="vc" data-act="bo-src" data-v="${esc(x)}" aria-pressed="${x===d.src}">${esc(x)}</button>`).join('')}</div><input class="in" id="bo-src" autocomplete="off" value="${esc(d.src||'')}" placeholder="沒有適合的來源，可直接輸入"></div>
  ${has?`<input class="in" id="bo-f" type="search" autocomplete="off" placeholder="搜尋品項" value="${esc(d.f)}" aria-label="搜尋品項"><ul class="cql" id="bo-l">${boRows(g)}</ul><p class="mut" id="bo-none" hidden style="margin:0">找不到符合的品項</p>`:'<p class="mut" style="margin:0">這團還沒有品項，先到「品項定價」加入。</p>'}
  </div><footer class="sf stk"><span class="bo-sum" id="bo-sum" role="status"></span><span class="sp"></span>${ed?`<button class="btn" data-act="buyer-more" data-c="${esc(d.cid)}">更多</button>`:''}<button class="btn" data-act="close">取消</button>${ed?'':'<button class="btn" data-act="bo-ok" data-next="1">加入並下一位</button>'}<button class="btn pri" id="bo-ok" data-act="bo-ok">${ed?'儲存':'加入'}</button></footer>`,'bo');
- custDL('');boSum(g);boHint(g);boFilter();
+ custDL('');boSum(g);boHint(g);boSrcVis();boFilter();
  setTimeout(()=>{const el=ed?(innerWidth>=760?$('#bo-f'):null):$('#bo-n');if(el)el.focus()},30)}
+function boSrcCid(){const d=draft;if(!d)return null;if(d.cid)return d.cid;const n=String(d.name).trim();return n?(findCust(n)||'new'):null}
+function boSrcVis(){const w=$('#bo-srcw');if(!w)return;const c=boSrcCid();w.hidden=!c||c===SELF||(c!=='new'&&!!(CU[c]&&String(CU[c].channel||'').trim()))}
+function boSrcSync(){const v=String(draft&&draft.src||'').trim();document.querySelectorAll('#bo-chips [data-act=bo-src]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)))}
 function boSum(g){const el=$('#bo-sum');if(!el||!draft)return;const s=gs(g);let n=0,m=0;for(const it of g.items||[]){const q=num(draft.q[it.id]);n+=q;m+=q*s.P[it.id].price}
  el.innerHTML=n?`共 ${n} 件 · ${nt(m)}<small class="mut" style="font-weight:500"> 不含境內運</small>`:'<span class="mut" style="font-weight:500">還沒選品項</span>'}
 function boHint(g){const el=$('#bo-nh'),d=draft;if(!el||!d||d.cid)return;const n=String(d.name).trim();if(!n){el.textContent='';return}
@@ -1514,7 +1554,7 @@ function vStock(){
 function sellModal(gid,iid){
  const g=G.get(gid),it=g?.items.find(x=>x.id===iid);if(!it)return;const s=gs(g),left=(s.buy[iid]||0)-(s.dem[iid]||0),p=s.P[iid].price;
  show(`${shead('賣出：'+esc(it.name))}<div class="sb"><p class="note" style="margin:0">庫存 ${left} 件 · 售價 ${nt(p)} · 來自「${esc(g.name)}」</p>
- <div class="g3" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr)"><label class="f">客人<input class="in" id="sl-c" list="dl-cust" autocomplete="off" placeholder="暱稱"></label><label class="f">數量<input class="in" id="sell-q" inputmode="numeric" value="1"></label></div>
+ <div class="g3" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr)"><label class="f">客人<input class="in" id="sl-c" data-cust="new" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" placeholder="暱稱"></label><label class="f">數量<input class="in" id="sell-q" inputmode="numeric" value="1"></label></div>
  <div class="row"><label class="row" style="gap:6px"><input type="checkbox" class="ck" id="sl-paid"> 已收款</label><label class="row" style="gap:6px"><input type="checkbox" class="ck" id="sl-pick"> 已交貨</label></div><p class="err" id="sl-err" hidden></p></div>
  <footer class="sf"><span class="sp"></span><button class="btn" data-act="close">取消</button><button class="btn pri" data-act="sell-ok">記錄賣出</button></footer>`,'sell');
  draft={gid,iid,left,p};setTimeout(()=>$('#sl-c')?.focus(),30);
@@ -1726,7 +1766,7 @@ function custModal(cid){
   <label class="f">備註<input class="in" id="cu-note" value="${esc(c.note)}" placeholder="取貨方式、尺寸偏好…"></label>
  <h3 style="font-size:17px">參團紀錄（${hist.length} 團，累計 ${nt(hist.reduce((a,h)=>a+h.x.rev,0))}）</h3>
  ${hist.length?`<div class="tw" style="max-height:40vh"><table class="tbl stack"><thead><tr><th>團</th><th class="r">件數</th><th class="r">金額</th><th class="r">未收</th><th>交貨</th></tr></thead><tbody>${hist.map(({g,x})=>`<tr class="click" data-href="#t-${esc(g.id)}"><td>${esc(g.name)}<small>${esc(g.date)} · ${esc(byName(g.items).filter(i=>num(x.b.q?.[i.id])).map(i=>i.name+'×'+num(x.b.q[i.id])).join('、'))}</small></td><td data-l="件數" class="r n">${x.qty}</td><td data-l="金額" class="r n">${cid===SELF?'自留':nt(x.rev)}</td><td data-l="未收" class="r n ${x.owed>0.5?'neg':'mut'}">${x.owed>0.5?nt(x.owed):'—'}</td><td data-l="交貨">${esc(x.b.pick||'未交')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="mut">還沒參加過任何團。</p>'}
- ${cid!==SELF?`<div class="row"><input class="in" id="cu-merge" list="dl-cust" placeholder="同一個人的另一個暱稱" style="width:14em"><button class="btn sm" data-act="merge-cust">合併到這位客人</button></div><p class="note" style="margin:0">合併後，另一個暱稱的所有參團紀錄都會移到這裡。</p>`:''}
+ ${cid!==SELF?`<div class="row"><input class="in" id="cu-merge" data-cust="" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" placeholder="同一個人的另一個暱稱" style="width:14em"><button class="btn sm" data-act="merge-cust">合併到這位客人</button></div><p class="note" style="margin:0">合併後，另一個暱稱的所有參團紀錄都會移到這裡。</p>`:''}
  </div><footer class="sf">${cid!==SELF&&!hist.length?'<button class="btn dan" data-act="del-cust">刪除客人</button>':''}<span class="sp"></span><button class="btn" data-act="close">取消</button><button class="btn pri" data-act="save-cust">儲存</button></footer>
  <datalist id="dl-ch"><option value="LINE"><option value="FB"><option value="噗浪"><option value="IG"><option value="蝦皮"></datalist>`,'cust');
  draft={cid};
@@ -1899,11 +1939,13 @@ document.addEventListener('click',e=>{
  else if(a==='buyer-menu'&&g)buyerMenu(g,t.dataset.c);
  else if(a==='buyer-more'&&g)buyerMenu(g,t.dataset.c);
  else if(a==='bo-open'&&g)boOpen(g);
+ else if(a==='bo-src'&&draft&&draft.k==='bo'){const v=t.dataset.v;draft.src=String(draft.src||'').trim()===v?'':v;const el=$('#bo-src');if(el)el.value=draft.src;boSrcSync()}
  else if(a==='bo-edit'&&g)boOpen(g,t.dataset.c);
  else if(a==='bo-st'&&g&&draft&&draft.k==='bo'){const k=t.dataset.it,v=Math.max(0,num(draft.q[k])+num(t.dataset.d));if(v)draft.q[k]=v;else delete draft.q[k];const el=$('#bo-q-'+k);if(el){el.value=v||'';el.closest('li').classList.toggle('on',!!v)}boSum(g)}
  else if(a==='bo-ok'&&g&&draft&&draft.k==='bo'){const d=draft;let cid=d.cid;
   if(!cid){const nEl=$('#bo-n'),n=String(nEl?nEl.value:d.name).trim();if(!n){nEl?.focus();toast('先輸入客人暱稱');return}
    cid=findCust(n);if(!cid){cid=uid('c');CU[cid]={name:n,channel:'',contact:'',note:''};saveC(0)}else if(cid===SELF&&!CU[SELF]){CU[SELF]={name:'自己',channel:'',contact:'',note:'自留／現貨'};saveC(0)}}
+  const src=String($('#bo-srcw')&&!$('#bo-srcw').hidden?($('#bo-src')?.value??d.src):'').trim();if(src&&CU[cid]&&cid!==SELF&&!String(CU[cid].channel||'').trim()){CU[cid].channel=src;saveC(0)}
   const before=plain(g);let b=(g.buyers=g.buyers||[]).find(x=>x.cid===cid);const isNew=!b;if(!b){b={cid,q:{},paid:0,pick:'未交',note:''};g.buyers.push(b)}
   const ids=new Set((g.items||[]).map(i=>i.id)),q={};for(const [k,v] of Object.entries(d.q))if(ids.has(k)&&num(v)>0)q[k]=num(v);for(const [k,v] of Object.entries(b.q||{}))if(!ids.has(k))q[k]=v;
   b.q=q;if(b.z)for(const k of Object.keys(q))delete b.z[k];const n=Object.keys(q).filter(k=>ids.has(k)).reduce((x,k)=>x+num(q[k]),0),nm=cname(cid);
@@ -1989,15 +2031,22 @@ document.addEventListener('keydown',e=>{
   else if(t.id==='bo-f'){e.preventDefault();const f=[...document.querySelectorAll('#bo-l [data-boq]')].find(x=>!x.closest('li').hidden);if(f){f.focus();f.select()}}
   else if(t.dataset&&t.dataset.boq!==undefined){e.preventDefault();if(e.ctrlKey||e.metaKey)$('#bo-ok')?.click();else boNext(t,e.shiftKey)}}
 });
-document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.getAttribute&&t.getAttribute('list')==='dl-cust')custDL(t.value)});
+document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.dataset&&t.dataset.cust!==undefined)csOpen(t)});
+document.addEventListener('focusout',e=>{if(CSG.inp&&e.target===CSG.inp)setTimeout(()=>{if(document.activeElement!==CSG.inp)csClose()},120)});
+document.addEventListener('keydown',e=>{const t=e.target;if(!CSG.inp||t!==CSG.inp||CSG.el.hidden)return;const L=CSG.el.querySelectorAll('[data-cs]');
+ if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();e.stopPropagation();if(!L.length)return;CSG.i=(CSG.i+(e.key==='ArrowDown'?1:-1)+L.length)%L.length;csMark()}
+ else if(e.key==='Enter'&&CSG.i>=0&&L[CSG.i]){e.preventDefault();e.stopPropagation();csPick(L[CSG.i])}
+ else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();csClose()}
+ else if(e.key==='Tab')csClose()},true);
+addEventListener('resize',()=>{if(CSG.inp&&!CSG.el.hidden)csPos()});document.addEventListener('scroll',()=>{if(CSG.inp&&!CSG.el.hidden)csPos()},true);
 document.addEventListener('input',e=>{
- if(e.target&&e.target.getAttribute&&e.target.getAttribute('list')==='dl-cust')custDL(e.target.value);
+ if(e.target&&e.target.dataset&&e.target.dataset.cust!==undefined&&!CSG.skip){CSG.inp=e.target;csFill()}
  const t=e.target;
  if(/^gf-(rate|card|markup|round)$/.test(t.id)){gfPreview();return}
  if(t.id==='sl-q'){ui.lq=t.value;const p=t.selectionStart;render();const e=$('#sl-q');if(e){e.focus();e.setSelectionRange(p,p)}return}
  if(t.id==='cu-ch'){cuSyncChips();return}
  if(t.id==='op-t'){opPreview();return}
- if(draft&&draft.k==='bo'){const g=G.get(draft.g);if(g){if(t.id==='bo-n'){draft.name=t.value;boHint(g);return}if(t.id==='bo-f'){draft.f=t.value;boFilter();return}
+ if(draft&&draft.k==='bo'){const g=G.get(draft.g);if(g){if(t.id==='bo-n'){draft.name=t.value;boHint(g);boSrcVis();return}if(t.id==='bo-src'){draft.src=t.value;boSrcSync();return}if(t.id==='bo-f'){draft.f=t.value;boFilter();return}
   if(t.dataset&&t.dataset.boq!==undefined){const v=Math.max(0,Math.round(num(t.value)));if(v)draft.q[t.dataset.it]=v;else delete draft.q[t.dataset.it];t.closest('li').classList.toggle('on',!!v);boSum(g);return}}}
  if(t.matches&&t.matches('#sheet textarea.ptx,.set textarea.ptx')){growTa(t)}
  if(t.id==='ni-name'){const h=$('#ni-hint');if(h)h.textContent=shipHint(t.value);return}
