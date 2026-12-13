@@ -211,7 +211,7 @@ function thProps() { return PropertiesService.getScriptProperties(); }
 function thRedirect() { return ScriptApp.getService().getUrl(); }
 
 function threadsAuthUrl() {
-  const P = thProps(), id = P.getProperty('THREADS_APP_ID'), sec = P.getProperty('THREADS_APP_SECRET');
+  const P = thProps(), id = String(P.getProperty('THREADS_APP_ID') || '').trim(), sec = String(P.getProperty('THREADS_APP_SECRET') || '').trim();
   if (!id || !sec) return { error: 'threads_no_app' };
   const st = Utilities.getUuid();
   P.setProperty('THREADS_STATE', st);
@@ -233,11 +233,11 @@ function threadsCallback(p) {
     const code = String(p.code).replace(/#_$/, '');
     const r1 = JSON.parse(UrlFetchApp.fetch('https://graph.threads.net/oauth/access_token', {
       method: 'post', muteHttpExceptions: true,
-      payload: { client_id: P.getProperty('THREADS_APP_ID'), client_secret: P.getProperty('THREADS_APP_SECRET'), grant_type: 'authorization_code', redirect_uri: thRedirect(), code: code }
+      payload: { client_id: String(P.getProperty('THREADS_APP_ID') || '').trim(), client_secret: String(P.getProperty('THREADS_APP_SECRET') || '').trim(), grant_type: 'authorization_code', redirect_uri: thRedirect(), code: code }
     }).getContentText());
     if (!r1.access_token) throw new Error((r1.error && r1.error.message) || '拿不到權杖');
     const r2 = JSON.parse(UrlFetchApp.fetch('https://graph.threads.net/access_token?grant_type=th_exchange_token&client_secret=' +
-      encodeURIComponent(P.getProperty('THREADS_APP_SECRET')) + '&access_token=' + encodeURIComponent(r1.access_token), { muteHttpExceptions: true }).getContentText());
+      encodeURIComponent(String(P.getProperty('THREADS_APP_SECRET') || '').trim()) + '&access_token=' + encodeURIComponent(r1.access_token), { muteHttpExceptions: true }).getContentText());
     if (!r2.access_token) throw new Error((r2.error && r2.error.message) || '換不到長期權杖');
     P.setProperty('THREADS_TOKEN', r2.access_token);
     P.setProperty('THREADS_TOKEN_AT', String(Date.now()));
