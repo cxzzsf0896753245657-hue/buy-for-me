@@ -140,7 +140,13 @@ main{padding-block:22px 56px}
 .cql .cq.on .stp input.bq{background:var(--yel);color:#101418;font-weight:700;border-color:transparent}
 .bo .cql .stp button{width:36px;height:34px}
 .bo .cql .cq{min-height:42px}
-.sf.stk{position:sticky;bottom:0;background:var(--bg);z-index:2;align-items:center;border-radius:0 0 16px 16px}
+.sf.stk{background:var(--pan);align-items:center;border-top:1px solid var(--out);box-shadow:0 -6px 16px rgba(0,0,0,.08);border-radius:0 0 16px 16px;flex:none}
+.sheet.bos{display:flex;flex-direction:column;max-height:90vh;max-height:90dvh;overflow:hidden}
+.sheet.bos>.sh{flex:none}
+.sb.bo{flex:1;min-height:0;overflow:hidden;padding-bottom:0;gap:10px}
+.sb.bo>div,.sb.bo>#bo-f{flex:none}
+.sb.bo #bo-l{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;border-top:1px solid var(--line);margin:0 -20px;padding:0 20px 12px}
+@media(max-width:700px){.sheet.bos{height:100vh;height:100dvh;max-height:none;min-height:0}.sf.stk{border-radius:0;padding-bottom:max(14px,env(safe-area-inset-bottom))}}
 .bo-sum{font-weight:700;font-variant-numeric:tabular-nums}
 .lst li{border-top:1px solid var(--line)}
 .lst li:first-child{border-top:0}
@@ -1601,7 +1607,7 @@ function vSetup(){
 const R={overview:vOverview,groups:vGroups,stock:vStock,customers:vCustomers,stats:vStats,setup:vSetup};
 
 /* ---------- Modal ---------- */
-function show(html,kind){$('#sheet').innerHTML=html;$('#ov').hidden=false;document.body.style.overflow='hidden';modal=kind}
+function show(html,kind){const sh=$('#sheet');sh.className='sheet'+(kind==='bo'?' bos':'');sh.innerHTML=html;$('#ov').hidden=false;document.body.style.overflow='hidden';modal=kind}
 function hide(){$('#ov').hidden=true;document.body.style.overflow='';modal=null;draft=null}
 const shead=t=>`<header class="sh"><h2 id="sh-t">${t}</h2><button class="x" data-act="close" aria-label="關閉">×</button></header>`;
 function fxHint(c){const r=num((ST.fx||DEF.fx)[c]);return c==='TWD'?'台幣不換算，匯率固定 1':r?`今天匯率 ${r}，開團用進位後的 ${rateUp(r)}（${String(ST.fxAt||DEF.fxAt).split(' ')[0]}）`:'這個幣別還沒有匯率，到設定填入'}
