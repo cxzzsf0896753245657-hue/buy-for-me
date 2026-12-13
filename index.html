@@ -1256,6 +1256,7 @@ function thCount(g){const v=THST[g.id];if(!v||!g.thr)return 0;const S=thSeenSet(
 async function thStatus(){if(!thSrc())return;const L=[...G.values()].filter(g=>g.thr&&g.thr.url&&!isStock(g)&&['收單中','已下單'].includes(g.status||'收單中'));if(!L.length)return;
  let j;try{j=await thCall({a:'thstatus',g:L.map(g=>g.id).join(',')})}catch(e){return}if(!j||!j.status)return;THST=j.status;const old=JSON.stringify(THNEW);THNEW={};for(const g of L){const n=thCount(g);if(n)THNEW[g.id]=n}if(JSON.stringify(THNEW)!==old)render()}
 function thSrc(){return MS().find(x=>x.url&&x.key)}
+function thWho(){const x=thSrc();if(!x)return '（還沒設定腳本）';const m=String(x.url).match(/\/s\/([^/]+)\/exec/);return '「'+esc(x.name||'第一個信箱')+'」那份腳本'+(m?'（部署 ID 結尾 <b>'+esc(m[1].slice(-6))+'</b>）':'')}
 async function thCall(params){const x=thSrc();if(!x)throw new Error('nosrc');const u=new URL(x.url);u.searchParams.set('k',x.key);for(const [k,v] of Object.entries(params))u.searchParams.set(k,v);
  let r;try{r=await fetch(u.toString())}catch(e){throw new Error('net')}const j=await r.json().catch(()=>({error:'bad'}));return j}
 function thCustFor(user,name){const u=String(user||'').toLowerCase();
@@ -1271,7 +1272,7 @@ function thHelp(kind){const x=thSrc(),cb=x?esc(x.url):'（你的信件腳本網�
  if(kind==='threads_not_connected')return `<p class="note" style="margin:0">Threads 帳號還沒連接，或授權已過期。按下面的按鈕授權一次。第一次設定的話，請先照步驟做：</p><div class="row"><button class="btn sm pri" data-act="th-auth">連接 Threads 帳號</button></div><details class="info"><summary>第一次設定的步驟</summary>${steps}</details>`;
  return ''}
 function thShow(g){const d=draft,R=d.rows||[],sel=R.filter(r=>r.on).length;
- const msg={nosrc:'要先到「設定 → 信件追蹤」填入腳本網址和密鑰，Threads 留言是透過同一份腳本讀的。',unauthorized:'信件追蹤的密鑰不正確，請到「設定 → 信件追蹤」確認。',net:'連不上腳本，請確認網址，或稍後再試。',old:'腳本還是舊版。請把 GitHub 上最新的 gas/Code.gs 貼進 Apps Script，再按「部署 → 管理部署 → 編輯 → 新版本」。',threads_bad_link:'看不懂這個連結，請貼 Threads 貼文的網址（分享連結也可以）。',threads_not_found:'在你的帳號找不到這篇貼文。只能讀你自己發的貼文。',threads_failed:'Threads 讀取失敗'+(d.detail?'：'+esc(d.detail):'')+'。',bad:'腳本回傳的資料看不懂，請確認腳本是最新版。'}[d.err]||'';
+ const msg={nosrc:'要先到「設定 → 信件追蹤」填入腳本網址和密鑰，Threads 留言是透過同一份腳本讀的。',unauthorized:'信件追蹤的密鑰不正確，請到「設定 → 信件追蹤」確認。',net:'連不上腳本，請確認網址，或稍後再試。',old:'腳本還是舊版。請把 GitHub 上最新的 gas/Code.gs 貼進 Apps Script，再按「部署 → 管理部署 → 編輯 → 新版本」。',threads_bad_link:'看不懂這個連結，請貼 Threads 貼文的網址（分享連結也可以）。',threads_not_found:'在你的帳號找不到這篇貼文。只能讀你自己發的貼文。',threads_failed:(/權限|permission|external_request|UrlFetchApp/i.test(d.detail||'')?'腳本還沒有連到外部網站的權限。帳本現在用的是'+thWho()+'。請到「部署 → 管理部署」找部署 ID 結尾一樣的那份腳本，確認右上角是部署它的 Google 帳號，在那份執行 setupThreadsTrigger 並允許，再按「編輯 → 新版本 → 部署」。':'Threads 讀取失敗'+(d.detail?'：'+esc(d.detail):'')+'。'),bad:'腳本回傳的資料看不懂，請確認腳本是最新版。'}[d.err]||'';
  const help=thHelp(d.err);
  const row=r=>{const c=r.cid?CU[r.cid]:null,inG=r.cid&&(g.buyers||[]).some(b=>b.cid===r.cid);
   return `<li class="thr${r.done?' done':''}${r.on?' on':''}"><label class="th-h"><input type="checkbox" data-thon="${esc(r.id)}" ${r.on?'checked':''} ${r.done?'disabled':''}><b>${esc(r.name)}</b>${r.fresh&&!r.done?'<span class="th-new">新</span>':''}<small>@${esc(r.user)}${r.time?' · '+esc(String(r.time).slice(5,16).replace('T',' ')):''}</small></label>
