@@ -20,7 +20,8 @@ function doGet(e) {
   if (p.code && p.state) return threadsCallback(p);
   if (!TOKEN || TOKEN.indexOf('請改成') === 0 || p.k !== TOKEN) return out({ error: 'unauthorized' });
   if (p.a === 'thauth') return out(threadsAuthUrl());
-  if (p.a === 'threads') return out(threadsReplies(p.u || ''));
+  if (p.a === 'threads') return out(threadsReplies(p.u || '', p.g || ''));
+  if (p.a === 'thstatus') return out(threadsStatus(p.g || ''));
   const days = Math.min(Math.max(parseInt(p.days, 10) || 90, 1), 365);
   const q = '(' + SENDERS.map(function (s) { return 'from:' + s; }).join(' OR ') + ') newer_than:' + days + 'd';
   const mails = [], unknown = [];
@@ -282,7 +283,7 @@ function thShortcode(u) {
   return '';
 }
 
-function threadsReplies(u) {
+function threadsReplies(u, gid) {
   try {
     const sc = thShortcode(u);
     if (!sc) return { error: 'threads_bad_link' };
@@ -294,6 +295,7 @@ function threadsReplies(u) {
       next = j.paging && j.paging.next; pages++;
     }
     if (!post) return { error: 'threads_not_found' };
+    if (gid) thWatch(gid, post.id);
     const replies = [];
     next = '/' + post.id + '/replies?fields=id,username,text,timestamp,permalink,hide_status&reverse=false&limit=100'; pages = 0;
     while (next && pages < 20) {
@@ -309,4 +311,55 @@ function threadsReplies(u) {
     const m = String(err.message || err);
     return { error: m === 'threads_not_connected' ? m : 'threads_failed', detail: m.slice(0, 200) };
   }
+}
+
+/* ───────── Threads 背景定時讀留言 ─────────
+ * 帳本讀過某一團的貼文後，這篇貼文就會被記下來（THREADS_WATCH），
+ * 定時觸發器 threadsPoll 每 15 分鐘讀一次這些貼文的留言，只記下留言編號，讓帳本知道有幾則新留言。
+ * 留言內容等你打開「從 Threads 帶入」才會讀，仍由你勾選才加進團。
+ * 觸發器第一次讀留言時會自動建立；也可以在編輯器選 setupThreadsTrigger 按執行。
+ */
+const TH_KEEP_DAYS = 45;
+function thWatchList() { try { return JSON.parse(thProps().getProperty('THREADS_WATCH') || '{}'); } catch (e) { return {}; } }
+function thWatch(gid, mediaId) {
+  gid = String(gid).replace(/[^\w-]/g, '').slice(0, 40);
+  if (!gid) return;
+  const W = thWatchList();
+  W[gid] = { id: mediaId, at: Date.now() };
+  thProps().setProperty('THREADS_WATCH', JSON.stringify(W));
+  try { setupThreadsTrigger(); } catch (e) {}
+}
+function setupThreadsTrigger() {
+  const has = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'threadsPoll'; });
+  if (!has) ScriptApp.newTrigger('threadsPoll').timeBased().everyMinutes(15).create();
+}
+function threadsPoll() {
+  const P = thProps(), W = thWatchList(), now = Date.now();
+  let owner = '';
+  try { owner = thGet('/me?fields=username').username; } catch (e) { return; }
+  Object.keys(W).forEach(function (gid) {
+    if (now - (W[gid].at || 0) > TH_KEEP_DAYS * 86400000) { delete W[gid]; P.deleteProperty('THREADS_SEEN_' + gid); return; }
+    try {
+      const ids = [];
+      let next = '/' + W[gid].id + '/replies?fields=id,username&reverse=false&limit=100', pages = 0;
+      while (next && pages < 10) {
+        const j = thGet(next);
+        (j.data || []).forEach(function (x) { if (x.username !== owner) ids.push(x.id); });
+        next = j.paging && j.paging.next; pages++;
+      }
+      P.setProperty('THREADS_SEEN_' + gid, JSON.stringify({ at: now, ids: ids.slice(-400) }));
+    } catch (e) {}
+  });
+  P.setProperty('THREADS_WATCH', JSON.stringify(W));
+}
+function threadsStatus(gids) {
+  const P = thProps(), W = thWatchList(), keep = String(gids || '').split(',').filter(Boolean), res = {};
+  let changed = false;
+  Object.keys(W).forEach(function (gid) {
+    if (keep.length && keep.indexOf(gid) < 0) { delete W[gid]; P.deleteProperty('THREADS_SEEN_' + gid); changed = true; return; }
+    try { const v = JSON.parse(P.getProperty('THREADS_SEEN_' + gid) || 'null'); if (v) res[gid] = v; } catch (e) {}
+  });
+  if (changed) P.setProperty('THREADS_WATCH', JSON.stringify(W));
+  const trig = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'threadsPoll'; });
+  return { status: res, trigger: trig };
 }
