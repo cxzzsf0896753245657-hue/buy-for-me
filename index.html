@@ -970,8 +970,12 @@ async function connect(){
 
 /* ---------- 共用 ---------- */
 function toast(t,undo){$('#toast-t').textContent=t;undoFn=undo||null;$('#toast-u').hidden=!undo;$('#toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{$('#toast').hidden=true;undoFn=null},6000)}
+// 客人選單：沒打字時只列最常加入的 15 位，打字時列出所有符合的客人
+function custDL(q){const el=$('#dl-cust');if(!el)return;const n={};for(const g of G.values())for(const b of g.buyers||[])n[b.cid]=(n[b.cid]||0)+1;
+ const k=String(q||'').trim().toLowerCase(),L=Object.entries(CU).filter(([id,c])=>c&&c.name&&(!k||String(c.name).toLowerCase().includes(k))).sort((a,b)=>(n[b[0]]||0)-(n[a[0]]||0)||String(a[1].name).localeCompare(String(b[1].name),'zh-Hant'));
+ const html=(k?L:L.slice(0,15)).map(([id,c])=>`<option value="${esc(c.name)}"></option>`).join('');if(el.innerHTML!==html)el.innerHTML=html}
 function fillLists(){
- $('#dl-cust').innerHTML=Object.values(CU).map(c=>`<option value="${esc(c.name)}"></option>`).join('');
+ custDL('');
  $('#dl-site').innerHTML=(ST.sites||[]).map(s=>`<option value="${esc(s.url)}">${esc(s.name)}</option>`).join('');
 }
 function route(){const h=location.hash.slice(1);if(h.startsWith('t-'))return['group',h.slice(2)];return[['overview','groups','stock','customers','stats','setup'].includes(h)?h:'overview']}
@@ -1912,7 +1916,9 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Enter'&&e.target.id==='av-v'){e.preventDefault();document.querySelector('[data-act=av-ok]')?.click()}
  if(e.key==='Enter'&&e.target.matches('.cell')){e.preventDefault();e.target.blur()}
 });
+document.addEventListener('focusin',e=>{const t=e.target;if(t&&t.getAttribute&&t.getAttribute('list')==='dl-cust')custDL(t.value)});
 document.addEventListener('input',e=>{
+ if(e.target&&e.target.getAttribute&&e.target.getAttribute('list')==='dl-cust')custDL(e.target.value);
  const t=e.target;
  if(/^gf-(rate|card|markup|round)$/.test(t.id)){gfPreview();return}
  if(t.id==='sl-q'){ui.lq=t.value;const p=t.selectionStart;render();const e=$('#sl-q');if(e){e.focus();e.setSelectionRange(p,p)}return}
