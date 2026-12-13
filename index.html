@@ -1728,6 +1728,17 @@ function autoSplit(g){const s=gs(g),{plan,n}=cartPlan(g,s);
  const old=g.carts||[];g.carts=Array.from({length:n},(_,i)=>old[i]?{...old[i]}:{done:false});
  for(const it of g.items||[]){const x=plan.get(it.id);it.cz=[];it.cq=Array.from({length:n},(_,i)=>{const j=i-x.st;return j<0?0:(x.parts[j]||0)})}
  return old.slice(n).filter(c=>c&&c.ord).length}
+const cartLocked=c=>!!(c&&(c.done||c.ord||c.mail||filled(c.dom)||filled(c.card)||filled(c.intl)));
+function autoCart(g){if(!g||isStock(g)||g.manCart)return;const st=g.status||'收單中';if(st!=='收單中'&&st!=='已下單')return;
+ const old=g.carts||[],lk=old.map(cartLocked);if(!lk.some(Boolean)){autoSplit(g);return}
+ const s=gs(g),dem={};for(const it of g.items||[]){const inL=old.reduce((a,c,i)=>a+(lk[i]?num((it.cq||[])[i]):0),0);dem[it.id]=Math.max(0,(s.dem[it.id]||0)-inL)}
+ const {plan,n}=cartPlan(g,{...s,dem}),keep=[],slot=[];let f=0;
+ old.forEach((c,i)=>{if(lk[i])keep.push({c:{...c},i});else if(f<n){keep.push({c:{...c},i});slot[keep.length-1]=f++}});
+ while(f<n){keep.push({c:{done:false},i:-1});slot[keep.length-1]=f++}
+ g.carts=keep.map(k=>k.c);
+ for(const it of g.items||[]){const x=plan.get(it.id)||{st:0,parts:[]},oq=it.cq||[],oz=it.cz||[];
+  it.cq=keep.map((k,j)=>slot[j]===undefined?num(oq[k.i]):(()=>{const m=slot[j]-x.st;return m<0?0:(x.parts[m]||0)})());
+  it.cz=keep.map((k,j)=>slot[j]===undefined&&k.i>=0?(oz[k.i]||0):0)}}
 function cartIssues(g){const bad=new Set(),C=g.carts||[];
  for(const list of serMap(g).values()){
   const modes=[...new Set(list.map(modeOf).filter(Boolean))];
@@ -1799,7 +1810,7 @@ document.addEventListener('click',e=>{
  else if(a==='op-img'){$('#op-f')?.click()}
  else if(a==='op-ok'&&g){const P=parseOrders(g,$('#op-t').value).filter(c=>c.name&&c.items.length);let n=0,q=0;for(const c of P){let cid=findCust(c.name);if(!cid){cid=uid('c');CU[cid]={name:c.name,channel:'',contact:'',note:''};saveC(0)}else if(cid===SELF&&!CU[SELF]){CU[SELF]={name:'自己',channel:'',contact:'',note:'自留／現貨'};saveC(0)}
   let b=(g.buyers=g.buyers||[]).find(x=>x.cid===cid);if(!b){b={cid,q:{},paid:0,pick:'未交',note:''};g.buyers.push(b)}b.q=b.q||{};if(c.split!==undefined)b.split=c.split;for(const x of c.items){b.q[x.it.id]=num(b.q[x.it.id])+x.q;q+=x.q}n++}
-  hide();touch(g,0);toast(`已加入 ${n} 位客人、${q} 件`)}
+  hide();autoCart(g);touch(g,0);toast(`已加入 ${n} 位客人、${q} 件`)}
  else if(a==='bulk-items'&&g){show(`${shead('一次貼上多個品項')}<div class="sb"><p class="note" style="margin:0">一行一個品項，名稱和${CN()}價格用空白或 Tab 隔開，例如「牙齒 小八 1540」。可直接從官網或試算表複製。</p><textarea class="in" id="bk" style="min-height:200px;font-family:inherit;font-size:16px" placeholder="牙齒 小八	1540&#10;牙齒 吉伊	1540&#10;X光磁鐵 兔兔	1,650"></textarea><label class="f">國際運費<select class="in" id="bk-cat"><option value="auto">依過去經驗（每個品項自動判斷）</option>${(ST.cats||[]).map((c,i)=>`<option value="${i}">${esc(c.n)} +${num(c.s)}</option>`).join('')}<option value="-1">其他 +0</option></select></label></div><footer class="sf"><span class="sp"></span><button class="btn" data-act="close">取消</button><button class="btn pri" data-act="bulk-add">加入</button></footer>`,'bulk')}
  else if(a==='bulk-add'&&g){const sel=$('#bk-cat').value;let n=0;for(const line of $('#bk').value.split(/\n/)){const m=line.trim().match(/^(.*?)[\s\t]*[¥￥]?\s*([\d,]+(?:\.\d+)?)\s*(円|yen)?$/i);if(!m||!m[1].trim())continue;(g.items=g.items||[]).push({id:uid('i'),name:m[1].trim(),jpy:num(m[2]),pack:num(ST.pack),ship:shipFor(m[1].trim(),sel),dom:0,tax:0,extra:0,price:0,auto:true,cq:[]});n++}hide();touch(g,0);toast(`已加入 ${n} 個品項`)}
  else if(a==='ship-review'&&g){
@@ -1834,7 +1845,7 @@ document.addEventListener('click',e=>{
   const add=vs.map(v=>({...plain(base),id:uid('i'),series:k,name:k+' '+v,cq:[]}));g.items.splice(at+1,0,...add);hide();touch(g,0);toast(`已加入 ${add.length} 款`)}
  else if(a==='omode'){ui.omode=t.dataset.m;render()}
  else if(a==='ob'){ui.ob=t.dataset.c;render()}
- else if(a==='qstep'&&g){const b=g.buyers.find(x=>x.cid===t.dataset.c);if(!b)return;b.q=b.q||{};const v=Math.max(0,num(b.q[t.dataset.it])+num(t.dataset.d));if(v)b.q[t.dataset.it]=v;else delete b.q[t.dataset.it];ui.ob=b.cid;touch(g,400)}
+ else if(a==='qstep'&&g){const b=g.buyers.find(x=>x.cid===t.dataset.c);if(!b)return;b.q=b.q||{};const v=Math.max(0,num(b.q[t.dataset.it])+num(t.dataset.d));if(v)b.q[t.dataset.it]=v;else delete b.q[t.dataset.it];ui.ob=b.cid;autoCart(g);touch(g,400)}
  else if(a==='open-post'&&g){ui.pid=ui.pid||ST.postLast;postModal(g)}
  else if(a==='post-pf'&&g){ui.pid=t.dataset.p;ST.postLast=ui.pid;saveS(0);postModal(g)}
  else if(a==='post-copy'){const el=$('#pt-'+t.dataset.i);if(el)copy(el.value,'已複製')}
@@ -1845,12 +1856,12 @@ document.addEventListener('click',e=>{
  else if(a==='copy-all-bills'&&g){const L=g.buyers.filter(b=>b.cid!==SELF&&Object.values(b.q||{}).some(v=>num(v))).map(b=>bill(g,b));copy(L.join('\n\n'),`已複製 ${L.length} 位客人的明細`)}
  else if(a==='auto'&&g){const it=g.items.find(i=>i.id===t.dataset.it);if(it){it.auto=true;touch(g)}}
  else if(a==='del-item'&&g&&!(ARM&&ARM.g===g.id&&ARM.it===t.dataset.it&&Date.now()-ARM.at<6000)){ARM={g:g.id,it:t.dataset.it,at:Date.now()};document.querySelectorAll('td.dl.arm').forEach(x=>x.classList.remove('arm'));t.classList.add('arm');clearTimeout(ARMT);ARMT=setTimeout(()=>{ARM=null;document.querySelectorAll('td.dl.arm').forEach(x=>x.classList.remove('arm'))},6000)}
- else if(a==='del-item'&&g){ARM=null;const i=g.items.findIndex(x=>x.id===t.dataset.it);if(i<0)return;const before=plain(g);const it=g.items.splice(i,1)[0];for(const b of g.buyers||[])if(b.q)delete b.q[it.id];touch(g,0);toast('已刪除「'+it.name+'」',()=>{G.set(g.id,before);saveG(before,0);render()})}
+ else if(a==='del-item'&&g){ARM=null;const i=g.items.findIndex(x=>x.id===t.dataset.it);if(i<0)return;const before=plain(g);const it=g.items.splice(i,1)[0];for(const b of g.buyers||[])if(b.q)delete b.q[it.id];autoCart(g);touch(g,0);toast('已刪除「'+it.name+'」',()=>{G.set(g.id,before);saveG(before,0);render()})}
  else if(a==='add-buyer'&&g){const el=t.dataset.src?$('#'+t.dataset.src):$('#nb'),n=el.value.trim();if(!n){el.focus();return}let cid=findCust(n);if(!cid){cid=uid('c');CU[cid]={name:n,channel:'',contact:'',note:''};saveC(0)}else if(cid===SELF&&!CU[SELF]){CU[SELF]={name:'自己',channel:'',contact:'',note:'自留／現貨'};saveC(0)}
   if((g.buyers||[]).some(b=>b.cid===cid)){toast(cname(cid)+' 已經在這團了');return}(g.buyers=g.buyers||[]).push({cid,q:{},paid:0,pick:'未交',note:''});touch(g,0);const nb=$('#nb');if(nb){nb.value='';nb.focus()}}
  else if(a==='buyer-menu'&&g)buyerMenu(g,t.dataset.c);
  else if(a==='b-move'&&g){const L=gs(g).B.map(x=>x.b.cid),i=L.indexOf(t.dataset.c),j=t.dataset.d==='first'?0:t.dataset.d==='last'?L.length-1:i+(+t.dataset.d);if(i<0||j<0||j>=L.length||i===j)return;L.splice(j,0,L.splice(i,1)[0]);g.bOrder=L;saveG(g,0);render();buyerMenu(g,t.dataset.c)}
- else if(a==='rm-buyer'&&g){const before=plain(g);g.buyers=g.buyers.filter(b=>b.cid!==t.dataset.c);hide();touch(g,0);toast('已移除 '+cname(t.dataset.c),()=>{G.set(g.id,before);saveG(before,0);render()})}
+ else if(a==='rm-buyer'&&g){const before=plain(g);g.buyers=g.buyers.filter(b=>b.cid!==t.dataset.c);hide();autoCart(g);touch(g,0);toast('已移除 '+cname(t.dataset.c),()=>{G.set(g.id,before);saveG(before,0);render()})}
  else if(a==='cu-src'){const el=$('#cu-ch');if(el){el.value=el.value.trim()===t.dataset.v?'':t.dataset.v;cuSyncChips()}}
  else if(a==='cu-paste'){navigator.clipboard.readText().then(x=>{$('#cu-url').value=x.trim();cuUrlApply()}).catch(()=>{toast('無法讀取剪貼簿，請長按輸入框貼上');$('#cu-url')?.focus()})}
  else if(a==='csrc'){ui.csrc=t.dataset.v;render()}
@@ -1881,7 +1892,7 @@ document.addEventListener('click',e=>{
  else if(a==='mail-link'&&g){const sel=$('#ml-'+t.dataset.i),ci=sel?+sel.value:-1,c=(g.carts||[])[ci];if(!c)return;c.ord=t.dataset.o;delete c.ordAuto;applyMail(g);saveG(g,0);toast('已配對到第 '+(ci+1)+' 車');render()}
  else if(a==='signout'){firebase.auth().signOut()}
  else if(a==='lim-rules'&&g){limModal(g)}
- else if(a==='lim-split'&&g){const before=plain(g);hide();const lost=autoSplit(g);touch(g,0);toast(`已依限購規則分成 ${g.carts.length} 車`+(lost?`，原本第 ${g.carts.length+1} 車之後的 ${lost} 個官網訂單編號已拿掉`:''),()=>{G.set(g.id,before);saveG(before,0);render()})}
+ else if(a==='lim-split'&&g){const before=plain(g);hide();const lost=(delete g.manCart,autoSplit(g));touch(g,0);toast(`已依限購規則分成 ${g.carts.length} 車`+(lost?`，原本第 ${g.carts.length+1} 車之後的 ${lost} 個官網訂單編號已拿掉`:''),()=>{G.set(g.id,before);saveG(before,0);render()})}
  else if(a==='lim-auto'&&g){let n=0;const bySer=new Map();for(const it of g.items||[]){const k=seriesOf(it);if(!bySer.has(k))bySer.set(k,[]);bySer.get(k).push(it)}
   for(const list of bySer.values()){const isBox=it=>/box|盒/i.test(variantOf(it)||it.name),bx=list.filter(isBox),sg=list.filter(it=>!isBox(it));if(!bx.length||!sg.length)continue;bx.forEach(it=>{it.mode='BOX';if(!it.lim)it.lim=1});sg.forEach(it=>{it.mode='單抽'});n++}
   touch(g,0);limModal(g);toast(n?`已設定 ${n} 個系列，BOX 預設限購 1，請在下方填單抽的限購數`:'沒有同時有 BOX 和單抽的系列')}
@@ -1889,7 +1900,7 @@ document.addEventListener('click',e=>{
    if(g.pub){g.pub=false;touch(g,0);pubDel(g.id);toast('這團已經不公開，公開頁上不會再出現')}
    else{g.pub=true;G.set(g.id,g);saveG(g,0);render();pubRef(g.id).set(pubDoc(g)).then(()=>{copy(pubLink(),'已公開這團的進度，公開頁連結已複製')}).catch(e=>{g.pub=false;touch(g,0);toast((e&&e.code)==='permission-denied'?'公開頁還沒開好：請先到 Firebase 貼上新的安全規則（README 有寫）':'公開失敗，請檢查網路後再試')})}}
   else if(a==='pub-link'){copy(pubLink(),'公開頁連結已複製，所有公開中的團都在同一個連結')}
-  else if(a==='auto-split'&&g){const before=plain(g),lost=autoSplit(g);touch(g,0);toast(`已分成 ${g.carts.length} 車`+(lost?`，原本第 ${g.carts.length+1} 車之後的 ${lost} 個官網訂單編號已拿掉`:''),()=>{G.set(g.id,before);saveG(before,0);render()})}
+  else if(a==='auto-split'&&g){const before=plain(g),lost=(delete g.manCart,autoSplit(g));touch(g,0);toast(`已分成 ${g.carts.length} 車`+(lost?`，原本第 ${g.carts.length+1} 車之後的 ${lost} 個官網訂單編號已拿掉`:''),()=>{G.set(g.id,before);saveG(before,0);render()})}
  else if(a==='add-cart'&&g){(g.carts=g.carts||[]).push({done:false});touch(g,0)}
  else if(a==='del-cart'&&g){const ci=+t.dataset.ci,before=plain(g);g.carts.splice(ci,1);for(const it of g.items||[]){if(it.cq)it.cq.splice(ci,1);if(it.cz)it.cz.splice(ci,1)}touch(g,0);toast(`已刪除第 ${ci+1} 車`,()=>{G.set(g.id,before);saveG(before,0);render()})}
  else if(a==='cart-done'&&g){g.carts[+t.dataset.ci].done=t.checked;touch(g,0)}
@@ -1968,9 +1979,9 @@ document.addEventListener('change',e=>{
  if(g&&t.dataset.ser&&t.dataset.sf){if(t.value.trim()==='')return;const k=t.dataset.ser,f=t.dataset.sf,v=num(t.value);
   for(const it of g.items||[]){if(seriesOf(it)!==k)continue;if(f==='price'){const p=ic(g,it);if(v===p.auto)it.auto=true;else{it.auto=false;it.price=v}}else{const keep=it.auto?null:num(it.price);it[f]=v;if(keep!==null)it.price=keep}}
   touch(g);return}
- if(g&&t.dataset.q!==undefined&&t.dataset.c){const b=g.buyers.find(x=>x.cid===t.dataset.c);if(!b)return;const txt=t.value.trim(),v=Math.max(0,Math.round(num(txt))),k=t.dataset.it;b.q=b.q||{};b.z=b.z||{};if(v){b.q[k]=v;delete b.z[k]}else{delete b.q[k];if(txt!=='')b.z[k]=1;else delete b.z[k]}touch(g);return}
+ if(g&&t.dataset.q!==undefined&&t.dataset.c){const b=g.buyers.find(x=>x.cid===t.dataset.c);if(!b)return;const txt=t.value.trim(),v=Math.max(0,Math.round(num(txt))),k=t.dataset.it;b.q=b.q||{};b.z=b.z||{};if(v){b.q[k]=v;delete b.z[k]}else{delete b.q[k];if(txt!=='')b.z[k]=1;else delete b.z[k]}autoCart(g);touch(g);return}
  if(g&&t.dataset.sq!==undefined){const it=g.items.find(i=>i.id===t.dataset.it);if(!it)return;it.cq=[Math.max(0,Math.round(num(t.value)))];g.carts=[{done:true}];touch(g);return}
- if(g&&t.dataset.cq!==undefined){const it=g.items.find(i=>i.id===t.dataset.it);if(!it)return;const ci=+t.dataset.ci;it.cq=it.cq||[];while(it.cq.length<(g.carts||[]).length)it.cq.push(0);const txt=t.value.trim(),v=Math.max(0,Math.round(num(txt)));it.cq[ci]=v;it.cz=it.cz||[];while(it.cz.length<=ci)it.cz.push(0);it.cz[ci]=(!v&&txt!=='')?1:0;touch(g);return}
+ if(g&&t.dataset.cq!==undefined){const it=g.items.find(i=>i.id===t.dataset.it);if(!it)return;const ci=+t.dataset.ci;it.cq=it.cq||[];while(it.cq.length<(g.carts||[]).length)it.cq.push(0);const txt=t.value.trim(),v=Math.max(0,Math.round(num(txt)));it.cq[ci]=v;it.cz=it.cz||[];while(it.cz.length<=ci)it.cz.push(0);it.cz[ci]=(!v&&txt!=='')?1:0;if(!g.manCart){g.manCart=1;toast('你手動改了分車，之後加客人或改數量就不會自動分車；按「自動分車」可以恢復')}touch(g);return}
  if(g&&t.dataset.cf){const c=g.carts[+t.dataset.ci];if(!c)return;c[t.dataset.cf]=t.value.trim()===''?'':num(t.value);touch(g);return}
  if(g&&t.dataset.gf){const k=t.dataset.gf;g[k]=k==='limit'?Math.max(1,Math.round(num(t.value))):(t.value.trim()===''?'':num(t.value));touch(g);return}
  if(g&&t.dataset.bf&&t.dataset.c){const b=g.buyers.find(x=>x.cid===t.dataset.c);if(!b)return;const k=t.dataset.bf;b[k]=k==='paid'?num(t.value):t.value;touch(g);return}
