@@ -798,7 +798,7 @@ a{color:var(--blu)}
 .sb.bo .th-l{flex:1;min-height:0;overflow-y:auto;list-style:none;margin:0 -20px;padding:0 20px 12px;border-top:1px solid var(--line)}
 .thr{display:grid;gap:6px;padding:12px 0;border-bottom:1px solid var(--line)}
 .thr.on{background:color-mix(in srgb,var(--yel) 18%,var(--bg));margin:0 -20px;padding:12px 20px}
-.thr.done{opacity:.55}
+.thr.seen{background:var(--pan);margin:0 -20px;padding:12px 20px}.thr.seen.on{background:color-mix(in srgb,var(--yel) 18%,var(--bg))}.thr.done{opacity:.6}.th-nb{width:20px;height:20px;flex:none}
 .th-new{font-size:11px;font-weight:700;color:#101418;background:var(--yel);border-radius:6px;padding:0 6px}
 .th-h{display:flex;align-items:center;gap:8px;cursor:pointer;flex-wrap:wrap}.th-h input{width:20px;height:20px;flex:none}.th-h b{font-size:15px}.th-h small{color:var(--mut);font-size:12px}
 .th-m{display:flex;gap:6px;flex-wrap:wrap}.th-c{font-size:12px;color:var(--mut);background:var(--pan);border-radius:6px;padding:1px 8px}
@@ -1271,19 +1271,20 @@ function thHelp(kind){const x=thSrc(),cb=x?esc(x.url):'（你的信件腳本網�
  if(kind==='threads_no_app')return `<p class="note" style="margin:0">還沒設定 Threads 應用程式。照下面做一次就好（免費，不用送審）：</p>${steps}`;
  if(kind==='threads_not_connected')return `<p class="note" style="margin:0">Threads 帳號還沒連接，或授權已過期。按下面的按鈕授權一次。第一次設定的話，請先照步驟做：</p><div class="row"><button class="btn sm pri" data-act="th-auth">連接 Threads 帳號</button></div><details class="info"><summary>第一次設定的步驟</summary>${steps}</details>`;
  return ''}
-function thShow(g){const d=draft,R=d.rows||[],sel=R.filter(r=>r.on).length;
+function thShow(g){const d=draft,inGrp=r=>!!(r.cid&&(g.buyers||[]).some(b=>b.cid===r.cid)),lk=r=>r.done||inGrp(r);for(const r of d.rows||[])if(lk(r))r.on=false;
+ const rk=r=>lk(r)?2:r.fresh?0:1,R=(d.rows||[]).map((r,i)=>[r,i]).sort((a,b)=>rk(a[0])-rk(b[0])||a[1]-b[1]).map(x=>x[0]),sel=R.filter(r=>r.on).length;
  const msg={nosrc:'要先到「設定 → 信件追蹤」填入腳本網址和密鑰，Threads 留言是透過同一份腳本讀的。',unauthorized:'信件追蹤的密鑰不正確，請到「設定 → 信件追蹤」確認。',net:'連不上腳本，請確認網址，或稍後再試。',old:'腳本還是舊版。請把 GitHub 上最新的 gas/Code.gs 貼進 Apps Script，再按「部署 → 管理部署 → 編輯 → 新版本」。',threads_bad_link:'看不懂這個連結，請貼 Threads 貼文的網址（分享連結也可以）。',threads_not_found:'在你的帳號找不到這篇貼文。只能讀你自己發的貼文。',threads_failed:(/權限|permission|external_request|UrlFetchApp/i.test(d.detail||'')?'腳本還沒有連到外部網站的權限。帳本現在用的是'+thWho()+'。請到「部署 → 管理部署」找部署 ID 結尾一樣的那份腳本，確認右上角是部署它的 Google 帳號，在那份執行 setupThreadsTrigger 並允許，再按「編輯 → 新版本 → 部署」。':'Threads 讀取失敗'+(d.detail?'：'+esc(d.detail):'')+'。'),bad:'腳本回傳的資料看不懂，請確認腳本是最新版。'}[d.err]||'';
  const help=thHelp(d.err);
- const row=r=>{const c=r.cid?CU[r.cid]:null,inG=r.cid&&(g.buyers||[]).some(b=>b.cid===r.cid);
-  return `<li class="thr${r.done?' done':''}${r.on?' on':''}"><label class="th-h"><input type="checkbox" data-thon="${esc(r.id)}" ${r.on?'checked':''} ${r.done?'disabled':''}><b>${esc(r.name)}</b>${r.fresh&&!r.done?'<span class="th-new">新</span>':''}<small>@${esc(r.user)}${r.time?' · '+esc(String(r.time).slice(5,16).replace('T',' ')):''}</small></label>
-  <div class="th-m"><span class="th-c">${r.done?'已加入過':c?(inG?'已在這團，數量會加上去':'老客人'+(c.channel?'・'+esc(c.channel):'')):'新客人，會建立客人資料（來源 Threads）'}</span>${r.split===false?'<span class="th-c">不均分境內運</span>':''}${r.hidden?'<span class="th-c">已隱藏的留言</span>':''}</div>
+ const row=r=>{const c=r.cid?CU[r.cid]:null,inG=inGrp(r),L=lk(r);
+  return `<li class="thr${L?' done':''}${!r.fresh||L?' seen':''}${r.on?' on':''}"><label class="th-h">${L?'<span class="th-nb"></span>':`<input type="checkbox" data-thon="${esc(r.id)}" ${r.on?'checked':''}>`}<b>${esc(r.name)}</b>${r.fresh&&!L?'<span class="th-new">新</span>':''}<small>@${esc(r.user)}${r.time?' · '+esc(String(r.time).slice(5,16).replace('T',' ')):''}</small></label>
+  <div class="th-m"><span class="th-c">${r.done?'已加入過':c?(inG?'已在這團':'老客人'+(c.channel?'・'+esc(c.channel):'')):'新客人，會建立客人資料（來源 Threads）'}</span>${r.split===false?'<span class="th-c">不均分境內運</span>':''}${r.hidden?'<span class="th-c">已隱藏的留言</span>':''}</div>
   ${r.items.length?`<ul class="th-i">${r.items.map(x=>`<li><span>${esc(x.it.name)}</span><b class="n">× ${x.q}</b></li>`).join('')}</ul>`:'<p class="th-bad">沒有認出品項</p>'}
   ${r.bad.length?`<p class="th-bad">${r.bad.map(esc).join('<br>')}</p>`:''}
   <details class="th-raw"><summary>原始留言</summary><pre>${esc(r.text)}</pre></details></li>`};
  show(`${shead('從 Threads 帶入')}<div class="sb bo">
  <div class="row" style="flex-wrap:nowrap;gap:8px"><input class="in" id="th-u" style="flex:1;min-width:0" inputmode="url" placeholder="貼上 Threads 開團貼文的網址" value="${esc(d.url)}" aria-label="Threads 貼文網址"><button class="btn pri" data-act="th-load" ${d.busy?'disabled':''}>${d.busy?'讀取中…':'讀取留言'}</button></div>
  ${msg?`<p class="th-bad" style="margin:0">${msg}</p>`:''}${help}
- ${d.rows?(R.length?`<div class="row" style="gap:8px;align-items:center"><span class="note" style="margin:0">讀到 ${R.length} 則留言。Threads 不提供按讚資料，請勾選你要加進團的留言。</span><span class="sp"></span><button class="btn sm" data-act="th-all">全選還沒加的</button></div><ul class="th-l" id="th-l">${R.map(row).join('')}</ul>`:'<p class="mut" style="margin:0">這篇貼文還沒有別人的留言。</p>'):''}
+ ${d.rows?(R.length?`<div class="row" style="gap:8px;align-items:center"><span class="note" style="margin:0">讀到 ${R.length} 則留言，沒看過的排在最前面，灰底是看過或已在團內的。Threads 不提供按讚資料，請勾選你要加進團的留言。</span><span class="sp"></span><button class="btn sm" data-act="th-all">全選還沒加的</button></div><ul class="th-l" id="th-l">${R.map(row).join('')}</ul>`:'<p class="mut" style="margin:0">這篇貼文還沒有別人的留言。</p>'):''}
  </div><footer class="sf stk"><span class="bo-sum" role="status">${sel?'已勾選 '+sel+' 則':''}</span><span class="sp"></span><button class="btn" data-act="close">取消</button>${(d.rows||[]).some(r=>r.fresh&&!r.done)?'<button class="btn" data-act="th-seen">全部標為已看過</button>':''}<button class="btn pri" data-act="th-ok" ${sel?'':'disabled'}>加入勾選的留言</button></footer>`,'bo');
  if(!d.rows&&!d.busy)setTimeout(()=>$('#th-u')?.focus(),30)}
 async function thLoad(g){const d=draft;d.url=String($('#th-u')?.value||d.url||'').trim();if(!d.url){$('#th-u')?.focus();return}
@@ -1983,7 +1984,7 @@ document.addEventListener('click',e=>{
  else if(a==='th-open'&&g){draft={k:'th',gid:g.id,url:(g.thr&&g.thr.url)||'',rows:null,err:'',busy:false};thShow(g);if(draft.url)thLoad(g)}
  else if(a==='th-seen'&&g&&draft&&draft.k==='th'){const ids=(draft.rows||[]).map(r=>r.id);g.thr={...(g.thr||{}),url:draft.url,seen:[...new Set([...((g.thr&&g.thr.seen)||[]),...ids])].slice(-800)};delete THNEW[g.id];hide();touch(g,0);toast('留言都標為已看過了')}
  else if(a==='th-load'&&g&&draft&&draft.k==='th'){thLoad(g)}
- else if(a==='th-all'&&g&&draft&&draft.k==='th'){for(const r of draft.rows||[])if(!r.done&&r.items.length)r.on=true;thShow(g)}
+ else if(a==='th-all'&&g&&draft&&draft.k==='th'){for(const r of draft.rows||[])if(!r.done&&r.items.length&&!(r.cid&&(g.buyers||[]).some(b=>b.cid===r.cid)))r.on=true;thShow(g)}
  else if(a==='th-auth'&&draft&&draft.k==='th'){const w=window.open('','_blank');thCall({a:'thauth'}).then(j=>{if(j.url){if(w)w.location=j.url;else location.href=j.url;toast('在 Threads 頁面按允許後，回來按「讀取留言」')}else{if(w)w.close();draft.err=j.error||'bad';thShow(g)}}).catch(e=>{if(w)w.close();draft.err=e.message;thShow(g)})}
  else if(a==='th-ok'&&g&&draft&&draft.k==='th'){const d=draft,R=(d.rows||[]).filter(r=>r.on&&!r.done);if(!R.length)return;const before=plain(g);let n=0,q=0,nc=0;
   for(const r of R){let cid=r.cid||thCustFor(r.user,r.name);
