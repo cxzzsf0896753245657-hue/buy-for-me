@@ -772,9 +772,13 @@ a{color:var(--blu)}
 
 /* 品項欄分層：系列標題和單品同字級粗體，款式小一號灰字；系列整塊淡藍底 */
 :root{--sgb:color-mix(in srgb,var(--blu) 7%,var(--bg));--sgb2:color-mix(in srgb,var(--blu) 12%,var(--bg))}
-.grid:is(.items,.mx) tr:is(.ser,.var):not(.bad)>td:not(.bp):not(.bc){background:var(--sgb)}
-.grid:is(.items,.mx) tr:is(.ser,.var):not(.bad)>td.bi{background:var(--sgb2)}
-.grid:is(.items,.mx) tbody tr:is(.ser,.var):not(.bad):hover>td:not(.bp):not(.bc){background:var(--sgb2)}
+.grid:is(.items,.mx) tr.var:not(.bad)>td:not(.bp):not(.bc){background:var(--sgb)}
+.grid:is(.items,.mx) tr.var:not(.bad)>td.bi{background:var(--sgb2)}
+.grid:is(.items,.mx) tbody tr.var:not(.bad):hover>td:not(.bp):not(.bc){background:var(--sgb2)}
+.grid:is(.items,.mx) tr.ser:not(.bad)>td:not(.bp):not(.bc):not(.bi){background:var(--bg)}
+.grid.items tr.ser td.st{text-align:left;white-space:nowrap}
+.grid.items tr.ser td.st .cell.sn{text-align:left!important}
+@supports (field-sizing:content){.grid.items tr.ser td.st .cell.sn{width:auto;field-sizing:content;min-width:3em;max-width:12em}}
 .grid:is(.items,.mx) tr.ser>td{border-top:2px solid color-mix(in srgb,var(--blu) 30%,var(--line))}
 .grid.items td.st .cell.nm,.grid.items tr.ser td.st .cell.sn{font-size:15px;font-weight:700;color:var(--ink)}
 .grid.items tr.var td.st .cell.nm{font-size:13px;font-weight:400;color:var(--mut)}
@@ -784,7 +788,7 @@ a{color:var(--blu)}
 .cql .cqh b,.cql .cq:not(.v) .nm{font-size:15px;font-weight:700;color:var(--ink)}
 .cql .cq.v .nm{font-size:13px;font-weight:400;color:var(--mut)}
 .cql .cq.v.on .nm{font-weight:700;color:var(--ink)}
-.cql .cqh,.cql .cq.v{background:var(--sgb);margin-left:-8px;margin-right:-8px;padding-left:8px;padding-right:8px}
+.cql .cq.v{background:var(--sgb);margin-left:-8px;margin-right:-8px;padding-left:8px;padding-right:8px}
 .cql .cq.v{padding-left:20px}
 .cql .cqh{border-top:2px solid color-mix(in srgb,var(--blu) 30%,var(--line));padding-top:8px}
 .cql .cqh:first-child{border-top:0;padding-top:6px}
