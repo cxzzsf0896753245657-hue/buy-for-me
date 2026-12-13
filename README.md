@@ -71,6 +71,7 @@
 ## 其他自動功能
 
 - **官網信件和賣貨便訂單**：`gas/Code.gs` 是放在 Google Apps Script 的小程式，只讀指定寄件人的信，回傳訂單編號、品項、金額、物流單號和狀態，不含姓名、地址、電話。密鑰放在 Apps Script 的「指令碼屬性」裡的 `TOKEN`，不寫在程式碼裡。網址和密鑰填在帳本的 **設定 → 信件追蹤**，可以加好幾個信箱，每個信箱各自部署一份腳本。
+- **從 Threads 帶入開團留言**：在團的「客人下單」按「從 Threads 帶入」，貼上你自己的開團貼文網址，帳本會透過同一份信件腳本讀取底下的留言，認出暱稱、品項、數量和可均分境內運，列成清單讓你勾選後加入（Threads 官方 API 不提供「誰按讚」，所以用勾選代替）。只讀你自己貼文的回覆，不會發文或回覆。第一次要在 Meta 開發者後台建立 Threads 應用程式（免費，自己當測試人員不用送審），把 `THREADS_APP_ID`、`THREADS_APP_SECRET` 放進 Apps Script 的指令碼屬性，再在帳本按「連接 Threads 帳號」。授權後的權杖存在指令碼屬性 `THREADS_TOKEN`，每週自動延長，不寫進程式碼。
 - **自動部署信件腳本**（可不用）：`.github/workflows/deploy-gas.yml` 會在 `gas/` 有改動時用 clasp 推到 Apps Script。要用的話，在 GitHub 的 Secrets 放 `CLASPRC_JSON`（第二個信箱放 `CLASPRC_JSON_2`），Variables 放 `SCRIPT_ID`／`SCRIPT_ID_2`。沒設定就會略過，改用手動貼上。
 - **每日匯率**：`.github/workflows/fx.yml` 每天抓一次匯率存成 `fx.json`，帳本開啟時自動帶入。已經開的團用開團當時記下的匯率，不會跟著變。
 

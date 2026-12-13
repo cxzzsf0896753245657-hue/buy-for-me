@@ -793,6 +793,18 @@ a{color:var(--blu)}
 .cql .cqh{border-top:2px solid color-mix(in srgb,var(--blu) 30%,var(--line));padding-top:8px}
 .cql .cqh:first-child{border-top:0;padding-top:6px}
 .cql .cq.v+.cq:not(.v),.cql .cq.v+.cqh{border-top:1px solid color-mix(in srgb,var(--blu) 30%,var(--line))}
+
+/* Threads 留言帶入 */
+.sb.bo .th-l{flex:1;min-height:0;overflow-y:auto;list-style:none;margin:0 -20px;padding:0 20px 12px;border-top:1px solid var(--line)}
+.thr{display:grid;gap:6px;padding:12px 0;border-bottom:1px solid var(--line)}
+.thr.on{background:color-mix(in srgb,var(--yel) 18%,var(--bg));margin:0 -20px;padding:12px 20px}
+.thr.done{opacity:.55}
+.th-h{display:flex;align-items:center;gap:8px;cursor:pointer;flex-wrap:wrap}.th-h input{width:20px;height:20px;flex:none}.th-h b{font-size:15px}.th-h small{color:var(--mut);font-size:12px}
+.th-m{display:flex;gap:6px;flex-wrap:wrap}.th-c{font-size:12px;color:var(--mut);background:var(--pan);border-radius:6px;padding:1px 8px}
+.th-i{list-style:none;margin:0;padding:0 0 0 28px;display:grid;gap:2px}.th-i li{display:flex;gap:8px;font-size:14px}.th-i li span{flex:1;min-width:0}
+.th-bad{color:var(--red);font-size:13px;margin:0 0 0 28px}
+.th-raw{margin-left:28px;font-size:12px;color:var(--mut)}.th-raw pre{white-space:pre-wrap;font:inherit;margin:4px 0 0}
+.th-steps{margin:0;padding-left:1.4em;font-size:13px;display:grid;gap:6px;color:var(--ink)}.th-cb{word-break:break-all;font-size:12px;background:var(--pan);padding:2px 6px;border-radius:6px;user-select:all}
 </style>
 <div class="ov" id="ov" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t" id="sheet"></div></div>
 <div class="toast" id="toast" hidden><span id="toast-t"></span><button id="toast-u" hidden>復原</button></div>
@@ -1232,6 +1244,45 @@ function tItems(g,s){
   <button class="btn sm" style="margin-top:10px" data-act="bulk-items">從官網整段貼上</button></section>
  </aside></div>`;
 }
+// Threads 開團留言：透過第一個信件腳本讀你自己貼文底下的回覆，列成清單讓你勾選（Threads 不提供「誰按讚」，所以用勾選代替）
+function thSrc(){return MS().find(x=>x.url&&x.key)}
+async function thCall(params){const x=thSrc();if(!x)throw new Error('nosrc');const u=new URL(x.url);u.searchParams.set('k',x.key);for(const [k,v] of Object.entries(params))u.searchParams.set(k,v);
+ let r;try{r=await fetch(u.toString())}catch(e){throw new Error('net')}const j=await r.json().catch(()=>({error:'bad'}));return j}
+function thCustFor(user,name){const u=String(user||'').toLowerCase();
+ if(u){const re=new RegExp('threads\\.(net|com)/@'+u.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![\\w.])','i');const id=Object.keys(CU).find(k=>re.test(String(CU[k].url||'')+' '+String(CU[k].contact||'')));if(id)return id}
+ return (name&&findCust(name))||(u&&findCust(u))||''}
+function thRows(g,replies){const done=new Set((g.thr&&g.thr.done)||[]);
+ return replies.map(r=>{const P=parseOrders(g,r.text),items=[],bad=[];let name='',split;for(const c of P){if(!name&&c.name)name=c.name;items.push(...c.items);bad.push(...c.bad);if(c.split!==undefined)split=c.split}
+  if(split===undefined){const m=String(r.text).match(/可均分[^\n]*?[:：]\s*(.+)/);if(m)split=/否|不/.test(m[1])?false:/是|可|好|ok|[Yy]/i.test(m[1])?true:undefined}
+  name=name||r.user;return{id:r.id,user:r.user,text:r.text,time:r.time,hidden:r.hidden,name,items,bad,split,cid:thCustFor(r.user,name),done:done.has(r.id),on:false}})}
+function thHelp(kind){const x=thSrc(),cb=x?esc(x.url):'（你的信件腳本網址）';
+ const steps=`<ol class="th-steps"><li>到 developers.facebook.com 用 Facebook 登入，按「我的應用程式 → 建立應用程式」，使用案例選「存取 Threads API」。</li><li>在「使用案例 → 自訂 → 權限」加上 <b>threads_basic</b> 和 <b>threads_read_replies</b>。</li><li>在同一頁的「設定」，三個網址欄（重新導向回呼、解除安裝、刪除）都填你的腳本網址：<br><code class="th-cb">${cb}</code></li><li>「應用程式角色 → 角色 → 新增成員」選「Threads 測試人員」，填你的 Threads 帳號；再到 Threads 的「設定 → 帳號 → 網站權限 → 邀請」按接受。</li><li>在「應用程式設定 → 基本資料」找到 <b>Threads 應用程式編號</b> 和 <b>Threads 應用程式密鑰</b>，貼到 Apps Script「專案設定 → 指令碼屬性」，名稱分別是 <b>THREADS_APP_ID</b>、<b>THREADS_APP_SECRET</b>。</li><li>回來按「連接 Threads 帳號」，在 Threads 頁面按允許。</li></ol>`;
+ if(kind==='threads_no_app')return `<p class="note" style="margin:0">還沒設定 Threads 應用程式。照下面做一次就好（免費，不用送審）：</p>${steps}`;
+ if(kind==='threads_not_connected')return `<p class="note" style="margin:0">Threads 帳號還沒連接，或授權已過期。按下面的按鈕授權一次。第一次設定的話，請先照步驟做：</p><div class="row"><button class="btn sm pri" data-act="th-auth">連接 Threads 帳號</button></div><details class="info"><summary>第一次設定的步驟</summary>${steps}</details>`;
+ return ''}
+function thShow(g){const d=draft,R=d.rows||[],sel=R.filter(r=>r.on).length;
+ const msg={nosrc:'要先到「設定 → 信件追蹤」填入腳本網址和密鑰，Threads 留言是透過同一份腳本讀的。',unauthorized:'信件追蹤的密鑰不正確，請到「設定 → 信件追蹤」確認。',net:'連不上腳本，請確認網址，或稍後再試。',old:'腳本還是舊版。請把 GitHub 上最新的 gas/Code.gs 貼進 Apps Script，再按「部署 → 管理部署 → 編輯 → 新版本」。',threads_bad_link:'看不懂這個連結，請貼 Threads 貼文的網址（分享連結也可以）。',threads_not_found:'在你的帳號找不到這篇貼文。只能讀你自己發的貼文。',threads_failed:'Threads 讀取失敗'+(d.detail?'：'+esc(d.detail):'')+'。',bad:'腳本回傳的資料看不懂，請確認腳本是最新版。'}[d.err]||'';
+ const help=thHelp(d.err);
+ const row=r=>{const c=r.cid?CU[r.cid]:null,inG=r.cid&&(g.buyers||[]).some(b=>b.cid===r.cid);
+  return `<li class="thr${r.done?' done':''}${r.on?' on':''}"><label class="th-h"><input type="checkbox" data-thon="${esc(r.id)}" ${r.on?'checked':''} ${r.done?'disabled':''}><b>${esc(r.name)}</b><small>@${esc(r.user)}${r.time?' · '+esc(String(r.time).slice(5,16).replace('T',' ')):''}</small></label>
+  <div class="th-m"><span class="th-c">${r.done?'已加入過':c?(inG?'已在這團，數量會加上去':'老客人'+(c.channel?'・'+esc(c.channel):'')):'新客人，會建立客人資料（來源 Threads）'}</span>${r.split===false?'<span class="th-c">不均分境內運</span>':''}${r.hidden?'<span class="th-c">已隱藏的留言</span>':''}</div>
+  ${r.items.length?`<ul class="th-i">${r.items.map(x=>`<li><span>${esc(x.it.name)}</span><b class="n">× ${x.q}</b></li>`).join('')}</ul>`:'<p class="th-bad">沒有認出品項</p>'}
+  ${r.bad.length?`<p class="th-bad">${r.bad.map(esc).join('<br>')}</p>`:''}
+  <details class="th-raw"><summary>原始留言</summary><pre>${esc(r.text)}</pre></details></li>`};
+ show(`${shead('從 Threads 帶入')}<div class="sb bo">
+ <div class="row" style="flex-wrap:nowrap;gap:8px"><input class="in" id="th-u" style="flex:1;min-width:0" inputmode="url" placeholder="貼上 Threads 開團貼文的網址" value="${esc(d.url)}" aria-label="Threads 貼文網址"><button class="btn pri" data-act="th-load" ${d.busy?'disabled':''}>${d.busy?'讀取中…':'讀取留言'}</button></div>
+ ${msg?`<p class="th-bad" style="margin:0">${msg}</p>`:''}${help}
+ ${d.rows?(R.length?`<div class="row" style="gap:8px;align-items:center"><span class="note" style="margin:0">讀到 ${R.length} 則留言。Threads 不提供按讚資料，請勾選你要加進團的留言。</span><span class="sp"></span><button class="btn sm" data-act="th-all">全選還沒加的</button></div><ul class="th-l" id="th-l">${R.map(row).join('')}</ul>`:'<p class="mut" style="margin:0">這篇貼文還沒有別人的留言。</p>'):''}
+ </div><footer class="sf stk"><span class="bo-sum" role="status">${sel?'已勾選 '+sel+' 則':''}</span><span class="sp"></span><button class="btn" data-act="close">取消</button><button class="btn pri" data-act="th-ok" ${sel?'':'disabled'}>加入勾選的留言</button></footer>`,'bo');
+ if(!d.rows&&!d.busy)setTimeout(()=>$('#th-u')?.focus(),30)}
+async function thLoad(g){const d=draft;d.url=String($('#th-u')?.value||'').trim();if(!d.url){$('#th-u')?.focus();return}
+ d.busy=true;d.err='';d.detail='';thShow(g);let j;
+ try{j=await thCall({a:'threads',u:d.url})}catch(e){j={error:e.message}}
+ if(draft!==d)return;d.busy=false;
+ if(j.error){d.err=j.error;d.detail=j.detail||'';d.rows=null}
+ else if(!Array.isArray(j.replies)){d.err='old';d.rows=null}
+ else{const gg=G.get(d.gid)||g;d.rows=thRows(gg,j.replies);d.post=j.post||{}}
+ thShow(G.get(d.gid)||g)}
 function parseOrders(g,text){
  const its=g.items||[],nz=t=>String(t).replace(/[\s\u3000]+/g,'').toLowerCase();
  const find=t=>{const k=nz(t);if(!k)return{};let m=its.filter(it=>nz(it.name)===k);if(!m.length)m=its.filter(it=>nz(it.name).includes(k)||k.includes(nz(it.name)));return m.length===1?{it:m[0]}:{amb:m.length}};
@@ -1276,7 +1327,7 @@ function tOrders(g,s){
  const its=byName(g.items),B=s.B,mode=ui.omode||(innerWidth<760?'cust':'grid');
  const seg=`<div class="seg"><button data-act="omode" data-m="grid" aria-pressed="${mode==='grid'}">表格</button><button data-act="omode" data-m="cust" aria-pressed="${mode==='cust'}">依客人</button></div>`;
  if(mode==='cust')return tOrdersCust(g,s,seg);
- return `<div class="tools">${seg}<button class="btn sm pri" data-act="bo-open">＋ 加入客人</button><button class="btn sm" data-act="paste-order">貼上喊單</button></div>
+ return `<div class="tools">${seg}<button class="btn sm pri" data-act="bo-open">＋ 加入客人</button><button class="btn sm" data-act="paste-order">貼上喊單</button><button class="btn sm" data-act="th-open">從 Threads 帶入</button></div>
  ${its.length?`<p class="note" style="margin:0 0 8px">點格子直接輸入數量，Enter 往下一個品項、Tab 往右換下一位客人；點客人名字會打開視窗，可以一次改他所有的數量。</p><div class="tw mxw" data-scroll="orders"><table class="grid mx"><thead><tr data-dgrp><th class="st">品項</th><th class="r">團價</th><th class="r">需求</th>${B.map(x=>`<th class="bh" data-dc="${esc(x.b.cid)}" title="按住拖曳可調整順序"><button data-act="bo-edit" data-c="${esc(x.b.cid)}" title="${esc(cname(x.b.cid))}">${esc(cname(x.b.cid))}</button><small class="src">${esc(CU[x.b.cid]?.channel||(x.b.cid===SELF?'':'未填來源'))}</small></th>`).join('')}<th class="addc" rowspan="2"></th></tr>
  <tr class="th2"><th class="st">應付金額</th><th></th><th class="r n">${s.qty}</th>${B.map(x=>`<th class="n bpay">${x.b.cid===SELF?'自留':`<span style="display:block">${nt(x.rev)}</span>`+(x.dom?`<small style="display:block;font-weight:500">含境內 ${nt(x.dom)}</small>`:'')}</th>`).join('')}</tr></thead>
  <tbody>
@@ -1288,7 +1339,7 @@ function cqRow(it,cur,s,label,noPrice,v){const q=num(cur.b.q?.[it.id]),c=esc(cur
  return `<li class="cq${v?' v':''}${q?' on':''}"><span class="nm" title="${esc(it.name)}">${esc(label)}</span>${noPrice?'':`<small class="pr n">${nt(s.P[it.id].price)}</small>`}<span class="stp"><button data-act="qstep" data-it="${i}" data-c="${c}" data-d="-1" aria-label="減少 ${esc(it.name)}" ${q?'':'disabled'}>−</button><b class="n">${q}</b><button data-act="qstep" data-it="${i}" data-c="${c}" data-d="1" aria-label="增加 ${esc(it.name)}">＋</button></span></li>`}
 function tOrdersCust(g,s,seg){
  const its=byName(g.items),B=s.B,cur=B.find(x=>x.b.cid===ui.ob)||B[0];
- return `<div class="tools">${seg}<button class="btn sm pri" data-act="bo-open">＋ 加入客人</button><button class="btn sm" data-act="paste-order">貼上喊單</button></div>
+ return `<div class="tools">${seg}<button class="btn sm pri" data-act="bo-open">＋ 加入客人</button><button class="btn sm" data-act="paste-order">貼上喊單</button><button class="btn sm" data-act="th-open">從 Threads 帶入</button></div>
  ${B.length?`<div class="seg" data-dgrp style="margin-bottom:14px">${B.map(x=>`<button data-act="ob" data-c="${esc(x.b.cid)}" data-dc="${esc(x.b.cid)}" aria-pressed="${x===cur}">${esc(cname(x.b.cid))}${x.qty?`<em>${x.qty}</em>`:''}</button>`).join('')}</div>`:''}
  ${cur?`<div class="card"><h2>${esc(cname(cur.b.cid))}<small>${CU[cur.b.cid]?.channel?esc(CU[cur.b.cid].channel)+' · ':''}${cur.qty} 件 · ${cur.b.cid===SELF?'自留':'應付 '+nt(cur.rev)+(cur.dom?'（含境內 '+nt(cur.dom)+'）':'')}</small></h2><div class="row" style="margin:-4px 0 6px"><button class="btn sm" data-act="bo-edit" data-c="${esc(cur.b.cid)}">用視窗修改</button>${cur.b.cid===SELF?'':`<button class="btn sm" data-act="dsplit" data-c="${esc(cur.b.cid)}" aria-pressed="${cur.b.split!==false}">可均分境內：${cur.b.split===false?'否':'是'}</button>`}</div>
  ${its.length?`<ul class="cql">${seriesGroups(its).map(sg=>{const ps=[...new Set(sg.list.map(it=>s.P[it.id].price))],one=ps.length===1;return (sg.multi?`<li class="cqh"><b>${esc(sg.k)}</b><small>${sg.list.length} 款${one?' · '+nt(ps[0]):''}</small></li>`:'')+sg.list.map(it=>cqRow(it,cur,s,sg.multi?variantOf(it):it.name,sg.multi&&one,sg.multi)).join('')}).join('')}</ul>`:'<p class="mut">先到「品項定價」加入品項。</p>'}</div>`:'<div class="empty"><p>先加入客人，再幫他點選要買的品項。</p></div>'}`;
@@ -1918,6 +1969,18 @@ document.addEventListener('click',e=>{
  else if(a==='add-item'&&g){const n=$('#ni-name').value.trim();if(!n){$('#ni-name').focus();return}
   (g.items=g.items||[]).push({id:uid('i'),name:n,jpy:num($('#ni-jpy').value),pack:num(ST.pack),ship:shipFor(n,$('#ni-cat').value),dom:0,tax:0,extra:0,price:0,auto:true,cq:[]});touch(g,0);const el=$('#ni-name');if(el)el.focus()}
  else if(a==='paste-order'&&g){show(`${shead('貼上喊單')}<div class="sb"><p class="note" style="margin:0">直接貼客人傳來的喊單文字，或直接貼截圖（Ctrl+V，手機可按「選擇截圖」），不同客人之間空一行。品項名稱不用打全，打得出是哪一項就行。</p><div class="row" id="op-ir"><button class="btn sm" data-act="op-img">📷 選擇截圖</button><input type="file" id="op-f" accept="image/*" multiple hidden><span class="note" id="op-st" style="margin:0" role="status"></span></div><textarea class="in" id="op-t" style="min-height:140px;font-family:inherit;font-size:16px" placeholder="阿緒&#10;麵包吉*1&#10;小八*2&#10;可均分境內：是"></textarea><div id="op-pv"></div></div><footer class="sf"><span class="sp"></span><button class="btn" data-act="close">取消</button><button class="btn pri" data-act="op-ok" disabled>加入</button></footer>`,'paste');opPreview();setTimeout(()=>$('#op-t')?.focus(),30);(async()=>{let ok=false;try{const sm=window.claude&&await claude.use('sample');ok=!!(sm&&(await sm.limits()).images)}catch(e){}const r=$('#op-ir');if(r&&!ok)r.style.display='none'})()}
+ else if(a==='th-open'&&g){draft={k:'th',gid:g.id,url:(g.thr&&g.thr.url)||'',rows:null,err:'',busy:false};thShow(g)}
+ else if(a==='th-load'&&g&&draft&&draft.k==='th'){thLoad(g)}
+ else if(a==='th-all'&&g&&draft&&draft.k==='th'){for(const r of draft.rows||[])if(!r.done&&r.items.length)r.on=true;thShow(g)}
+ else if(a==='th-auth'&&draft&&draft.k==='th'){const w=window.open('','_blank');thCall({a:'thauth'}).then(j=>{if(j.url){if(w)w.location=j.url;else location.href=j.url;toast('在 Threads 頁面按允許後，回來按「讀取留言」')}else{if(w)w.close();draft.err=j.error||'bad';thShow(g)}}).catch(e=>{if(w)w.close();draft.err=e.message;thShow(g)})}
+ else if(a==='th-ok'&&g&&draft&&draft.k==='th'){const d=draft,R=(d.rows||[]).filter(r=>r.on&&!r.done);if(!R.length)return;const before=plain(g);let n=0,q=0,nc=0;
+  for(const r of R){let cid=r.cid||thCustFor(r.user,r.name);
+   if(!cid){cid=uid('c');CU[cid]={name:r.name,channel:'Threads',contact:'',url:'https://www.threads.com/@'+r.user,note:''};nc++;saveC(0)}
+   else if(cid!==SELF&&CU[cid]){const c=CU[cid];let ch=false;if(!String(c.channel||'').trim()){c.channel='Threads';ch=true}if(!String(c.url||'').trim()&&!/^https?:\/\//.test(c.contact||'')){c.url='https://www.threads.com/@'+r.user;ch=true}if(ch)saveC(0)}
+   let b=(g.buyers=g.buyers||[]).find(x=>x.cid===cid);if(!b){b={cid,q:{},paid:0,pick:'未交',note:''};g.buyers.push(b)}b.q=b.q||{};if(r.split!==undefined)b.split=r.split;
+   for(const x of r.items){b.q[x.it.id]=num(b.q[x.it.id])+x.q;if(b.z)delete b.z[x.it.id];q+=x.q}n++}
+  g.thr={url:d.url,done:[...new Set([...((g.thr&&g.thr.done)||[]),...R.map(r=>r.id)])]};
+  hide();autoCart(g);touch(g,0);toast(`已從 Threads 加入 ${n} 則留言、${q} 件${nc?'，新建 '+nc+' 位客人':''}`,()=>{G.set(g.id,before);saveG(before,0);render()})}
  else if(a==='op-img'){$('#op-f')?.click()}
  else if(a==='op-ok'&&g){const P=parseOrders(g,$('#op-t').value).filter(c=>c.name&&c.items.length);let n=0,q=0;for(const c of P){let cid=findCust(c.name);if(!cid){cid=uid('c');CU[cid]={name:c.name,channel:'',contact:'',note:''};saveC(0)}else if(cid===SELF&&!CU[SELF]){CU[SELF]={name:'自己',channel:'',contact:'',note:'自留／現貨'};saveC(0)}
   let b=(g.buyers=g.buyers||[]).find(x=>x.cid===cid);if(!b){b={cid,q:{},paid:0,pick:'未交',note:''};g.buyers.push(b)}b.q=b.q||{};if(c.split!==undefined)b.split=c.split;for(const x of c.items){b.q[x.it.id]=num(b.q[x.it.id])+x.q;q+=x.q}n++}
@@ -2049,6 +2112,7 @@ document.addEventListener('click',e=>{
  else if(a==='backup')copy(JSON.stringify({app:'daigou-v2',settings:ST,customers:CU,groups:[...G.values()],shiplog:SL}),'完整備份已複製，請貼到記事本或雲端硬碟保存');
  else if(a==='restore'){try{const d=JSON.parse($('#rest').value);if(d.settings){ST={...plain(DEF),...d.settings};saveS(0)}if(d.customers){CU={...CU,...d.customers};saveC(0)}if(Array.isArray(d.shiplog)){SL=d.shiplog;saveL(0)}let n=0;for(const g2 of d.groups||[])if(g2&&g2.id){G.set(g2.id,g2);saveG(g2,0);n++}render();toast('已還原 '+n+' 團')}catch(err){toast('備份格式不正確')}}
 });
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='th-u'&&draft&&draft.k==='th'){e.preventDefault();const g=curG();if(g)thLoad(g);return}});
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&modal)hide();
  if(e.key==='Enter'&&e.target.id==='gf-wnew'){e.preventDefault();const v=e.target.value.trim();if(v&&draft){if(!draft.works.includes(v))draft.works.push(v);if(!allWorks().includes(v))(ST.works||(ST.works=[...DEF.works])).push(v);const box=$('#gf-works');box.innerHTML=worksChips();$('#gf-wnew').focus()}}
@@ -2090,6 +2154,7 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{
  const t=e.target,g=curG();
+ if(t.dataset.thon!==undefined&&draft&&draft.k==='th'){const r=(draft.rows||[]).find(x=>x.id===t.dataset.thon);if(r){r.on=t.checked;t.closest('li')?.classList.toggle('on',r.on);const n=draft.rows.filter(x=>x.on).length,sm=document.querySelector('#sheet .bo-sum'),ok=document.querySelector('#sheet [data-act=th-ok]');if(sm)sm.textContent=n?'已勾選 '+n+' 則':'';if(ok)ok.disabled=!n}return}
  if(g&&(t.dataset.lim!==undefined||t.dataset.mode!==undefined)){const iid=t.dataset.lim!==undefined?t.dataset.lim:t.dataset.mode,it=(g.items||[]).find(i=>i.id===iid);if(!it)return;if(t.dataset.lim!==undefined){it.lim=num(t.value)>0?Math.round(num(t.value)):'';if(modeOf(it))for(const o of g.items)if(o!==it&&seriesOf(o)===seriesOf(it)&&modeOf(o)===modeOf(it)){o.lim=it.lim;const e=$('#lm-l-'+o.id);if(e)e.value=it.lim||''}}else it.mode=t.value.trim();touch(g,400);return}
  if(g&&t.dataset.cm!==undefined){const c=(g.carts||[])[+t.dataset.ci];if(!c)return;c.ord=t.value.trim().toUpperCase();delete c.mail;delete c.ordAuto;if(!applyMail(g))saveG(g,0);render();return}
  if(t.dataset.msi!==undefined){const x=MS()[+t.dataset.msi];if(!x)return;x[t.dataset.mf]=t.value.trim();msKeepOld();saveS(0);return}

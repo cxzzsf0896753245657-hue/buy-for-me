@@ -17,7 +17,10 @@ const MAX_THREADS = 200;
 
 function doGet(e) {
   const p = (e && e.parameter) || {};
+  if (p.code && p.state) return threadsCallback(p);
   if (!TOKEN || TOKEN.indexOf('請改成') === 0 || p.k !== TOKEN) return out({ error: 'unauthorized' });
+  if (p.a === 'thauth') return out(threadsAuthUrl());
+  if (p.a === 'threads') return out(threadsReplies(p.u || ''));
   const days = Math.min(Math.max(parseInt(p.days, 10) || 90, 1), 365);
   const q = '(' + SENDERS.map(function (s) { return 'from:' + s; }).join(' OR ') + ') newer_than:' + days + 'd';
   const mails = [], unknown = [];
@@ -196,4 +199,114 @@ function listSubjects() {
 function testRun() {
   var r = JSON.parse(doGet({ parameter: { k: TOKEN, days: '30' } }).getContent());
   Logger.log(r.error ? r.error : ('共 ' + r.mails.length + ' 封\n' + JSON.stringify(r.mails.slice(0, 3), null, 1)));
+}
+/* ───────── Threads 開團留言 ─────────
+ * 只「讀」你自己貼文底下的回覆（帳號、留言文字、時間），不會發文、不會回覆、不會按讚。
+ * 需要在「專案設定 → 指令碼屬性」放 THREADS_APP_ID、THREADS_APP_SECRET（Meta 開發者後台的 Threads 應用程式編號和密鑰），
+ * 然後在帳本按「連接 Threads 帳號」授權一次。授權後的存取權杖存在 THREADS_TOKEN，每週自動延長，不會寫進程式碼。
+ */
+const TH_API = 'https://graph.threads.net/v1.0';
+function thProps() { return PropertiesService.getScriptProperties(); }
+function thRedirect() { return ScriptApp.getService().getUrl(); }
+
+function threadsAuthUrl() {
+  const P = thProps(), id = P.getProperty('THREADS_APP_ID'), sec = P.getProperty('THREADS_APP_SECRET');
+  if (!id || !sec) return { error: 'threads_no_app' };
+  const st = Utilities.getUuid();
+  P.setProperty('THREADS_STATE', st);
+  P.setProperty('THREADS_STATE_AT', String(Date.now()));
+  return {
+    url: 'https://threads.net/oauth/authorize?client_id=' + encodeURIComponent(id) +
+      '&redirect_uri=' + encodeURIComponent(thRedirect()) +
+      '&scope=threads_basic,threads_read_replies&response_type=code&state=' + encodeURIComponent(st),
+    redirect: thRedirect()
+  };
+}
+
+function threadsCallback(p) {
+  const P = thProps(), st = P.getProperty('THREADS_STATE'), at = +P.getProperty('THREADS_STATE_AT') || 0;
+  const page = function (msg) { return HtmlService.createHtmlOutput('<meta name="viewport" content="width=device-width"><p style="font:16px sans-serif;padding:24px">' + msg + '</p>'); };
+  if (!st || p.state !== st || Date.now() - at > 30 * 60 * 1000) return page('授權連結已過期，請回帳本再按一次「連接 Threads 帳號」。');
+  P.deleteProperty('THREADS_STATE');
+  try {
+    const code = String(p.code).replace(/#_$/, '');
+    const r1 = JSON.parse(UrlFetchApp.fetch('https://graph.threads.net/oauth/access_token', {
+      method: 'post', muteHttpExceptions: true,
+      payload: { client_id: P.getProperty('THREADS_APP_ID'), client_secret: P.getProperty('THREADS_APP_SECRET'), grant_type: 'authorization_code', redirect_uri: thRedirect(), code: code }
+    }).getContentText());
+    if (!r1.access_token) throw new Error((r1.error && r1.error.message) || '拿不到權杖');
+    const r2 = JSON.parse(UrlFetchApp.fetch('https://graph.threads.net/access_token?grant_type=th_exchange_token&client_secret=' +
+      encodeURIComponent(P.getProperty('THREADS_APP_SECRET')) + '&access_token=' + encodeURIComponent(r1.access_token), { muteHttpExceptions: true }).getContentText());
+    if (!r2.access_token) throw new Error((r2.error && r2.error.message) || '換不到長期權杖');
+    P.setProperty('THREADS_TOKEN', r2.access_token);
+    P.setProperty('THREADS_TOKEN_AT', String(Date.now()));
+    return page('Threads 已連接，可以關掉這一頁回到帳本。');
+  } catch (err) {
+    return page('連接失敗：' + String(err.message || err).replace(/[<>&]/g, '') + '。請回帳本再試一次。');
+  }
+}
+
+function thGet(path) {
+  const P = thProps();
+  let tk = P.getProperty('THREADS_TOKEN');
+  if (!tk) throw new Error('threads_not_connected');
+  const age = Date.now() - (+P.getProperty('THREADS_TOKEN_AT') || 0);
+  if (age > 7 * 86400000) {
+    const r = JSON.parse(UrlFetchApp.fetch('https://graph.threads.net/refresh_access_token?grant_type=th_refresh_token&access_token=' + encodeURIComponent(tk), { muteHttpExceptions: true }).getContentText());
+    if (r.access_token) { tk = r.access_token; P.setProperty('THREADS_TOKEN', tk); P.setProperty('THREADS_TOKEN_AT', String(Date.now())); }
+  }
+  const url = path.indexOf('http') === 0 ? path : TH_API + path + (path.indexOf('?') < 0 ? '?' : '&') + 'access_token=' + encodeURIComponent(tk);
+  const res = UrlFetchApp.fetch(url, { muteHttpExceptions: true }), j = JSON.parse(res.getContentText() || '{}');
+  if (j.error) {
+    if (j.error.code === 190) throw new Error('threads_not_connected');
+    throw new Error(j.error.message || 'Threads 讀取失敗');
+  }
+  return j;
+}
+
+function thShortcode(u) {
+  u = String(u || '').trim();
+  let m = u.match(/threads\.(?:net|com)\/@[^\/]+\/post\/([A-Za-z0-9_-]+)/);
+  if (m) return m[1];
+  if (/threads\.(?:net|com)\/share\//.test(u) || /threads\.(?:net|com)\/t\//.test(u)) {
+    let cur = u;
+    for (let i = 0; i < 4; i++) {
+      const r = UrlFetchApp.fetch(cur, { followRedirects: false, muteHttpExceptions: true });
+      const h = r.getHeaders(), loc = h.Location || h.location;
+      if (!loc) { const b = r.getContentText().match(/\/@[^\/"']+\/post\/([A-Za-z0-9_-]+)/); return b ? b[1] : ''; }
+      m = String(loc).match(/\/post\/([A-Za-z0-9_-]+)/);
+      if (m) return m[1];
+      cur = /^https?:/.test(loc) ? loc : 'https://www.threads.com' + loc;
+    }
+  }
+  return '';
+}
+
+function threadsReplies(u) {
+  try {
+    const sc = thShortcode(u);
+    if (!sc) return { error: 'threads_bad_link' };
+    const me = thGet('/me?fields=id,username');
+    let post = null, next = '/me/threads?fields=id,shortcode,permalink,text,timestamp&limit=100', pages = 0;
+    while (next && !post && pages < 6) {
+      const j = thGet(next);
+      (j.data || []).forEach(function (x) { if (!post && (x.shortcode === sc || String(x.permalink || '').indexOf('/post/' + sc) >= 0)) post = x; });
+      next = j.paging && j.paging.next; pages++;
+    }
+    if (!post) return { error: 'threads_not_found' };
+    const replies = [];
+    next = '/' + post.id + '/replies?fields=id,username,text,timestamp,permalink,hide_status&reverse=false&limit=100'; pages = 0;
+    while (next && pages < 20) {
+      const j = thGet(next);
+      (j.data || []).forEach(function (x) {
+        if (!x.text || x.username === me.username) return;
+        replies.push({ id: x.id, user: x.username || '', text: x.text, time: x.timestamp || '', hidden: !!(x.hide_status && x.hide_status !== 'NOT_HUSHED' && x.hide_status !== 'UNHUSHED') });
+      });
+      next = j.paging && j.paging.next; pages++;
+    }
+    return { post: { id: post.id, url: post.permalink || '', text: String(post.text || '').slice(0, 80), time: post.timestamp || '' }, owner: me.username, replies: replies };
+  } catch (err) {
+    const m = String(err.message || err);
+    return { error: m === 'threads_not_connected' ? m : 'threads_failed', detail: m.slice(0, 200) };
+  }
 }
