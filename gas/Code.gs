@@ -22,6 +22,7 @@ function doGet(e) {
   if (p.a === 'thauth') return out(threadsAuthUrl());
   if (p.a === 'threads') return out(threadsReplies(p.u || '', p.g || ''));
   if (p.a === 'thstatus') return out(threadsStatus(p.g || ''));
+  if (p.a === 'thposts') return out(threadsPosts());
   const days = Math.min(Math.max(parseInt(p.days, 10) || 90, 1), 365);
   const q = '(' + SENDERS.map(function (s) { return 'from:' + s; }).join(' OR ') + ') newer_than:' + days + 'd';
   const mails = [], unknown = [];
@@ -306,7 +307,25 @@ function threadsReplies(u, gid) {
       });
       next = j.paging && j.paging.next; pages++;
     }
+    if (gid) { try { thProps().setProperty('THREADS_SEEN_' + String(gid).replace(/[^\w-]/g, '').slice(0, 40), JSON.stringify({ at: Date.now(), ids: replies.map(function (r) { return r.id; }).slice(-400) })); } catch (e) {} }
     return { post: { id: post.id, url: post.permalink || '', text: String(post.text || '').slice(0, 80), time: post.timestamp || '' }, owner: me.username, replies: replies };
+  } catch (err) {
+    const m = String(err.message || err);
+    return { error: m === 'threads_not_connected' ? m : 'threads_failed', detail: m.slice(0, 200) };
+  }
+}
+
+/* 帳本自動幫進行中的團找對應的開團貼文：回傳你自己最近 100 篇貼文的網址、時間和前 500 字（不含任何留言）。 */
+function threadsPosts() {
+  try {
+    const posts = [];
+    let next = '/me/threads?fields=id,shortcode,permalink,text,timestamp&limit=100', pages = 0;
+    while (next && pages < 1) {
+      const j = thGet(next);
+      (j.data || []).forEach(function (x) { if (x.permalink) posts.push({ id: x.id, url: x.permalink, text: String(x.text || '').slice(0, 500), time: x.timestamp || '' }); });
+      next = j.paging && j.paging.next; pages++;
+    }
+    return { posts: posts };
   } catch (err) {
     const m = String(err.message || err);
     return { error: m === 'threads_not_connected' ? m : 'threads_failed', detail: m.slice(0, 200) };

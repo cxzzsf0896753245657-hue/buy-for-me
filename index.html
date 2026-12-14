@@ -798,6 +798,7 @@ a{color:var(--blu)}
 .sb.bo .th-l{flex:1;min-height:0;overflow-y:auto;list-style:none;margin:0 -20px;padding:0 20px 12px;border-top:1px solid var(--line)}
 .thr{display:grid;gap:6px;padding:12px 0;border-bottom:1px solid var(--line)}
 .thr.on{background:color-mix(in srgb,var(--yel) 18%,var(--bg));margin:0 -20px;padding:12px 20px}
+.chip.thx{background:var(--pan);color:var(--mut)}
 .chip.thn{background:var(--yel);color:#101418;font-weight:700}
 .thr.seen{background:var(--pan);margin:0 -20px;padding:12px 20px}.thr.seen.on{background:color-mix(in srgb,var(--yel) 18%,var(--bg))}.thr.done{opacity:.6}.th-nb{width:20px;height:20px;flex:none}
 .th-new{font-size:11px;font-weight:700;color:#101418;background:var(--yel);border-radius:6px;padding:0 6px}
@@ -1161,7 +1162,7 @@ function vGroups(){
  const fd=d=>d?esc(fmtDT(d)):'<span class="mut">—</span>',PC=pubOn();
  const pubTd=g=>!PC?'':`<td data-l="公開" class="pubc">${isStock(g)?'<span class="mut">—</span>':`<button class="pubsw${g.pub?' on':''}" data-act="pub-toggle" data-gid="${esc(g.id)}" aria-pressed="${!!g.pub}" title="${g.pub?'客人可以在公開頁看到這團，按一下關掉':'按一下讓客人在公開頁看到這團的進度和名額'}"><i></i>${g.pub?'公開':'不公開'}</button>`}</td>`;
  const body=rows.map(g=>{const s=S.get(g.id);T.rev+=s.rev;T.profit+=s.profit;T.owed+=s.owed;T.qty+=s.qty;
-  return `<tr class="click" data-href="#t-${esc(g.id)}" tabindex="0"><td>${esc(g.name)}${isStock(g)?' <span class="chip">現貨</span>':''}<small>${(g.works||[]).length?esc(g.works.join('、'))+' · ':''}${esc(srcOf(g))}</small></td><td data-l="狀態"><span class="${stc(g.status)}">${esc(g.status||'收單中')}</span> ${dueChip(g)}${THNEW[g.id]?` <span class="chip thn" title="Threads 開團貼文有還沒看過的留言">${THNEW[g.id]} 則新留言</span>`:''}</td>${pubTd(g)}<td data-l="開團" class="n${g.date?'':' e'}">${fd(g.date)}</td><td data-l="官方預計出貨" class="${E.get(g.id).txt?'':'e'}">${(e=>e.txt?`<span class="${e.done?'mut':e.delay?'neg':''}">${esc(e.txt)}</span>${e.delay?' <small class="neg">信件提到延遲</small>':''}`:'<span class="mut">—</span>')(E.get(g.id))}</td><td data-l="客人" class="r n">${s.B.filter(x=>x.b.cid!==SELF).length}</td><td data-l="件數" class="r n">${s.qty}</td><td data-l="營收" class="r n">${nt(s.rev)}</td><td data-l="淨利" class="r n ${s.profit<0?'neg':'pos'}">${nt(s.profit)}</td><td data-l="未收" class="r n ${s.owed>0.5?'neg':'mut'}">${s.owed>0.5?nt(s.owed):'—'}</td></tr>`}).join('');
+  return `<tr class="click" data-href="#t-${esc(g.id)}" tabindex="0"><td>${esc(g.name)}${isStock(g)?' <span class="chip">現貨</span>':''}<small>${(g.works||[]).length?esc(g.works.join('、'))+' · ':''}${esc(srcOf(g))}</small></td><td data-l="狀態"><span class="${stc(g.status)}">${esc(g.status||'收單中')}</span> ${dueChip(g)}${THNEW[g.id]?` <span class="chip thn" title="Threads 開團貼文有還沒看過的留言">${THNEW[g.id]} 則新留言</span>`:''}${THMISS[g.id]?` <span class="chip thx" title="在你最近的 Threads 貼文裡找不到含這團團名的貼文。進團按「從 Threads 帶入」貼上貼文網址，就會開始提醒新留言">沒找到 Threads 貼文</span>`:''}</td>${pubTd(g)}<td data-l="開團" class="n${g.date?'':' e'}">${fd(g.date)}</td><td data-l="官方預計出貨" class="${E.get(g.id).txt?'':'e'}">${(e=>e.txt?`<span class="${e.done?'mut':e.delay?'neg':''}">${esc(e.txt)}</span>${e.delay?' <small class="neg">信件提到延遲</small>':''}`:'<span class="mut">—</span>')(E.get(g.id))}</td><td data-l="客人" class="r n">${s.B.filter(x=>x.b.cid!==SELF).length}</td><td data-l="件數" class="r n">${s.qty}</td><td data-l="營收" class="r n">${nt(s.rev)}</td><td data-l="淨利" class="r n ${s.profit<0?'neg':'pos'}">${nt(s.profit)}</td><td data-l="未收" class="r n ${s.owed>0.5?'neg':'mut'}">${s.owed>0.5?nt(s.owed):'—'}</td></tr>`}).join('');
  return `<div class="vh"><div><h1>開團</h1><p>${all.filter(g=>match(g,'進行中')).length} 團進行中 · 點一團進去編輯</p></div>${PC?`<div class="vacts"><button class="btn sm" data-act="pub-link"${all.some(g=>g.pub)?'':' disabled title="先把至少一團設成公開"'}>複製公開頁連結</button></div>`:''}</div>${importBanner()}
  <div class="filters"><div class="seg">${F.map(f=>`<button data-act="gst" data-s="${f}" aria-pressed="${ui.gst===f}">${f}<em>${all.filter(g=>match(g,f)).length}</em></button>`).join('')}</div></div>
  <div class="ftool"><input class="in search" id="gq" type="search" placeholder="搜尋團名、品項、備註…" value="${esc(ui.gq)}" aria-label="搜尋團">
@@ -1254,8 +1255,24 @@ function tItems(g,s){
 let THNEW={},THST={};
 function thSeenSet(g){return new Set([...((g.thr&&g.thr.done)||[]),...((g.thr&&g.thr.seen)||[])])}
 function thCount(g){const v=THST[g.id];if(!v||!g.thr)return 0;const S=thSeenSet(g);return (v.ids||[]).filter(i=>!S.has(i)).length}
-async function thStatus(){if(!thSrc())return;const L=[...G.values()].filter(g=>g.thr&&g.thr.url&&!isStock(g)&&['收單中','已下單'].includes(g.status||'收單中'));if(!L.length)return;
- let j;try{j=await thCall({a:'thstatus',g:L.map(g=>g.id).join(',')})}catch(e){return}if(!j||!j.status)return;THST=j.status;const old=JSON.stringify(THNEW);THNEW={};for(const g of L){const n=thCount(g);if(n)THNEW[g.id]=n}if(JSON.stringify(THNEW)!==old)render()}
+let THMISS={},THP={at:0,posts:null};
+function thAct(){return [...G.values()].filter(g=>!isStock(g)&&['收單中','已下單'].includes(g.status||'收單中'))}
+function thMatch(g,posts,used){const nz=t=>String(t||'').replace(/[\s　]+/g,'').toLowerCase(),nm=String(g.name||''),code=(nm.match(/【\s*([^】]+?)\s*】/)||[])[1],rest=nz(nm.replace(/【[^】]*】/g,''));
+ const keys=[nz(nm)];if(code)keys.push(nz('【'+code+'】'));if(rest.length>=4)keys.push(rest);
+ const M=posts.filter(p=>!used.has(p.url)&&keys.some(k=>k&&nz(p.text).includes(k)));if(!M.length)return null;
+ const t0=g.date?new Date(String(g.date).slice(0,10)).getTime()-3*86400000:0;M.sort((a,b)=>String(a.time).localeCompare(String(b.time)));
+ return M.find(p=>!t0||isNaN(t0)||new Date(p.time).getTime()>=t0)||M[M.length-1]}
+async function thLink(){const A=thAct(),U=A.filter(g=>!(g.thr&&g.thr.url));const miss={};
+ if(U.length){if(Date.now()-THP.at>30*60*1000){THP.at=Date.now();let j;try{j=await thCall({a:'thposts'})}catch(e){j=null}THP.posts=j&&Array.isArray(j.posts)?j.posts:null}
+  if(!THP.posts)return false;
+  const used=new Set([...G.values()].map(g=>g.thr&&g.thr.url).filter(Boolean));
+  for(const g of U){const p=thMatch(g,THP.posts,used);if(!p){miss[g.id]=1;continue}used.add(p.url);
+   let r;try{r=await thCall({a:'threads',u:p.url,g:g.id})}catch(e){continue}if(!r||!Array.isArray(r.replies)){miss[g.id]=1;continue}
+   const gg=G.get(g.id);if(!gg||(gg.thr&&gg.thr.url))continue;const rows=thRows(gg,r.replies);
+   gg.thr={url:p.url,done:[],seen:rows.filter(x=>x.cid&&(gg.buyers||[]).some(b=>b.cid===x.cid)).map(x=>x.id),auto:1};saveG(gg,0)}}
+ const old=JSON.stringify(THMISS);THMISS=miss;return old!==JSON.stringify(THMISS)}
+async function thStatus(){if(!thSrc())return;const ch=await thLink().catch(()=>false);const L=thAct().filter(g=>g.thr&&g.thr.url);if(!L.length){if(ch)render();return}
+ let j;try{j=await thCall({a:'thstatus',g:L.map(g=>g.id).join(',')})}catch(e){if(ch)render();return}if(!j||!j.status){if(ch)render();return}THST=j.status;const old=JSON.stringify(THNEW);THNEW={};for(const g of L){const n=thCount(g);if(n)THNEW[g.id]=n}if(ch||JSON.stringify(THNEW)!==old)render()}
 function thSrc(){return MS().find(x=>x.url&&x.key)}
 function thWho(){const x=thSrc();if(!x)return '（還沒設定腳本）';const m=String(x.url).match(/\/s\/([^/]+)\/exec/);return '「'+esc(x.name||'第一個信箱')+'」那份腳本'+(m?'（部署 ID 結尾 <b>'+esc(m[1].slice(-6))+'</b>）':'')}
 async function thCall(params){const x=thSrc();if(!x)throw new Error('nosrc');const u=new URL(x.url);u.searchParams.set('k',x.key);for(const [k,v] of Object.entries(params))u.searchParams.set(k,v);
