@@ -870,17 +870,18 @@ function gs(g){
  }
  const buy={};let invQ=0,invCost=0,invVal=0;
  if(g.kind==='stock')for(const it of g.items||[]){const n=(it.cq||[]).reduce((a,x)=>a+num(x),0),left=Math.max(0,n-(dem[it.id]||0));buy[it.id]=n;invQ+=left;invCost+=left*P[it.id].cost;invVal+=left*P[it.id].price}
- const dFee=filled(g.domFee)?num(g.domFee):null,dThr=filled(g.freeOver)?num(g.freeOver):null;
+ let selfDom=0;const dFee=filled(g.domFee)?num(g.domFee):null,dThr=filled(g.freeOver)?num(g.freeOver):null;
  const CS=(g.carts||[]).map((c,ci)=>{let ec=0,es=0,jy=0;for(const it of g.items||[]){const q=num((it.cq||[])[ci]);if(!q||!P[it.id])continue;ec+=q*(P[it.id].base+P[it.id].fee);es+=q*P[it.id].ship;jy+=q*num(it.jpy)}const free=dThr!==null&&jy>=dThr;return{ec,es,jy,free,ad:dFee===null?0:(free?0:dFee),gap:dThr!==null&&!free?dThr-jy:0}});
  const cc=g.carts||[],perDom=cc.some(c=>filled(c.dom)),perCard=cc.some(c=>filled(c.card)),perIntl=cc.some(c=>filled(c.intl));
  const domT=dFee!==null?cc.reduce((a,c,i)=>a+(filled(c.dom)?num(c.dom):CS[i].ad),0):perDom?cc.reduce((a,c)=>a+num(c.dom),0):num(g.domTotal);
  const hasCard=perCard||filled(g.cardActual),cardA=perCard?cc.reduce((a,c,i)=>a+(filled(c.card)?num(c.card):CS[i].ec),0):num(g.cardActual);
  const hasIntl=perIntl||filled(g.intl),intlA=perIntl?cc.reduce((a,c,i)=>a+(filled(c.intl)?num(c.intl):CS[i].es),0):num(g.intl);
  if(g.kind!=='stock'){const sh=domShare(g,cc.map((c,i)=>filled(c.dom)?num(c.dom):(dFee!==null?CS[i].ad:0)));
-  for(const x of B){const v=sh.get(x.b)||0;x.dom=v;if(!v||x.b.cid===SELF)continue;x.rev+=v;rev+=v;const ow=Math.max(0,x.rev-num(x.b.paid));owed+=ow-x.owed;x.owed=ow}}
- const profit=rev-cost+(hasIntl?est-intlA:0)+(hasCard?estCard-cardA:0)-domT;
+  for(const x of B){const v=sh.get(x.b)||0;x.dom=v;if(v&&x.b.cid===SELF)selfDom+=v;if(!v||x.b.cid===SELF)continue;x.rev+=v;rev+=v;const ow=Math.max(0,x.rev-num(x.b.paid));owed+=ow-x.owed;x.owed=ow}}
+ // 自己買的（自留）不算成本：商品成本本來就不計，境內運也只扣客人分攤的部分
+ const profit=rev-cost+(hasIntl?est-intlA:0)+(hasCard?estCard-cardA:0)-(domT-selfDom);
  if(Array.isArray(g.bOrder)&&g.bOrder.length){const pos=new Map(g.bOrder.map((c,i)=>[c,i]));B.sort((a,b)=>(pos.has(a.b.cid)?pos.get(a.b.cid):1e9)-(pos.has(b.b.cid)?pos.get(b.b.cid):1e9))}
- return{P,dem,rev,cost,selfCost,selfQ,qty,paid,owed,undel,est,estCard,profit,B,hasIntl,hasCard,buy,invQ,invCost,invVal,CS,domT,cardA,intlA};
+ return{P,dem,rev,cost,selfCost,selfQ,qty,paid,owed,undel,est,estCard,profit,B,hasIntl,hasCard,buy,invQ,invCost,invVal,CS,domT,selfDom,cardA,intlA};
 }
 // 境內運依當車數量均分：品項依客人順序放進各車，回覆「不均分」的客人不分攤（自留的份由自己吸收）
 function domShare(g,fees){const out=new Map(),bs=g.buyers||[];if(!fees.some(f=>f>0))return out;
@@ -1364,7 +1365,7 @@ function tOrders(g,s){
  ${seriesGroups(its).map(sg=>(sg.multi?`<tr class="ser"><td class="st"><b>${esc(sg.k)}</b><span class="cnt">${sg.list.length} 款</span></td><td></td><td class="r n">${sg.list.reduce((a,x)=>a+(s.dem[x.id]||0),0)||''}</td>${B.map(()=>'<td></td>').join('')}<td></td></tr>`:'')+sg.list.map(it=>`<tr class="${sg.multi?'var':''}"><td class="st" title="${esc(it.name)}"><span class="nm">${esc(sg.multi?variantOf(it):it.name)}</span></td><td class="r n mut">${nt(s.P[it.id].price)}</td><td class="r n"><b>${s.dem[it.id]||''}</b></td>${B.map(x=>{const q=num(x.b.q?.[it.id]),z=!q&&x.b.z&&x.b.z[it.id];return `<td><input class="cell q${q?' has':''}${z?' zero':''}" id="q-${esc(it.id)}-${esc(x.b.cid)}" data-q data-it="${esc(it.id)}" data-c="${esc(x.b.cid)}" inputmode="numeric" value="${q||(z?'0':'')}" aria-label="${esc(cname(x.b.cid))} ${esc(it.name)} 數量" placeholder="·"></td>`}).join('')}<td></td></tr>`).join('')).join('')}
  </tbody></table></div>`:'<div class="empty"><p>先到「品項定價」加入品項，再回來填每位客人的數量。</p></div>'}`;
 }
-function gStat(g,s){const nb=s.B.filter(x=>x.b.cid!==SELF).length;return `<div class="gstat"><div class="hl"><span>淨利</span><b class="n">${nt(s.profit)}</b><small>利潤率 ${s.rev?Math.round(s.profit/s.rev*100):0}%</small></div><div><span>營收</span><b class="n">${nt(s.rev)}</b></div><div><span>成本</span><b class="n">${nt(s.cost)}</b></div><div><span>已收</span><b class="n">${nt(s.paid)}</b></div><div><span>未收</span><b class="n ${s.owed>0.5?'neg':''}">${nt(s.owed)}</b></div><div><span>件數</span><b class="n">${s.qty}</b><small>${nb} 位客人</small></div><div><span>未交貨</span><b class="n">${s.undel}</b><small>件</small></div></div>`}
+function gStat(g,s){const nb=s.B.filter(x=>x.b.cid!==SELF).length;return `<div class="gstat"><div class="hl"><span>淨利</span><b class="n">${nt(s.profit)}</b><small>利潤率 ${s.rev?Math.round(s.profit/s.rev*100):0}%</small></div><div><span>營收</span><b class="n">${nt(s.rev)}</b></div><div><span>成本</span><b class="n">${nt(s.cost)}</b>${s.selfQ?`<small>不含自留 ${s.selfQ} 件</small>`:''}</div><div><span>已收</span><b class="n">${nt(s.paid)}</b></div><div><span>未收</span><b class="n ${s.owed>0.5?'neg':''}">${nt(s.owed)}</b></div><div><span>件數</span><b class="n">${s.qty}</b><small>${nb} 位客人</small></div><div><span>未交貨</span><b class="n">${s.undel}</b><small>件</small></div></div>`}
 function cqRow(it,cur,s,label,noPrice,v){const q=num(cur.b.q?.[it.id]),c=esc(cur.b.cid),i=esc(it.id);
  return `<li class="cq${v?' v':''}${q?' on':''}"><span class="nm" title="${esc(it.name)}">${esc(label)}</span>${noPrice?'':`<small class="pr n">${nt(s.P[it.id].price)}</small>`}<span class="stp"><button data-act="qstep" data-it="${i}" data-c="${c}" data-d="-1" aria-label="減少 ${esc(it.name)}" ${q?'':'disabled'}>−</button><b class="n">${q}</b><button data-act="qstep" data-it="${i}" data-c="${c}" data-d="1" aria-label="增加 ${esc(it.name)}">＋</button></span></li>`}
 function tOrdersCust(g,s,seg){
@@ -1627,11 +1628,11 @@ function tCarts(g,s){
  <tr class="fee"><td class="st">國際運費 <small>NT$</small></td><td colspan="3" class="mut fs">灰字為預估</td>${C.map((c,ci)=>`<td class="cc"><input class="cell fq" id="cf-intl-${ci}" data-cf="intl" data-ci="${ci}" inputmode="decimal" value="${c.intl??''}" placeholder="${Math.round(s.CS[ci]?.es||0)}" aria-label="第 ${ci+1} 車國際運費"></td>`).join('')}<td class="fill"></td></tr>
  </tbody></table></div>`:'<div class="empty"><p>還沒有客人下單，填好「客人下單」後再來分車。</p></div>'}
  <aside class="oside"><section class="card"><h2>費用總結</h2><p class="note" style="margin:0 0 10px">在表格下方三列依每車填寫；空白的格子用灰色預估值計算。</p>
- <div class="kv"><span>境內運費</span><b class="n">${nt(s.domT)}</b>
+ <div class="kv"><span>境內運費</span><b class="n">${nt(s.domT)}</b>${s.selfDom?`<span>其中自留分攤</span><b class="n">${nt(s.selfDom)}</b>`:''}
  <span>商品刷卡 預估</span><b class="n">${nt(s.estCard)}</b><span>商品刷卡 實付</span><b class="n">${s.hasCard?nt(s.cardA):'—'}</b>
  <span>國際運費 預估</span><b class="n">${nt(s.est)}</b><span>國際運費 實付</span><b class="n">${s.hasIntl?nt(s.intlA):'—'}</b>
  <span>和預估差</span><b class="n ${(s.hasCard?s.estCard-s.cardA:0)+(s.hasIntl?s.est-s.intlA:0)<0?'neg':'pos'}">${nt((s.hasCard?s.estCard-s.cardA:0)+(s.hasIntl?s.est-s.intlA:0))}</b></div>
- <p class="note" style="margin:10px 0 0">境內運費和差額都已算進頁首的淨利。</p></section>${mailPanel(g,sub)}</aside></div>`;
+ <p class="note" style="margin:10px 0 0">境內運費和差額都已算進頁首的淨利；自留的商品成本和自留分攤的境內運不扣。</p></section>${mailPanel(g,sub)}</aside></div>`;
 }
 function tPay(g,s){
  const B=s.B.filter(x=>x.b.cid!==SELF),self=s.B.find(x=>x.b.cid===SELF);
