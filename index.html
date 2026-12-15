@@ -1314,30 +1314,61 @@ async function thLoad(g){const d=draft;d.url=String($('#th-u')?.value||d.url||''
  else if(!Array.isArray(j.replies)){d.err='old';d.rows=null}
  else{const gg=G.get(d.gid)||g;d.rows=thRows(gg,j.replies);d.post=j.post||{}}
  thShow(G.get(d.gid)||g)}
+// 品項比對：全名、部分名稱、少字（字的順序對就好）、打錯一兩個字都認得；分不出來時列出候選讓使用者選
+function imNorm(t){return String(t||'').normalize('NFKC').toLowerCase().replace(/[\s　·・．.,，、。!！?？~～\-—_()（）\[\]【】「」『』"'“”‘’:：;；#＃/／|]+/g,'')}
+function imSub(k,n){let i=0;for(const c of n)if(c===k[i])i++;return i===k.length}
+function imDist(k,n){const m=k.length;let prev=new Array(m+1).fill(0).map((_,i)=>i),best=m;for(const c of n){const cur=[0];for(let i=1;i<=m;i++)cur[i]=Math.min(prev[i]+1,cur[i-1]+1,prev[i-1]+(k[i-1]===c?0:1));best=Math.min(best,cur[m]);prev=cur}return best}
+function imScore(k,n){if(!k||!n)return 0;if(k===n)return 100;const r=Math.min(k.length,n.length)/Math.max(k.length,n.length);
+ if(n.includes(k))return k.length>=2||r>=.5?88+5*r:40;if(k.includes(n))return n.length>=2?84+5*r:0;
+ if(k.length>=2&&imSub(k,n))return 70+10*r;
+ if(k.length>=3){const d=imDist(k,n),lim=Math.max(1,Math.floor(k.length/3));if(d<=lim)return 62-8*d+6*r}
+ if(k.length>=4){const l=imLcs(k,n)/k.length;if(l>=.75)return 52+12*l+4*r}
+ if(k.length===2&&imDist(k,n)<=1)return 50;
+ return 0}
+function imLcs(a,b){let p=new Array(b.length+1).fill(0);for(const x of a){const c=[0];for(let j=1;j<=b.length;j++)c[j]=x===b[j-1]?p[j-1]+1:Math.max(p[j],c[j-1]);p=c}return p[b.length]}
+function itemMatch(its,text,strict){const k=imNorm(text);if(!k)return{};
+ const S=its.map(it=>({it,v:imScore(k,imNorm(it.name))})).filter(x=>x.v>=(strict?84:50)).sort((a,b)=>b.v-a.v);
+ if(!S.length)return{};if(S[0].v===100)return{it:S[0].it,exact:true};
+ const top=S.filter(x=>x.v>=S[0].v-4);if(top.length===1)return{it:S[0].it};
+ return{amb:S.filter(x=>x.v>=S[0].v-12).slice(0,6).map(x=>x.it)}}
 function parseOrders(g,text){
- const its=g.items||[],nz=t=>String(t).replace(/[\s\u3000]+/g,'').toLowerCase();
- const find=t=>{const k=nz(t);if(!k)return{};let m=its.filter(it=>nz(it.name)===k);if(!m.length)m=its.filter(it=>nz(it.name).includes(k)||k.includes(nz(it.name)));return m.length===1?{it:m[0]}:{amb:m.length}};
- const out=[];let cur=null,gap=true;
- for(const raw of String(text).split(/\n/)){const l=raw.trim();
+ const its=g.items||[],nz=t=>String(t).replace(/[\s　]+/g,'').toLowerCase();
+ const find=(t,strict)=>itemMatch(its,t,strict);
+ const out=[];let cur=null,gap=true,ln=-1;
+ for(const raw of String(text).split(/\n/)){const l=raw.trim();ln++;
   if(!l){gap=true;continue}
   if(/可均分/.test(l)){const v=l.split(/[:：]/).slice(1).join('');if(cur&&v){if(/否|不/.test(v))cur.split=false;else if(/是|可|好|ok|OK|Ok|[YyＹ]/.test(v))cur.split=true}continue}
   if(/境內|^【|^範例|^\[|喊單格式|^※|^📍/.test(l))continue;
   const m=l.match(/^(.*?)[\s\u3000]*[*＊xX×][\s\u3000]*(\d+)\s*(隻|個|件|入|盒|組|套)?$/);
   if(m&&m[1].trim()){if(!cur){cur={name:'',items:[],bad:[]};out.push(cur)}
-   gap=false;const f=find(m[1]);if(f.it)cur.items.push({it:f.it,q:+m[2]});else cur.bad.push(l+(f.amb?'（符合多個品項）':'（找不到品項）'));continue}
+   gap=false;const f=find(m[1]);if(f.it)cur.items.push({it:f.it,q:+m[2],src:f.exact?'':m[1].trim()});else if(f.amb){cur.amb=cur.amb||[];cur.amb.push({ln,txt:m[1].trim(),q:+m[2],c:f.amb});cur.bad.push(l+'（符合多個品項）')}else cur.bad.push(l+'（找不到品項）');continue}
   const m2=l.match(/^(.*?)[\s\u3000]+(\d+)\s*(隻|個|件|入|盒|組|套)?$/);
-  if(m2&&cur&&!gap){const f2=find(m2[1]);if(f2.it){cur.items.push({it:f2.it,q:+m2[2]});continue}}
-  const f=find(l);gap=false;
-  if(f.it&&cur&&!(findCust(l)&&nz(f.it.name)!==nz(l))){cur.items.push({it:f.it,q:1});continue}
+  if(m2&&cur&&!gap){const f2=find(m2[1]);if(f2.it){cur.items.push({it:f2.it,q:+m2[2],src:f2.exact?'':m2[1].trim()});continue}}
+  const f=find(l,true);gap=false;
+  if(f.it&&cur&&!(findCust(l)&&nz(f.it.name)!==nz(l))){cur.items.push({it:f.it,q:1,src:f.exact?'':l});continue}
   cur={name:l.replace(/^(暱稱|名稱|ID)[:：\s]*/,'').trim(),items:[],bad:[]};out.push(cur)}
  return out.filter(c=>c.items.length||c.bad.length)
 }
-let opBusy=false;
+let opBusy=false,ocrLib=null;
+// 在 GitHub 網址上沒有 Claude 可用，改用瀏覽器內的文字辨識（Tesseract，第一次要下載中文字庫）
+function ocrLoad(){if(window.Tesseract)return Promise.resolve(window.Tesseract);if(ocrLib)return ocrLib;
+ ocrLib=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';sc.onload=()=>window.Tesseract?ok(window.Tesseract):no(new Error('load'));sc.onerror=()=>{ocrLib=null;no(new Error('load'))};document.head.appendChild(sc)});return ocrLib}
+async function opOCR(files){const st=$('#op-st'),ta=$('#op-t');if(!st||!ta||opBusy)return;opBusy=true;
+ const say=t=>{const e=$('#op-st');if(e)e.textContent=t};say('載入文字辨識中…（第一次要下載中文字庫，請稍等）');
+ let w=null;try{const T=await ocrLoad();
+  w=await T.createWorker(['chi_tra','eng'],1,{logger:m=>{if(m.status==='recognizing text')say('辨識截圖中… '+Math.round((m.progress||0)*100)+'%');else if(/load/.test(m.status||''))say('下載中文字庫中… '+Math.round((m.progress||0)*100)+'%')}});
+  const out=[];for(const f of files.slice(0,5)){const r=await w.recognize(f);out.push(String(r.data.text||''))}
+  const t=out.join('\n\n').split('\n').map(l=>l.replace(/(?<=[㐀-鿿　-〿＀-￯])\s+(?=[㐀-鿿　-〿＀-￯])/g,'').replace(/[ \t]+/g,' ').trim()).join('\n').replace(/\n{3,}/g,'\n\n').trim();
+  const ta2=$('#op-t');if(!ta2)return;if(!t){say('截圖裡沒有辨識到文字，請改貼文字。');return}
+  ta2.value=(ta2.value.trim()?ta2.value.trim()+'\n\n':'')+t;opPreview();
+  say('已把截圖轉成文字放進框裡。辨識可能有錯字，請對照下方結果修改'+(files.length>5?'（只讀了前 5 張）':'')+'。')
+ }catch(e){say('截圖辨識失敗（'+(e&&e.message==='load'?'連不上辨識工具':'讀不出文字')+'），請改貼文字。')}
+ finally{opBusy=false;if(w)w.terminate().catch(()=>{})}}
 async function opReadImages(files){
  const g=curG(),st=$('#op-st'),ta=$('#op-t');if(!g||!ta||!st||opBusy)return;
  files=[...files].filter(f=>/^image\//.test(f.type));if(!files.length)return;
  let sm=null;try{sm=window.claude&&await claude.use('sample')}catch(e){}
- if(!sm){st.textContent='這個環境無法讀取截圖，請改貼文字。';return}
+ if(!sm){await opOCR(files);return}
  opBusy=true;st.textContent='讀取截圖中…（第一次會詢問是否允許使用 Claude）';
  try{
   const lim=await sm.limits().catch(()=>null),mx=lim?.images?.maxCount||5,names=(g.items||[]).map(i=>i.name).join('、');
@@ -1352,7 +1383,7 @@ async function opReadImages(files){
 }
 document.addEventListener('paste',e=>{if(modal!=='paste')return;const cd=e.clipboardData;if(!cd)return;const fs=[...(cd.files||[])].filter(f=>/^image\//.test(f.type));if(fs.length&&!cd.getData('text/plain')){e.preventDefault();opReadImages(fs)}});
 function opPreview(){const g=curG(),el=$('#op-pv'),bt=document.querySelector('[data-act=op-ok]');if(!g||!el)return;const P=parseOrders(g,$('#op-t').value),ok=P.filter(c=>c.name&&c.items.length);
- el.innerHTML=P.length?P.map(c=>`<div class="opc"><b>${esc(c.name||'（沒有暱稱）')}</b> <small class="mut">${c.name?(findCust(c.name)?'已有客人':'新客人'):''}</small>${c.items.length?`<ul>${c.items.map(x=>{const cid=c.name&&findCust(c.name),ob=cid&&(g.buyers||[]).find(y=>y.cid===cid),had=ob?num(ob.q?.[x.it.id]):0;return `<li>${esc(x.it.name)} × ${x.q}${had?` <span class="bad" style="display:inline">⚠ 已經有 ×${had}，加入後會變 ×${had+x.q}</span>`:''}</li>`}).join('')}</ul>`:''}${c.split===false?'<small class="mut">不均分境內</small>':''}${c.bad.map(b=>`<div class="bad">⚠ ${esc(b)}</div>`).join('')}</div>`).join(''):'<p class="mut" style="margin:0">貼上客人的喊單文字，這裡會即時顯示解讀結果。</p>';
+ el.innerHTML=P.length?P.map(c=>`<div class="opc"><b>${esc(c.name||'（沒有暱稱）')}</b> <small class="mut">${c.name?(findCust(c.name)?'已有客人':'新客人'):''}</small>${c.items.length?`<ul>${c.items.map(x=>{const cid=c.name&&findCust(c.name),ob=cid&&(g.buyers||[]).find(y=>y.cid===cid),had=ob?num(ob.q?.[x.it.id]):0;return `<li>${esc(x.it.name)} × ${x.q}${x.src?` <small class="mut">（你寫「${esc(x.src)}」）</small>`:''}${had?` <span class="bad" style="display:inline">⚠ 已經有 ×${had}，加入後會變 ×${had+x.q}</span>`:''}</li>`}).join('')}</ul>`:''}${c.split===false?'<small class="mut">不均分境內</small>':''}${(c.amb||[]).map(a=>`<div class="bad">⚠「${esc(a.txt)}」× ${a.q} 符合多個品項，選一個：<select class="in" data-opamb="${a.ln}" data-optxt="${esc(a.txt)}" style="width:auto;max-width:100%;margin-top:4px"><option value="">請選擇</option>${a.c.map(it=>`<option value="${esc(it.id)}">${esc(it.name)}</option>`).join('')}</select></div>`).join('')}${c.bad.filter(b=>!/（符合多個品項）$/.test(b)).map(b=>`<div class="bad">⚠ ${esc(b)}</div>`).join('')}</div>`).join(''):'<p class="mut" style="margin:0">貼上客人的喊單文字，這裡會即時顯示解讀結果。</p>';
  if(bt){bt.disabled=!ok.length;bt.textContent=ok.length?`加入 ${ok.length} 位客人、${ok.reduce((a,c)=>a+c.items.reduce((x,y)=>x+y.q,0),0)} 件`:'加入'}}
 function tOrders(g,s){
  const its=byName(g.items),B=s.B,mode=ui.omode||(innerWidth<760?'cust':'grid');
@@ -1999,7 +2030,7 @@ document.addEventListener('click',e=>{
  else if(a==='gstatus'&&g){g.status=t.dataset.s;const k=DKEY[g.status];if(k&&!g[k])g[k]=today();touch(g,0)}
  else if(a==='add-item'&&g){const n=$('#ni-name').value.trim();if(!n){$('#ni-name').focus();return}
   (g.items=g.items||[]).push({id:uid('i'),name:n,jpy:num($('#ni-jpy').value),pack:num(ST.pack),ship:shipFor(n,$('#ni-cat').value),dom:0,tax:0,extra:0,price:0,auto:true,cq:[]});touch(g,0);const el=$('#ni-name');if(el)el.focus()}
- else if(a==='paste-order'&&g){show(`${shead('貼上喊單')}<div class="sb"><p class="note" style="margin:0">直接貼客人傳來的喊單文字，或直接貼截圖（Ctrl+V，手機可按「選擇截圖」），不同客人之間空一行。品項名稱不用打全，打得出是哪一項就行。</p><div class="row" id="op-ir"><button class="btn sm" data-act="op-img">📷 選擇截圖</button><input type="file" id="op-f" accept="image/*" multiple hidden><span class="note" id="op-st" style="margin:0" role="status"></span></div><textarea class="in" id="op-t" style="min-height:140px;font-family:inherit;font-size:16px" placeholder="阿緒&#10;麵包吉*1&#10;小八*2&#10;可均分境內：是"></textarea><div id="op-pv"></div></div><footer class="sf"><span class="sp"></span><button class="btn" data-act="close">取消</button><button class="btn pri" data-act="op-ok" disabled>加入</button></footer>`,'paste');opPreview();setTimeout(()=>$('#op-t')?.focus(),30);(async()=>{let ok=false;try{const sm=window.claude&&await claude.use('sample');ok=!!(sm&&(await sm.limits()).images)}catch(e){}const r=$('#op-ir');if(r&&!ok)r.style.display='none'})()}
+ else if(a==='paste-order'&&g){show(`${shead('貼上喊單')}<div class="sb"><p class="note" style="margin:0">直接貼客人傳來的喊單文字，或直接貼截圖（Ctrl+V，手機可按「選擇截圖」），截圖會先轉成文字放進框裡，可能有錯字要對一下。不同客人之間空一行。品項名稱可以只打一部分、少字或打錯一兩個字，下方會寫出對到哪個商品；對到好幾個時可以直接選。</p><div class="row" id="op-ir"><button class="btn sm" data-act="op-img">📷 選擇截圖</button><input type="file" id="op-f" accept="image/*" multiple hidden><span class="note" id="op-st" style="margin:0" role="status"></span></div><textarea class="in" id="op-t" style="min-height:140px;font-family:inherit;font-size:16px" placeholder="阿緒&#10;麵包吉*1&#10;小八*2&#10;可均分境內：是"></textarea><div id="op-pv"></div></div><footer class="sf"><span class="sp"></span><button class="btn" data-act="close">取消</button><button class="btn pri" data-act="op-ok" disabled>加入</button></footer>`,'paste');opPreview();setTimeout(()=>$('#op-t')?.focus(),30)}
  else if(a==='th-open'&&g){draft={k:'th',gid:g.id,url:(g.thr&&g.thr.url)||'',rows:null,err:'',busy:false};thShow(g);if(draft.url)thLoad(g)}
  else if(a==='th-seen'&&g&&draft&&draft.k==='th'){const ids=(draft.rows||[]).map(r=>r.id);g.thr={...(g.thr||{}),url:draft.url,seen:[...new Set([...((g.thr&&g.thr.seen)||[]),...ids])].slice(-800)};delete THNEW[g.id];hide();touch(g,0);toast('留言都標為已看過了')}
  else if(a==='th-load'&&g&&draft&&draft.k==='th'){thLoad(g)}
@@ -2195,6 +2226,7 @@ document.addEventListener('change',e=>{
  if(t.id==='src-new'){srcAdd(t.value);return}
  if(t.id==='cu-url'){cuUrlApply();return}
  if(t.id==='op-f'){opReadImages(t.files);t.value='';return}
+ if(t.dataset&&t.dataset.opamb!==undefined&&t.value){const g=curG(),it=g&&(g.items||[]).find(x=>x.id===t.value),ta=$('#op-t');if(it&&ta){const L=ta.value.split('\n'),i=+t.dataset.opamb;if(L[i]!=null&&L[i].includes(t.dataset.optxt)){L[i]=L[i].replace(t.dataset.optxt,it.name);ta.value=L.join('\n');opPreview()}}return}
  if(t.id==='gf-date'){const prev=t.dataset.prev,v=t.value;if(draft&&draft.isNew&&prev&&v&&prev!==v){const k=Math.round((Date.parse(v)-Date.parse(prev))/864e5),d=$('#gf-due'),o=$('#gf-odue');if(d&&d.value){d.value=addD(d.value,k);d.dataset.prev=d.value}if(o&&o.value)o.value=addD(o.value,k)}t.dataset.prev=v;return}
  if(t.id==='gf-due'){let v=t.value;const prev=t.dataset.prev||'';if(v&&!prev&&v.slice(11,16)==='00:00'&&ST.lastDueTime){v=v.slice(0,11)+ST.lastDueTime;t.value=v}if(v){const tm=v.slice(11,16);if(ST.lastDueTime!==tm){ST.lastDueTime=tm;saveS(0)}}const o=$('#gf-odue');if(o&&(!o.value||o.value===addD(prev,3)))o.value=addD(v,3);t.dataset.prev=v;return}
  if(t.dataset.pt!==undefined){const p=(ST.posts||[])[+t.dataset.pt];if(p){const k=t.dataset.k;p[k]=k==='lim'?(num(t.value)||''):t.value;saveS(0)}return}
