@@ -945,25 +945,103 @@ function shipFor(name,sel){if(sel!=='auto'){const c=(ST.cats||[])[+sel];return c
 function shipHint(name){if(!String(name).trim())return '輸入品名後會依過去經驗建議運費';const s=suggestShip(name);if(s)return `建議國際運費 +${s.ship}（${s.src}${shipModel().factor!==1?'，已依實際運費校正':''}）`;const c=fallbackCat();return `沒有相似的紀錄，先用「${c.n}」+${num(c.s)}`}
 
 /* ---------- 儲存 ---------- */
-const pending=new Map(),chains=new Map(),DK=LK+'-dirty';let dirty=new Set();try{dirty=new Set(JSON.parse(localStorage.getItem(DK)||'[]'))}catch(e){}
-const keepDirty=()=>{try{localStorage.setItem(DK,JSON.stringify([...dirty]))}catch(e){}};
-let dirtyT=0;function resync(){clearTimeout(dirtyT);if(!db||!dirty.size)return;for(const p of [...dirty]){if(pending.has(p))continue;if(p.startsWith('groups/')){const g=G.get(p.slice(7));if(g)saveG(g,0);else dirty.delete(p)}else if(p==='app/customers')saveC(0);else if(p==='app/settings')saveS(0);else if(p==='app/shiplog')saveL(0);else dirty.delete(p)}keepDirty()}
+const pending=new Map(),chains=new Map(),DK=LK+'-dirty',BK=LK+'-base';let dirty=new Set();try{dirty=new Set(JSON.parse(localStorage.getItem(DK)||'[]'))}catch(e){}
+/* 同步的做法：每份資料（每一團、客人、設定、運費紀錄）都記住「上次從雲端拿到的版本」（BASE）。
+   存檔時用交易（transaction）先讀雲端最新版：別台裝置沒改過就直接寫；有改過就把兩邊的修改逐欄合併後再寫，
+   不會再整份蓋掉別台裝置的新資料。雲端有更新時也一樣合併進這台還沒送出的修改。 */
+const BASE=new Map();try{for(const [k,v] of Object.entries(JSON.parse(localStorage.getItem(BK)||'{}')))if(dirty.has(k))BASE.set(k,v)}catch(e){}
+const keepDirty=()=>{try{localStorage.setItem(DK,JSON.stringify([...dirty]));const o={};for(const p of dirty)if(BASE.has(p))o[p]=BASE.get(p);localStorage.setItem(BK,JSON.stringify(o))}catch(e){}};
+const SYNC={live:false,at:0,off:false};
+const isO=v=>!!v&&typeof v==='object'&&!Array.isArray(v);
+function deq(a,b){if(a===b)return true;if(Array.isArray(a)){if(!Array.isArray(b)||a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(!deq(a[i],b[i]))return false;return true}
+ if(isO(a)){if(!isO(b))return false;const ka=Object.keys(a).filter(k=>a[k]!==undefined),kb=Object.keys(b).filter(k=>b[k]!==undefined);if(ka.length!==kb.length)return false;for(const k of ka)if(!(k in b)||!deq(a[k],b[k]))return false;return true}
+ return false}
+const skey=v=>Array.isArray(v)?'['+v.map(skey).join(',')+']':isO(v)?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+skey(v[k])).join(',')+'}':JSON.stringify(v);
+// 三方合併：b=共同的舊版、l=這台的版本、r=雲端的版本。兩邊改不同地方就都留下；同一欄兩邊都改，用這台剛改的
+function merge3(b,l,r){
+ if(deq(l,r))return l;if(b!==undefined&&deq(l,b))return r;if(b!==undefined&&deq(r,b))return l;
+ if(isO(l)&&isO(r)){const B=isO(b)?b:{},o={};
+  for(const k of new Set([...Object.keys(l),...Object.keys(r)])){const hl=k in l,hr=k in r,hb=k in B;
+   if(hl&&hr)o[k]=merge3(B[k],l[k],r[k]);
+   else if(hl){if(!(hb&&deq(B[k],l[k])))o[k]=l[k]}   // 雲端刪掉了：這台沒動過就跟著刪
+   else{if(!(hb&&deq(B[k],r[k])))o[k]=r[k]}}
+  return o}
+ if(Array.isArray(l)&&Array.isArray(r))return mergeArr(Array.isArray(b)?b:[],l,r);
+ return l}
+const aKey=x=>isO(x)?(x.id!=null&&x.id!==''?'i:'+x.id:x.cid!=null&&x.cid!==''?'c:'+x.cid:null):null;
+function mergeArr(b,l,r){
+ const keyed=a=>a.every(x=>aKey(x)!==null);
+ if((l.length||r.length)&&keyed(l)&&keyed(r)&&keyed(b)){
+  // 有 id 的清單（品項、客人、平台格式…）：用 id 對應逐筆合併；新增的兩邊都留，刪除的照刪
+  const Bm=new Map(b.map(x=>[aKey(x),x])),Lm=new Map(l.map(x=>[aKey(x),x])),Rm=new Map(r.map(x=>[aKey(x),x]));
+  const bo=b.map(aKey),lo=l.map(aKey).filter(k=>Bm.has(k)&&Rm.has(k)),bc=bo.filter(k=>Lm.has(k)&&Rm.has(k));
+  const useR=lo.join('|')===bc.join('|');   // 這台沒有調整順序，就用雲端的順序（例如另一台拖曳排序過）
+  const S=useR?r:l,Om=useR?Lm:Rm,out=[];
+  for(const x of S){const k=aKey(x);
+   if(Om.has(k))out.push(merge3(Bm.get(k),Lm.get(k),Rm.get(k)));
+   else if(!Bm.has(k)||!deq(Bm.get(k),x))out.push(x)}
+  const O=useR?l:r;O.forEach((x,i)=>{const k=aKey(x);if(out.some(y=>aKey(y)===k))return;
+   if(Bm.has(k)&&deq(Bm.get(k),x))return;   // 另一邊刪掉、這邊沒改：照刪
+   let pos=0;for(let j=i-1;j>=0;j--){const p=out.findIndex(y=>aKey(y)===aKey(O[j]));if(p>=0){pos=p+1;break}}out.splice(pos,0,x)});
+  return out}
+ if(b.length===l.length&&l.length===r.length)return l.map((x,i)=>merge3(b[i],x,r[i]));
+ const flat=a=>a.every(x=>typeof x==='string'||Array.isArray(x));
+ if(flat(l)&&flat(r)){const kb=new Set(b.map(skey)),kr=new Set(r.map(skey)),out=l.filter(x=>!(kb.has(skey(x))&&!kr.has(skey(x)))),ko=new Set(out.map(skey));
+  for(const x of r){const k=skey(x);if(!kb.has(k)&&!ko.has(k)){out.push(x);ko.add(k)}}return out}
+ return l}
+// 不知道共同舊版時（例如舊版留下來沒送出的修改）：同一欄以雲端為準，只把這台新增的東西補進去，避免舊資料蓋掉新資料
+const mergeIn=(base,loc,rem)=>base===undefined?merge3(undefined,rem,loc):merge3(base,loc,rem);
+function locGet(p){if(p.startsWith('groups/')){const g=G.get(p.slice(7));return g?plain(g):undefined}
+ if(p==='app/customers')return{m:plain(CU)};if(p==='app/settings')return plain(ST);if(p==='app/shiplog')return{v:plain(SL)}}
+function locSet(p,d){if(p.startsWith('groups/')){const id=p.slice(7);if(d)G.set(id,{...plain(d),id});else G.delete(id)}
+ else if(p==='app/customers')CU=(d&&isO(d.m))?plain(d.m):{};else if(p==='app/settings')ST={...plain(DEF),...plain(d||{})};else if(p==='app/shiplog')SL=(d&&Array.isArray(d.v))?plain(d.v):[]}
+function forget(p){clearTimeout(pending.get(p)?.t);pending.delete(p);dirty.delete(p);BASE.delete(p);keepDirty()}
+// 雲端的版本進來時：這台沒有未送出的修改就直接用雲端的；有的話就合併
+function applyRemote(p,rem){
+ const base=BASE.get(p),loc=locGet(p),busy=pending.has(p)||dirty.has(p);
+ if(rem==null){if(!p.startsWith('groups/'))return false;
+  if(busy&&base===undefined)return false;   // 這台新開、還沒上傳的團
+  if(loc!==undefined)locSet(p,null);forget(p);return loc!==undefined}
+ BASE.set(p,plain(rem));if(busy)keepDirty();
+ if(!busy){if(loc===undefined||!deq(loc,rem)){locSet(p,rem);return true}return false}
+ if(base!==undefined&&deq(base,rem))return false;
+ const m=loc===undefined?rem:mergeIn(base,loc,rem);if(!deq(m,loc)){locSet(p,m);return true}return false}
+let dirtyT=0;function resync(){clearTimeout(dirtyT);if(!db||!dirty.size)return;for(const p of [...dirty]){if(pending.has(p))continue;if(p.startsWith('groups/')){const g=G.get(p.slice(7));if(g)saveG(g,0);else forget(p)}else if(p==='app/customers')saveC(0);else if(p==='app/settings')saveS(0);else if(p==='app/shiplog')saveL(0);else{dirty.delete(p);keepDirty()}}}
 function cache(){try{localStorage.setItem(LK,JSON.stringify({g:[...G.values()],c:CU,s:ST,l:SL}))}catch(e){}}
 function loadCache(){try{const d=JSON.parse(localStorage.getItem(LK)||'null');if(d){G=new Map((d.g||[]).map(x=>[x.id,x]));CU=d.c||{};ST={...plain(DEF),...(d.s||{})};SL=d.l||[];return true}}catch(e){}return false}
-function chain(path,fn){const p=(chains.get(path)||Promise.resolve()).then(fn).catch(e=>{setSync('err',e&&e.code==='quota_exceeded'?'雲端空間已滿':'雲端儲存失敗，稍後會再試');throw e});chains.set(path,p.catch(()=>{}));return p}
+function chain(path,fn){const p=(chains.get(path)||Promise.resolve()).then(fn);chains.set(path,p.catch(()=>{}));return p}
+const offErr=e=>{const c=e&&e.code||'',m=String(e&&e.message||'');return !navigator.onLine||c==='unavailable'||c==='deadline-exceeded'||/offline|network|離線/i.test(m)};
+let rndT=0;const later=()=>{clearTimeout(rndT);rndT=setTimeout(()=>{cache();render()},0)};
+async function push(p){
+ const loc=locGet(p);if(loc===undefined)return;
+ if(!db.tx){await db.doc(p).set(loc);BASE.set(p,loc);return}
+ const base=BASE.get(p);let out;
+ await db.tx(p,rem=>{
+  if(rem==null){if(base!==undefined&&p.startsWith('groups/')){out=null;return undefined}out=loc;return loc}
+  if(base!==undefined&&deq(rem,base)){out=loc;return loc}
+  out=mergeIn(base,loc,rem);if(deq(out,rem))return undefined;DIAG.merged=(DIAG.merged||0)+1;return out});
+ if(out===null){locSet(p,null);forget(p);later();toast('這一團已在別台裝置刪除');return}
+ BASE.set(p,plain(out));const cur=locGet(p);
+ if(cur!==undefined&&!deq(cur,out)){locSet(p,deq(cur,loc)?out:merge3(loc,cur,out));later()}}
 function save(path,getObj,delay){
- cache();if(!db){dirty.add(path);keepDirty();return}
+ cache();dirty.add(path);keepDirty();if(!db)return;
  clearTimeout(pending.get(path)?.t);
- const t=setTimeout(()=>{const data=plain(getObj());setSync('','儲存中…');const warn=setTimeout(()=>{DIAG.werr='寫入超過 8 秒沒有收到雲端回應';setSync('err','變更還沒送到雲端，請檢查網路或廣告攔截器')},8000);chain(path,()=>db.doc(path).set(data)).then(()=>{clearTimeout(warn);delete DIAG.werr;if(pending.get(path)?.t===t){dirty.delete(path);keepDirty()}if(pending.get(path)?.t===t)pending.delete(path);if(!pending.size)setSync('ok','已同步雲端')}).catch(err=>{clearTimeout(warn);dirty.add(path);keepDirty();clearTimeout(dirtyT);dirtyT=setTimeout(resync,30000);DIAG.werr=(err&&err.code||'')+' '+(err&&err.message||err||'');if(pending.get(path)?.t===t)pending.delete(path);setSync('err','儲存失敗');try{toast('雲端儲存失敗：'+(err&&err.message||err||'未知原因')+'，請重新整理再試一次')}catch(e){}})},delay??600);
+ const t=setTimeout(()=>{setSync('','儲存中…');const warn=setTimeout(()=>{DIAG.werr='寫入超過 8 秒沒有收到雲端回應';setSync('err','變更還沒送到雲端，請檢查網路或廣告攔截器')},8000);
+  chain(path,()=>push(path)).then(()=>{clearTimeout(warn);delete DIAG.werr;SYNC.at=Date.now();if(pending.get(path)?.t===t){pending.delete(path);dirty.delete(path);keepDirty()}if(!pending.size)setSync(dirty.size?'':'ok',dirty.size?'還有修改等待上傳…':syncTxt());if(dirty.size){clearTimeout(dirtyT);dirtyT=setTimeout(resync,3000)}})
+  .catch(err=>{clearTimeout(warn);if(pending.get(path)?.t===t)pending.delete(path);clearTimeout(dirtyT);dirtyT=setTimeout(resync,offErr(err)?15000:30000);
+   DIAG.werr=(err&&err.code||'')+' '+(err&&err.message||err||'');
+   if(offErr(err))setSync('err','離線中：修改先存在這台裝置，連上網路會自動合併上傳');
+   else{setSync('err',err&&err.code==='resource-exhausted'?'雲端空間或用量已滿':'雲端儲存失敗，稍後會自動再試');if(!save.toastAt||Date.now()-save.toastAt>60000){save.toastAt=Date.now();try{toast('雲端儲存失敗：'+(err&&err.message||err||'未知原因')+'。修改已留在這台裝置，會自動再試')}catch(e){}}}})},delay??600);
  pending.set(path,{t});
 }
+function syncTxt(){return '已同步雲端 '+new Date(SYNC.at||Date.now()).toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'})}
 window.addEventListener('beforeunload',e=>{if(pending.size||(db&&dirty.size)){e.preventDefault();e.returnValue=''}});
 const saveG=(g,d)=>{save('groups/'+g.id,()=>G.get(g.id)||g,d);pubQ(g)};
 const saveC=d=>{const r=save('app/customers',()=>({m:CU}),d);for(const g of G.values())pubQ(g);return r};
 const saveS=d=>save('app/settings',()=>ST,d);
 const saveL=d=>save('app/shiplog',()=>({v:SL}),d);
 function keepShip(g){const seen=new Set(SL.map(r=>r[0]+'|'+r[1]));let n=0;for(const it of g.items||[]){const v=num(it.ship);if(!it.name||v<=0)continue;const k=it.name+'|'+v;if(seen.has(k))continue;seen.add(k);SL.push([it.name,v,g.date||'',(g.works||[]).join('、')]);n++}if(n)saveL(0)}
-function delG(id){const had=G.get(id)?.pub;G.delete(id);cache();if(db)chain('groups/'+id,()=>db.doc('groups/'+id).delete());if(had)pubDel(id)}
+function delG(id){const had=G.get(id)?.pub,p='groups/'+id;G.delete(id);forget(p);cache();if(db)chain(p,()=>db.doc(p).delete()).catch(()=>{});if(had)pubDel(id)}
 /* ---------- 公開進度：另外存一份只有團名、進度、名額的資料，給客人在 view.html 看 ----------
    這份資料由下面的白名單一欄一欄組出來；付款、金額、成本、聯絡方式、訂單／追蹤編號、地址都不會放進去。
    公開的團會另外放參團名單：客人暱稱、訂購的品項數量和在第幾車 */
@@ -1002,15 +1080,19 @@ function pubDoc(g){
 function pubQ(g){if(!g||!g.pub||!pubOn()||isStock(g))return;const id=g.id;clearTimeout(PUBT.get(id));
  PUBT.set(id,setTimeout(()=>{PUBT.delete(id);const x=G.get(id);if(!x||!x.pub)return;pubRef(id).set(pubDoc(x)).then(()=>{delete DIAG.pubErr}).catch(e=>{DIAG.pubErr=(e&&e.code)||String(e)})},1500))}
 function pubDel(id){clearTimeout(PUBT.get(id));PUBT.delete(id);if(!pubOn())return Promise.resolve();return pubRef(id).delete().catch(e=>{DIAG.pubErr=(e&&e.code)||String(e)})}
-function setSync(k,t){const s=$('#sync');s.className='sync '+k;s.title=t;s.querySelector('span').textContent=t}
+function setSync(k,t){const s=$('#sync');s.className='sync '+k;s.title=t+(DIAG.user?'（登入帳號：'+DIAG.user+'）':'');s.querySelector('span').textContent=t}
 const DIAG={};
 const FBERR={'auth/invalid-credential':'帳號或密碼不對','auth/wrong-password':'帳號或密碼不對','auth/user-not-found':'帳號或密碼不對','auth/email-already-in-use':'這個 Email 已經註冊過了，請直接登入','auth/weak-password':'密碼至少 6 個字','auth/invalid-email':'Email 格式不對','auth/missing-password':'請輸入密碼','auth/too-many-requests':'嘗試太多次，請稍後再試','auth/network-request-failed':'連不上網路','auth/operation-not-allowed':'Firebase 還沒開啟這種登入方式，請看設定說明','auth/unauthorized-domain':'這個網址還沒加入 Firebase 的授權網域，請看設定說明','auth/account-exists-with-different-credential':'這個 Email 已經用別種方式註冊過，請改用原本的登入方式'};
 const fbEnc=v=>Array.isArray(v)?v.map(x=>Array.isArray(x)?{__a:fbEnc(x)}:fbEnc(x)):(v&&typeof v==='object'?Object.fromEntries(Object.entries(v).map(([k,x])=>[k,fbEnc(x)])):v);
 const fbDec=v=>Array.isArray(v)?v.map(fbDec):(v&&typeof v==='object'?(Object.keys(v).length===1&&Array.isArray(v.__a)?v.__a.map(fbDec):Object.fromEntries(Object.entries(v).map(([k,x])=>[k,fbDec(x)]))):v);
 function fbWrap(fs,b){
  const ws=d=>({id:d.id,exists:d.exists,metadata:d.metadata,data:()=>fbDec(d.data())});
- return{collection:n=>{const c=fs.collection(b+n);return{onSnapshot:(ok,er)=>c.onSnapshot(sn=>ok({docs:sn.docs.map(ws),empty:sn.empty,metadata:sn.metadata}),er)}},
-  doc:p=>{const r=fs.doc(b+p);return{set:d=>r.set(fbEnc(d)),delete:()=>r.delete(),onSnapshot:(ok,er)=>r.onSnapshot(sn=>ok(ws(sn)),er)}}}
+ return{collection:n=>{const c=fs.collection(b+n);return{onSnapshot:(ok,er,o)=>o?c.onSnapshot(o,sn=>ok({docs:sn.docs.map(ws),empty:sn.empty,metadata:sn.metadata}),er):c.onSnapshot(sn=>ok({docs:sn.docs.map(ws),empty:sn.empty,metadata:sn.metadata}),er)}},
+  doc:p=>{const r=fs.doc(b+p);return{set:d=>r.set(fbEnc(d)),delete:()=>r.delete(),onSnapshot:(ok,er)=>r.onSnapshot(sn=>ok(ws(sn)),er)}},
+  // 交易：先讀雲端最新版再決定寫什麼；離線時會失敗，修改留在這台裝置，之後再試
+  tx:(p,fn)=>{const r=fs.doc(b+p);return fs.runTransaction(async t=>{const sn=await t.get(r);const out=fn(sn.exists?fbDec(sn.data()):null);if(out!==undefined)t.set(r,fbEnc(out))})},
+  // 從背景回來時重新連線，避免手機休眠後連線卡住、畫面停在舊資料
+  kick:()=>fs.disableNetwork().then(()=>fs.enableNetwork())}
 }
 /* ---------- Android App（APK）專用：App 直接載入這個網站，所以網站更新後 App 也自動是最新版 ---------- */
 const IS_APP=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()),CAP=IS_APP?(Capacitor.Plugins||{}):{};
@@ -1053,22 +1135,48 @@ function fbLogin(){return new Promise(resolve=>{
   if(u){PUB={fs,uid:u.uid};DIAG.user=u.email||u.displayName||u.uid;DIAG.uid=u.uid;DIAG.provider=((u.providerData||[])[0]||{}).providerId||'';$('#login').hidden=true;document.body.style.overflow='';if(!done){done=true;const b='users/'+u.uid+'/';resolve(fbWrap(fs,b))}}
   else{if(done){location.reload();return}setSync('','請先登入');$('#login').hidden=false;setTimeout(()=>$('#lg-e')?.focus(),30)}})
 })}
+let hadCache=false,subs=[],subT=0,liveSince=0;
+const autoOK=()=>!db||SYNC.live;   // 自動同步信件、匯率等，要等拿到雲端最新資料後才做，避免用舊資料存回去
+function listen(){
+ for(const u of subs)try{u&&u()}catch(e){}subs=[];clearTimeout(subT);if(!db)return;
+ const retry=(e,what)=>{DIAG.err=what+' '+((e&&e.code)||'未知')+'：'+((e&&e.message)||'');SYNC.live=false;
+  if(e&&e.code==='permission-denied'){setSync('err','雲端拒絕讀取（可能登入過期），請重新登入');return}
+  setSync('err','雲端連線中斷，正在重新連線…（修改會先存在這台裝置）');clearTimeout(subT);subT=setTimeout(listen,5000)};
+ const fb=!!db.kick;
+ subs.push(db.collection('groups').onSnapshot(s=>{
+  const fc=!!(s.metadata&&s.metadata.fromCache);DIAG.fromCache=fc;
+  if(fc){if(SYNC.live){SYNC.live=false;SYNC.off=true;setSync('err','離線中：畫面是這台裝置上次的資料，連上網路會自動更新')}
+   if(hadCache&&G.size)return}
+  else{DIAG.cloud=s.docs.length;SYNC.at=Date.now();if(!SYNC.live){SYNC.live=true;liveSince=Date.now()}SYNC.off=false}
+  if(holdLocal&&s.empty)return;if(!s.empty)holdLocal=false;
+  if(firstSnap&&!fc){firstSnap=false;if(s.empty&&G.size&&!pending.size&&!dirty.size){ready=true;offerUpload=true;holdLocal=true;canImport=true;setSync('ok','已連上雲端（雲端還是空的）');render();return}}
+  let ch=false;const seen=new Set();
+  for(const d of s.docs){seen.add(d.id);if(applyRemote('groups/'+d.id,{...d.data(),id:d.id}))ch=true}
+  if(!fc)for(const id of [...G.keys()])if(!seen.has(id)){const p='groups/'+id;
+   if((pending.has(p)||dirty.has(p))&&!BASE.has(p))continue;   // 還沒上傳過的新團
+   if(BASE.has(p)||!(pending.has(p)||dirty.has(p))){G.delete(id);forget(p);ch=true}}
+  if(!fc){ready=true;if(!pending.size&&!dirty.size)setSync('ok',syncTxt());canImport=s.empty;resync();if(!PUBSYNC){PUBSYNC=true;for(const g of G.values())pubQ(g)}}
+  if(ch||!fc)cache();render();
+ },e=>retry(e,'團'),fb?{includeMetadataChanges:true}:undefined));
+ const one=(p,fix)=>subs.push(db.doc(p).onSnapshot(d=>{if(d.metadata&&d.metadata.fromCache&&hadCache)return;
+  if(!d.exists){fix();return}let ch=applyRemote(p,d.data());if(p==='app/shiplog'&&Array.isArray(d.data().tags)&&!pending.has(p)){for(const [a,b,w] of d.data().tags)for(let i=a;i<=b&&i<SL.length;i++)if(!SL[i][3])SL[i][3]=w;saveL(0);ch=true}
+  if(ch){cache();render()}},e=>retry(e,p)));
+ one('app/customers',()=>{if(Object.keys(CU).length&&!pending.has('app/customers'))saveC(0)});
+ one('app/shiplog',()=>{if(SL.length&&!pending.has('app/shiplog'))saveL(0)});
+ one('app/settings',()=>{});
+}
 async function connect(){
  if(window.claude&&claude.use){try{db=await claude.use('db')}catch(e){db=null}}else{db=await fbLogin()}
  if(!db){setSync('','僅存於此瀏覽器');ready=true;render();return}
  setSync('','連線雲端中…');
- const t=setTimeout(()=>{setSync('err','雲端暫時連不上，畫面可能不是最新');ready=true;render()},10000);
- db.collection('groups').onSnapshot(s=>{
-   DIAG.cloud=s.docs.length;DIAG.fromCache=!!(s.metadata&&s.metadata.fromCache);
-  const m=new Map(s.docs.map(d=>[d.id,{...plain(d.data()),id:d.id}]));
-  for(const p of [...pending.keys(),...dirty])if(p.startsWith('groups/')){const id=p.slice(7);if(G.has(id))m.set(id,G.get(id))}
-  if(holdLocal&&s.empty)return;if(!s.empty)holdLocal=false;
-   if(firstSnap&&!s.metadata.fromCache){firstSnap=false;if(s.empty&&G.size&&!pending.size){clearTimeout(t);ready=true;offerUpload=true;holdLocal=true;canImport=true;setSync('ok','已連上雲端（雲端還是空的）');render();return}}
-   G=m;if(!s.metadata.fromCache){clearTimeout(t);ready=true;if(!pending.size&&!dirty.size)setSync('ok','已同步雲端');canImport=s.empty;resync();if(!PUBSYNC){PUBSYNC=true;for(const g of G.values())pubQ(g)}}cache();render();
- },e=>{DIAG.err=((e&&e.code)||'未知')+'：'+((e&&e.message)||'');clearTimeout(t);db=null;setSync('err','雲端連線中斷（'+((e&&e.code)||'未知')+'），變更暫存於此瀏覽器');ready=true;render()});
- db.doc('app/customers').onSnapshot(d=>{if(pending.has('app/customers')||dirty.has('app/customers'))return;if(!d.exists&&Object.keys(CU).length){saveC(0);return}CU=(d.exists&&d.data().m)?plain(d.data().m):CU;cache();render()},()=>{});
- db.doc('app/shiplog').onSnapshot(d=>{if(pending.has('app/shiplog')||dirty.has('app/shiplog'))return;if(!d.exists&&SL.length){saveL(0);return}SL=(d.exists&&Array.isArray(d.data().v))?plain(d.data().v):SL;if(d.exists&&Array.isArray(d.data().tags)){for(const [a,b,w] of d.data().tags)for(let i=a;i<=b&&i<SL.length;i++)if(!SL[i][3])SL[i][3]=w;saveL(0)}cache();render()},()=>{});
- db.doc('app/settings').onSnapshot(d=>{if(pending.has('app/settings')||dirty.has('app/settings'))return;if(d.exists)ST={...plain(DEF),...plain(d.data())};cache();render()},()=>{});
+ setTimeout(()=>{if(!SYNC.live){setSync('err','雲端暫時連不上，畫面可能不是最新');ready=true;render()}},10000);
+ listen();
+ // 手機切到背景再回來、網路恢復時：重新連線並把還沒送出的修改合併上傳
+ let hidAt=0;
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){hidAt=Date.now();return}
+  if(!db)return;const away=Date.now()-hidAt;if(hidAt&&away>15000&&db.kick){db.kick().catch(()=>{})}setTimeout(resync,1500)});
+ window.addEventListener('online',()=>{if(!db)return;if(db.kick)db.kick().catch(()=>{});setTimeout(resync,1500)});
+ window.addEventListener('pageshow',e=>{if(e.persisted&&db){if(db.kick)db.kick().catch(()=>{});setTimeout(resync,1500)}});
 }
 
 
@@ -2287,12 +2395,12 @@ $('#toast-u').addEventListener('click',()=>{if(undoFn){const f=undoFn;undoFn=nul
 let lastG='',nextTab='';window.addEventListener('hashchange',()=>{if(modal)hide();const [v,id]=route();if(v==='group'&&id!==lastG){ui.gtab=nextTab||'items';lastG=id}nextTab='';render();window.scrollTo(0,0)});
 
 try{ui.skipDup=JSON.parse(localStorage.getItem('daigou-skipdup')||'[]')}catch(e){}
-if(loadCache())ready=true;render();connect();
+if(loadCache()){ready=true;hadCache=true}render();connect();
 async function fxAuto(){try{const r=await fetch('fx.json?d='+today(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
  if(!j||!j.fx||!j.day||j.day===ST.fxDay)return;ST.fx={...(ST.fx||DEF.fx),...j.fx};ST.fxAt=j.at;ST.fxDay=j.day;const c=ST.cur||'JPY';if(num(ST.fx[c]))ST.rate=num(ST.fx[c]);saveS(0);render()}catch(e){}}
-let fxTry=0;const fxTimer=setInterval(()=>{if(++fxTry>25){clearInterval(fxTimer);return}if(ready){clearInterval(fxTimer);fxAuto()}},1500);
-let thTry=0;const thTimer=setInterval(()=>{if(++thTry>25){clearInterval(thTimer);return}if(ready&&thSrc()){clearInterval(thTimer);thStatus();setInterval(thStatus,10*60*1000)}},1500);
-let mailTry=0;const mailTimer=setInterval(()=>{if(++mailTry>25){clearInterval(mailTimer);return}if(ready&&mailOn()){clearInterval(mailTimer);mailSync(true)}},1500);
+let fxTry=0;const fxTimer=setInterval(()=>{if(++fxTry>80){clearInterval(fxTimer);return}if(ready&&autoOK()){clearInterval(fxTimer);fxAuto()}},1500);
+let thTry=0;const thTimer=setInterval(()=>{if(++thTry>80){clearInterval(thTimer);return}if(ready&&autoOK()&&thSrc()){clearInterval(thTimer);thStatus();setInterval(thStatus,10*60*1000)}},1500);
+let mailTry=0;const mailTimer=setInterval(()=>{if(++mailTry>80){clearInterval(mailTimer);return}if(ready&&autoOK()&&mailOn()){clearInterval(mailTimer);mailSync(true)}},1500);
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')&&!window.claude&&!IS_APP)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>

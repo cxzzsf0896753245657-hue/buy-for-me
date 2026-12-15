@@ -1,5 +1,5 @@
 // 只快取網頁本體與字型，讓沒網路時也能開啟；資料本身由 Firestore 的離線快取處理。
-const CACHE='daigou-shell-v2';
+const CACHE='daigou-shell-v3';
 const OK=['gstatic.com','fonts.googleapis.com','fonts.gstatic.com'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['./','index.html','firebase-config.js','manifest.webmanifest','icon-192.png']).catch(()=>{})))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
