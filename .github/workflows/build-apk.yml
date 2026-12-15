@@ -1,28 +1,24 @@
-name: 打包 Android App（APK）
+name: 測試打包 APK（暫時）
 
 # App 本身只是外殼：打開時直接載入 GitHub Pages 上的正式站，所以網站更新後 App 自動是最新版，
 # 只有 app/ 裡的手機設定（外掛、圖示、權限）改了才需要重新打包。
 on:
-  workflow_dispatch:        # 到 Actions 頁面按 Run workflow 就會打包
   push:
-    branches: [main]
-    paths:
-      - "app/**"
-      - ".github/workflows/build-apk.yml"
+    branches: [apk-build-test]
 
 permissions:
   contents: write
 
 concurrency:
-  group: build-apk
+  group: build-apk-test
   cancel-in-progress: false   # 第一次建立簽章金鑰時不能被中斷
 
 jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      KS_PW: ${{ secrets.APK_SIGNING_PASSWORD }}
-      KS_ENC: app/signing/release.keystore.enc
+      KS_PW: throwaway-test-only-not-a-real-key-1234
+      KS_ENC: /tmp/none.enc
       KS_PATH: ${{ github.workspace }}/release.p12
     steps:
       - uses: actions/checkout@v4
@@ -52,14 +48,6 @@ jobs:
           else
             keytool -genkeypair -keystore "$KS_PATH" -storetype PKCS12 -alias buyforme -keyalg RSA -keysize 4096 \
               -validity 36500 -storepass:env KS_PW -keypass:env KS_PW -dname "CN=buy-for-me, O=buy-for-me, C=TW"
-            mkdir -p "$(dirname "$KS_ENC")"
-            openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -in "$KS_PATH" -out "$KS_ENC" -pass env:KS_PW
-            git config user.name "apk-bot"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add "$KS_ENC"
-            git commit -m "App 簽章金鑰（已加密）[skip ci]"
-            git pull --rebase origin main
-            git push origin HEAD:main
           fi
           keytool -list -v -keystore "$KS_PATH" -storetype PKCS12 -storepass:env KS_PW -alias buyforme | grep -E "SHA1:|SHA256:" || true
 
@@ -155,16 +143,9 @@ jobs:
         if: always()
         run: rm -f "$KS_PATH"
 
-      - name: 發布到 Releases（固定下載連結永遠指向最新版）
-        if: steps.pw.outputs.ok == 'true'
-        uses: softprops/action-gh-release@v2
+      - name: 上傳測試 APK
+        uses: actions/upload-artifact@v4
         with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: 代購帳本 App 1.0.${{ github.run_number }}
-          body: |
-            ${{ github.event.head_commit.message || '手動打包' }}
-
-            下載最新版固定連結：https://github.com/${{ github.repository }}/releases/latest/download/buy-for-me.apk
-            App 開啟時直接載入正式站，網站更新不用重新安裝；只有這裡出新版時，App 會提示下載。
-          files: buy-for-me.apk
-          make_latest: true
+          name: test-apk
+          path: buy-for-me.apk
+          retention-days: 1
