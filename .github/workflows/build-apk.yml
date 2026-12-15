@@ -1,0 +1,170 @@
+name: 打包 Android App（APK）
+
+# App 本身只是外殼：打開時直接載入 GitHub Pages 上的正式站，所以網站更新後 App 自動是最新版，
+# 只有 app/ 裡的手機設定（外掛、圖示、權限）改了才需要重新打包。
+on:
+  workflow_dispatch:        # 到 Actions 頁面按 Run workflow 就會打包
+  push:
+    branches: [main]
+    paths:
+      - "app/**"
+      - ".github/workflows/build-apk.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk
+  cancel-in-progress: false   # 第一次建立簽章金鑰時不能被中斷
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      KS_PW: ${{ secrets.APK_SIGNING_PASSWORD }}
+      KS_ENC: app/signing/release.keystore.enc
+      KS_PATH: ${{ github.workspace }}/release.p12
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 檢查簽章密碼
+        id: pw
+        run: |
+          if [ -z "$KS_PW" ]; then
+            echo "::warning::還沒設定 APK_SIGNING_PASSWORD，這次不打包。請到 Settings → Secrets and variables → Actions 新增，再到 Actions 重跑。"
+            echo "ok=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ ! -f "$KS_ENC" ] && [ ${#KS_PW} -lt 16 ]; then
+            echo "::error::APK_SIGNING_PASSWORD 至少要 16 個字（金鑰會加密存在公開的 repo 裡，密碼太短可能被猜出來）"; exit 1
+          fi
+          echo "ok=true" >> "$GITHUB_OUTPUT"
+
+      # 簽章金鑰：第一次執行時自動產生，用 APK_SIGNING_PASSWORD 加密後存進 repo（只有加密檔，沒有密碼）。
+      # 之後每次都用同一把金鑰，手機才能直接覆蓋安裝更新。已經有金鑰時絕對不會重新產生。
+      - name: 準備簽章金鑰
+        if: steps.pw.outputs.ok == 'true'
+        run: |
+          set -euo pipefail
+          if [ -f "$KS_ENC" ]; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -in "$KS_ENC" -out "$KS_PATH" -pass env:KS_PW \
+              || { echo "::error::解不開金鑰：APK_SIGNING_PASSWORD 跟第一次用的密碼不一樣"; exit 1; }
+            keytool -list -keystore "$KS_PATH" -storetype PKCS12 -storepass:env KS_PW -alias buyforme > /dev/null
+          else
+            keytool -genkeypair -keystore "$KS_PATH" -storetype PKCS12 -alias buyforme -keyalg RSA -keysize 4096 \
+              -validity 36500 -storepass:env KS_PW -keypass:env KS_PW -dname "CN=buy-for-me, O=buy-for-me, C=TW"
+            mkdir -p "$(dirname "$KS_ENC")"
+            openssl enc -aes-256-cbc -pbkdf2 -iter 600000 -salt -in "$KS_PATH" -out "$KS_ENC" -pass env:KS_PW
+            git config user.name "apk-bot"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add "$KS_ENC"
+            git commit -m "App 簽章金鑰（已加密）[skip ci]"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
+          keytool -list -v -keystore "$KS_PATH" -storetype PKCS12 -storepass:env KS_PW -alias buyforme | grep -E "SHA1:|SHA256:" || true
+
+      - uses: actions/setup-node@v4
+        if: steps.pw.outputs.ok == 'true'
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - uses: actions/setup-java@v4
+        if: steps.pw.outputs.ok == 'true'
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Gradle 快取
+        if: steps.pw.outputs.ok == 'true'
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('app/package-lock.json') }}
+          restore-keys: gradle-${{ runner.os }}-
+
+      - name: 安裝套件、建立 Android 專案、產生圖示
+        if: steps.pw.outputs.ok == 'true'
+        working-directory: app
+        run: |
+          npm ci
+          npx cap add android
+          npx capacitor-assets generate --android --iconBackgroundColor '#2f5f9e' --splashBackgroundColor '#ffffff' --splashBackgroundColorDark '#1a1c20'
+          npx cap sync android
+
+      - name: 加上「從 Google 登入頁回到 App」的連結
+        if: steps.pw.outputs.ok == 'true'
+        working-directory: app/android/app/src/main
+        run: |
+          python3 - <<'EOF'
+          p='AndroidManifest.xml';s=open(p,encoding='utf8').read()
+          add='''</intent-filter>
+                      <intent-filter>
+                          <action android:name="android.intent.action.VIEW" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                          <category android:name="android.intent.category.BROWSABLE" />
+                          <data android:scheme="buyforme" android:host="login" />
+                      </intent-filter>'''
+          assert s.count('</intent-filter>')==1, 'manifest 格式跟預期不同'
+          s=s.replace('</intent-filter>',add,1)
+          open(p,'w',encoding='utf8').write(s)
+          EOF
+          grep -n "buyforme" AndroidManifest.xml
+
+      - name: 設定版本號與固定簽章
+        if: steps.pw.outputs.ok == 'true'
+        working-directory: app/android/app
+        run: |
+          sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/" build.gradle
+          sed -i "s/versionName \"1.0\"/versionName \"1.0.${{ github.run_number }}\"/" build.gradle
+          grep -q "versionCode ${{ github.run_number }}" build.gradle
+          cat >> build.gradle <<'EOF'
+
+          android {
+              signingConfigs {
+                  buyforme {
+                      storeFile file(System.getenv("KS_PATH"))
+                      storePassword System.getenv("KS_PW")
+                      keyAlias "buyforme"
+                      keyPassword System.getenv("KS_PW")
+                      storeType "pkcs12"
+                  }
+              }
+              buildTypes {
+                  release {
+                      signingConfig signingConfigs.buyforme
+                      minifyEnabled false
+                  }
+              }
+          }
+          EOF
+
+      - name: 打包正式版 APK
+        if: steps.pw.outputs.ok == 'true'
+        working-directory: app/android
+        run: |
+          chmod +x gradlew
+          for i in 1 2 3; do ./gradlew assembleRelease && break; [ $i = 3 ] && exit 1; echo "第 $i 次失敗，60 秒後重試"; sleep 60; done
+          cp app/build/outputs/apk/release/app-release.apk "$GITHUB_WORKSPACE/buy-for-me.apk"
+          "$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs "$GITHUB_WORKSPACE/buy-for-me.apk" | grep -E "SHA-256|Signer" || true
+
+      - name: 刪除解開的金鑰
+        if: always()
+        run: rm -f "$KS_PATH"
+
+      - name: 發布到 Releases（固定下載連結永遠指向最新版）
+        if: steps.pw.outputs.ok == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.${{ github.run_number }}
+          name: 代購帳本 App 1.0.${{ github.run_number }}
+          body: |
+            ${{ github.event.head_commit.message || '手動打包' }}
+
+            下載最新版固定連結：https://github.com/${{ github.repository }}/releases/latest/download/buy-for-me.apk
+            App 開啟時直接載入正式站，網站更新不用重新安裝；只有這裡出新版時，App 會提示下載。
+          files: buy-for-me.apk
+          make_latest: true

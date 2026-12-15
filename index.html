@@ -1012,6 +1012,23 @@ function fbWrap(fs,b){
  return{collection:n=>{const c=fs.collection(b+n);return{onSnapshot:(ok,er)=>c.onSnapshot(sn=>ok({docs:sn.docs.map(ws),empty:sn.empty,metadata:sn.metadata}),er)}},
   doc:p=>{const r=fs.doc(b+p);return{set:d=>r.set(fbEnc(d)),delete:()=>r.delete(),onSnapshot:(ok,er)=>r.onSnapshot(sn=>ok(ws(sn)),er)}}}
 }
+/* ---------- Android App（APK）專用：App 直接載入這個網站，所以網站更新後 App 也自動是最新版 ---------- */
+const IS_APP=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()),CAP=IS_APP?(Capacitor.Plugins||{}):{};
+const APK_REPO='cxzzsf0896753245657-hue/buy-for-me';
+// App 裡不能直接下載檔案：改成存到手機後打開分享選單（可存到檔案、雲端硬碟或傳給別人）
+async function saveWb(X,wb,name){if(IS_APP&&CAP.Filesystem&&CAP.Share){const data=X.write(wb,{bookType:'xlsx',type:'base64'}),r=await CAP.Filesystem.writeFile({path:name,data,directory:'CACHE'});
+ try{await CAP.Share.share({title:name,url:r.uri,dialogTitle:'儲存或分享 '+name})}catch(e){if(!/cancel/i.test(String((e&&e.message)||e)))throw e}return}X.writeFile(wb,name)}
+// App 裡用 Chrome 開 Google 登入（Google 不允許在 App 內嵌網頁登入），登入後由 app-login.html 把憑證交回 App
+function appGoogle(){const s=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');sessionStorage.setItem('app_login_s',s);
+ const u=new URL('app-login.html',location.href);u.search='?s='+s;if(CAP.Browser)CAP.Browser.open({url:u.href});else location.href=u.href}
+// 新版 App 安裝檔（只有加了手機功能時才會出新版）：開啟時檢查一次，有新版就提示下載
+async function apkCheck(){if(!IS_APP||!CAP.App)return;try{const i=await CAP.App.getInfo(),r=await fetch('https://api.github.com/repos/'+APK_REPO+'/releases/latest',{cache:'no-store'});if(!r.ok)return;
+ const j=await r.json(),n=+String(j.tag_name||'').split('.').pop(),cur=+i.build;if(!(n>cur)||localStorage.getItem('apk_skip')===String(n))return;
+ const d=document.createElement('div');d.className='toast';d.style.bottom='calc(24px + env(safe-area-inset-bottom,0px))';d.innerHTML='<span>App 安裝檔有新版 1.0.'+n+'</span><button class="btn sm" id="apk-go">下載</button><button class="btn sm" id="apk-no" aria-label="這版不要再提醒">略過</button>';document.body.appendChild(d);
+ d.querySelector('#apk-go').onclick=()=>{d.remove();const u='https://github.com/'+APK_REPO+'/releases/latest/download/buy-for-me.apk';if(CAP.Browser)CAP.Browser.open({url:u});else location.href=u};
+ d.querySelector('#apk-no').onclick=()=>{localStorage.setItem('apk_skip',String(n));d.remove()}}catch(e){}}
+if(IS_APP){window.open=u=>{if(u)location.href=u;return null};setTimeout(apkCheck,5000);
+ if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{})}
 function fbLogin(){return new Promise(resolve=>{
  const cfg=window.FIREBASE_CONFIG;
  if(!cfg||!cfg.apiKey||/YOUR_|貼上/.test(cfg.apiKey)||typeof firebase==='undefined'){resolve(null);return}
@@ -1022,9 +1039,13 @@ function fbLogin(){return new Promise(resolve=>{
  const err=$('#login-err'),go=mode=>{const e=$('#lg-e').value.trim(),p=$('#lg-p').value;err.textContent='';if(!e||!p){err.textContent='請輸入 Email 和密碼';return}
   (mode==='new'?auth.createUserWithEmailAndPassword(e,p):auth.signInWithEmailAndPassword(e,p)).catch(x=>{err.textContent=FBERR[x.code]||('登入失敗（'+x.code+'）')})};
  const shErr=x=>{if(x&&x.code!=='auth/popup-closed-by-user'&&x.code!=='auth/cancelled-popup-request')err.textContent=FBERR[x.code]||('登入失敗（'+x.code+'）')};
- $('#lg-g').onclick=()=>{err.textContent='';const pr=new firebase.auth.GoogleAuthProvider(),sa=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
+ $('#lg-g').onclick=()=>{err.textContent='';if(IS_APP){appGoogle();return}const pr=new firebase.auth.GoogleAuthProvider(),sa=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
   (sa?auth.signInWithRedirect(pr):auth.signInWithPopup(pr)).catch(x=>{if(x.code==='auth/popup-blocked'||x.code==='auth/operation-not-supported-in-this-environment')auth.signInWithRedirect(pr).catch(shErr);else shErr(x)})};
  try{auth.getRedirectResult().catch(shErr)}catch(e){}
+ if(IS_APP&&CAP.App)CAP.App.addListener('appUrlOpen',ev=>{let u;try{u=new URL(ev.url)}catch(e){return}if(u.protocol!=='buyforme:')return;
+  const t=u.searchParams.get('t'),s=u.searchParams.get('s'),want=sessionStorage.getItem('app_login_s');try{CAP.Browser&&CAP.Browser.close()}catch(e){}
+  if(!t||!want||s!==want){err.textContent='登入沒有完成，請在 App 裡重新按「用 Google 登入」';return}sessionStorage.removeItem('app_login_s');
+  auth.signInWithCredential(firebase.auth.GoogleAuthProvider.credential(t)).catch(shErr)});
  $('#login-f').onsubmit=ev=>{ev.preventDefault();go('in')};$('#lg-new').onclick=()=>go('new');
  let done=false;
  $('#lg-skip').onclick=()=>{if(done)return;done=true;$('#login').hidden=true;resolve(null)};
@@ -2129,7 +2150,7 @@ document.addEventListener('click',e=>{
   t.disabled=true;loadXLSX().then(()=>{const {sheets,names}=msBook(name,desc,rows),X=window.XLSX,wb=X.utils.book_new();
    for(const [sn,aoa] of sheets)X.utils.book_append_sheet(wb,msSheet(X,aoa),sn);
    if(shop&&shop!==ST.msShop){ST.msShop=shop;saveS(0)}g2.msName=names;g2.msDesc=desc;g2.msSpec={};for(const r of rows)g2.msSpec[r.cid]=r.spec;saveG(g2,0);
-   X.writeFile(wb,'賣貨便上架_'+String(g2.name).replace(/[\\/:*?"<>|]/g,'')+'.xlsx');hide();toast('已下載上架檔，'+rows.length+' 個規格')}).catch(e=>{t.disabled=false;toast(e.message)})}
+   return saveWb(X,wb,'賣貨便上架_'+String(g2.name).replace(/[\\/:*?"<>|]/g,'')+'.xlsx').then(()=>{hide();toast((IS_APP?'已產生上架檔，':'已下載上架檔，')+rows.length+' 個規格')})}).catch(e=>{t.disabled=false;toast(e.message)})}
  else if(a==='ms-link'&&g){const sel=$('#msl-'+t.dataset.k),b=(g.buyers||[]).find(x=>x.cid===(sel&&sel.value));if(!b){toast('請先選客人');return}
   const o=MYSHIP.find(x=>x.no===t.dataset.o),i=+t.dataset.i,it=o&&o.items[i];if(!it)return;
   b.ms={no:o.no,i,st:o.st,at:o.at,amt:it.sub,date:o.date,pay:o.pay||''};g.msSkip=(g.msSkip||[]).filter(k=>k!==o.no+'|'+i);saveG(g,0);render();toast('已配對給 '+cname(b.cid))}
@@ -2272,7 +2293,7 @@ async function fxAuto(){try{const r=await fetch('fx.json?d='+today(),{cache:'no-
 let fxTry=0;const fxTimer=setInterval(()=>{if(++fxTry>25){clearInterval(fxTimer);return}if(ready){clearInterval(fxTimer);fxAuto()}},1500);
 let thTry=0;const thTimer=setInterval(()=>{if(++thTry>25){clearInterval(thTimer);return}if(ready&&thSrc()){clearInterval(thTimer);thStatus();setInterval(thStatus,10*60*1000)}},1500);
 let mailTry=0;const mailTimer=setInterval(()=>{if(++mailTry>25){clearInterval(mailTimer);return}if(ready&&mailOn()){clearInterval(mailTimer);mailSync(true)}},1500);
-if('serviceWorker' in navigator&&location.protocol.startsWith('http')&&!window.claude)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')&&!window.claude&&!IS_APP)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
 </body>

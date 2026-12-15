@@ -1,0 +1,13 @@
+{
+  "appId": "io.github.cxzzsf0896753245657hue.buyforme",
+  "appName": "代購帳本",
+  "webDir": "www",
+  "backgroundColor": "#ffffff",
+  "server": {
+    "url": "https://cxzzsf0896753245657-hue.github.io/buy-for-me/",
+    "errorPath": "offline.html"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}

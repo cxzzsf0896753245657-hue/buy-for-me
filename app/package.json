@@ -1,0 +1,18 @@
+{
+  "name": "buy-for-me-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "代購帳本 Android App（Capacitor 外殼，畫面直接載入 GitHub Pages 上的正式站，所以網站更新後 App 自動是最新版）",
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/app": "^6.0.3",
+    "@capacitor/browser": "^6.0.6",
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/filesystem": "^6.0.1",
+    "@capacitor/share": "^6.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^6.1.2"
+  }
+}

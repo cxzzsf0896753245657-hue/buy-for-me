@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>代購帳本 App 登入</title>
+<!-- 給 Android App 用：Google 不允許在 App 內嵌的網頁登入，所以 App 會用 Chrome 打開這一頁，
+     在這裡用 Google 登入後，把登入憑證交回 App（只交給代購帳本 App，不會存在這個瀏覽器）。 -->
+<style>
+:root{color-scheme:light dark}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;background:light-dark(#fff,#1a1c20);color:light-dark(#101418,#e8e9ec);text-align:center;padding:24px;box-sizing:border-box}
+h1{font-size:20px;margin:0 0 8px}p{margin:0 0 20px;color:light-dark(#5b616b,#a3a8b1);line-height:1.6}
+button,a.b{display:inline-block;font:inherit;font-weight:600;border:0;border-radius:12px;padding:12px 28px;background:light-dark(#2c5a92,#9cc2ff);color:light-dark(#fff,#101418);text-decoration:none}
+#err{color:light-dark(#ba1a1a,#ffb4ab);margin-top:16px;min-height:1.4em}
+</style>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="firebase-config.js"></script>
+</head>
+<body>
+<div id="box">
+<h1>登入代購帳本 App</h1>
+<p>按下面的按鈕選你的 Google 帳號，<br>登入後會自動回到代購帳本 App。</p>
+<button id="go">用 Google 登入</button>
+<div id="err" role="status"></div>
+</div>
+<script>
+(function(){
+  var PKG='io.github.cxzzsf0896753245657hue.buyforme';
+  var s=new URLSearchParams(location.search).get('s')||'';
+  var box=document.getElementById('box'),err=document.getElementById('err');
+  if(!/^[a-z0-9]{24,64}$/.test(s)){box.innerHTML='<h1>請從代購帳本 App 打開這一頁</h1><p>在 App 的登入畫面按「用 Google 登入」就會自動開啟。</p>';return}
+  try{firebase.initializeApp(window.FIREBASE_CONFIG)}catch(e){}
+  var auth=firebase.auth();
+  // 不把登入狀態留在這個瀏覽器
+  try{auth.setPersistence(firebase.auth.Auth.Persistence.NONE)}catch(e){}
+  function back(tok){
+    var url='intent://login?t='+encodeURIComponent(tok)+'&s='+s+'#Intent;scheme=buyforme;package='+PKG+';end';
+    box.innerHTML='<h1>登入完成</h1><p>如果沒有自動回到 App，請按下面的按鈕。</p><a class="b" id="bk">回到代購帳本 App</a>';
+    document.getElementById('bk').href=url;
+    try{auth.signOut()}catch(e){}
+    location.href=url;
+  }
+  function done(r){var c=r&&r.credential;if(c&&c.idToken)back(c.idToken);else if(r&&r.user)err.textContent='沒有拿到 Google 登入憑證，請再試一次'}
+  function fail(x){if(x&&(x.code==='auth/popup-closed-by-user'||x.code==='auth/cancelled-popup-request'))return;err.textContent='登入失敗（'+((x&&x.code)||'未知')+'）'}
+  auth.getRedirectResult().then(done).catch(fail);
+  document.getElementById('go').onclick=function(){
+    err.textContent='';
+    var pr=new firebase.auth.GoogleAuthProvider();pr.setCustomParameters({prompt:'select_account'});
+    auth.signInWithPopup(pr).then(done).catch(function(x){
+      if(x&&(x.code==='auth/popup-blocked'||x.code==='auth/operation-not-supported-in-this-environment'))auth.signInWithRedirect(pr).catch(fail);else fail(x)});
+  };
+})();
+</script>
+</body>
+</html>

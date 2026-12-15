@@ -75,6 +75,28 @@
 - **自動部署信件腳本**（可不用）：`.github/workflows/deploy-gas.yml` 會在 `gas/` 有改動時用 clasp 推到 Apps Script。要用的話，在 GitHub 的 Secrets 放 `CLASPRC_JSON`（第二個信箱放 `CLASPRC_JSON_2`），Variables 放 `SCRIPT_ID`／`SCRIPT_ID_2`。沒設定就會略過，改用手動貼上。
 - **每日匯率**：`.github/workflows/fx.yml` 每天抓一次匯率存成 `fx.json`，帳本開啟時自動帶入。已經開的團用開團當時記下的匯率，不會跟著變。
 
+## Android App（APK）
+
+App 是一個外殼，打開時直接載入正式站 `https://cxzzsf0896753245657-hue.github.io/buy-for-me/`，所以**網站一更新，App 下次打開就是新版**，不用重新安裝。只有 `app/` 裡的手機設定（外掛、圖示、權限）改了才會打包新的 APK，App 開啟時會提示「App 安裝檔有新版」。
+
+- **最新版固定下載連結**：`https://github.com/cxzzsf0896753245657-hue/buy-for-me/releases/latest/download/buy-for-me.apk`
+- 手機要允許「安裝未知來源的應用程式」。新版直接安裝就會覆蓋，登入和資料都會保留（資料本來就在 Firebase 雲端）。
+- 沒網路時 App 會顯示「連不上代購帳本」和重試按鈕（網頁版的離線快取在 App 裡關掉了，因為它會讓 App 的手機功能失效）。
+- **Google 登入**：Google 不允許在 App 內嵌的網頁登入，所以 App 會用 Chrome 打開 `app-login.html`，選好帳號後自動回到 App。Email 登入在 App 裡直接用。
+- 產生賣貨便上架檔時，App 會打開分享選單，可以存到「檔案」或雲端硬碟。
+
+### 簽章金鑰（只設定一次）
+
+Android 靠「App 識別碼 + 簽章金鑰」判斷能不能直接覆蓋更新。識別碼是 `io.github.cxzzsf0896753245657hue.buyforme`，**不要再改**。
+
+1. GitHub 這個 repo → **Settings → Secrets and variables → Actions → New repository secret**。
+2. Name 填 `APK_SIGNING_PASSWORD`，Secret 填一組你自己想的密碼，**至少 16 個字**（建議用密碼管理工具產生），按 Add secret。
+3. 到 **Actions → 打包 Android App（APK）→ Run workflow**。第一次會自動產生金鑰，用這組密碼加密後存成 `app/signing/release.keystore.enc`（repo 裡只有加密檔，沒有密碼），再打包發布到 Releases。
+
+- **請另外保存這組密碼**（GitHub 的 Secret 存進去後就看不到了）。只要有這組密碼和 repo 裡的加密檔，就能繼續用同一把金鑰。
+- 密碼弄丟或 `release.keystore.enc` 被刪掉，就只能換新金鑰，手機上要先解除安裝舊 App 再裝新的（雲端資料不受影響，重新登入即可）。
+- 不要把解開的金鑰（`.p12`）或密碼放進 repo。
+
 ## 注意事項
 
 - **「貼截圖讀喊單」在這個版本不能用**，那個功能要靠 Claude 頁面提供。這版會自動隱藏截圖按鈕，貼文字喊單照常可用。
