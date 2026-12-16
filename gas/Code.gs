@@ -165,7 +165,8 @@ function tableRows(html) {
 function parseMyship(subject, body, date, html) {
   subject = String(subject || '');
   var type = /訂單成立/.test(subject) ? 'ordered' : /訂單取消|取消訂單/.test(subject) ? 'cancel'
-    : /完成取貨|已取貨|完成取件/.test(subject) ? 'picked' : /未取|退回|退貨/.test(subject) ? 'unpicked' : '';
+    : /完成取貨|已取貨|完成取件/.test(subject) ? 'picked'
+    : /未取|未於.{0,10}取貨|退回|退貨/.test(subject) ? 'unpicked' : ''; // 例如「買家未於3天內取貨」
   if (!type) return null;
   var text = String(body || '') + '\n' + stripHtml(html);
   var no = (text.match(/CM\d{10,}/) || [])[0] || '';

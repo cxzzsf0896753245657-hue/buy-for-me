@@ -1054,14 +1054,17 @@ function pubDoc(g){
  let n,used;
  if(live){const p=cartPlan(g,s);n=Math.max(1,p.n);used=(it,ci)=>{const x=p.plan.get(it.id);if(!x)return 0;const j=ci-x.st;return j<0?0:(x.parts[j]||0)}}
  else{n=C.length;used=(it,ci)=>Math.max(0,Math.round(num((it.cq||[])[ci])))}
- const PR=it=>Math.round(num(s.P[it.id]?.price))||0,carts=[];
+ const PR=it=>Math.round(num(s.P[it.id]?.price))||0,carts=[],thr=filled(g.freeOver)&&num(g.freeOver)>0?num(g.freeOver):null;
  for(let ci=0;ci<n;ci++){const rows=[];let tot=0;
   for(const [ser,list] of serMap({items:byName(g.items)})){
    for(const it of list.filter(x=>!modeOf(x))){const u=used(it,ci);tot+=u;rows.push({t:String(it.name||''),u,c:limOf(g,it),p:PR(it)})}
    const modes=[...new Set(list.map(modeOf).filter(Boolean))],pick=modes.filter(m=>list.some(it=>modeOf(it)===m&&used(it,ci)>0));
    for(const m of modes){const inm=list.filter(it=>modeOf(it)===m),u=inm.reduce((a,it)=>a+used(it,ci),0);tot+=u;
     rows.push({t:String(ser)+' '+m,u,c:modeLim(g,list,m),p:(a=>a.length>1?Math.min(...a)+'～'+Math.max(...a):a[0]||0)([...new Set(inm.map(PR))]),i:inm.length>1?inm.map(it=>variantOf(it)||String(it.name||'')).join('、'):'',x:pick.length&&!pick.includes(m)?1:0})}}
-  carts.push({n:ci+1,tot,ok:!live&&!!(C[ci]&&C[ci].done),rows})}
+  // 免運：這車的官網金額有沒有到門檻（只放有沒有到和還差多少）
+  let jy=0;for(const it of g.items||[])jy+=used(it,ci)*num(it.jpy);
+  const fo=thr!==null&&tot>0?jy>=thr:null;
+  carts.push({n:ci+1,tot,ok:!live&&!!(C[ci]&&C[ci].done),rows,...(fo===null?{}:{fo,gap:fo?0:Math.ceil(thr-jy)})})}
  // 參團名單：品項照客人順序放進各車（跟帳本分攤境內運的算法一樣），只放暱稱、品項、數量、第幾車
  let buyers;
  {const A=new Map();
@@ -1075,7 +1078,7 @@ function pubDoc(g){
  const etas=[...new Set(oc.map(c=>c.mail&&c.mail.eta).filter(Boolean))].sort((a,b)=>(etaKey(a,ref)??9e15)-(etaKey(b,ref)??9e15));
  return{v:1,name:str(g.name),status:st,works:(g.works||[]).map(String),date:str(g.date),due:str(g.due),orderDue:str(g.orderDue),
   orderedAt:str(g.orderedAt),fwdAt:str(g.fwdAt),packAt:str(g.packAt),arrivedAt:str(g.arrivedAt),notifyAt:str(g.notifyAt),shippedAt:str(g.shippedAt),closedAt:str(g.closedAt),
-  eta:e.txt&&e.txt!=='等待信件'?e.txt:'',eta1:str(etas[0]),offShip:!!e.done,arriveEst:str(g.arriveEst),minCart:num(g.minCart)||0,live,
+  eta:e.txt&&e.txt!=='等待信件'?e.txt:'',eta1:str(etas[0]),offShip:!!e.done,arriveEst:str(g.arriveEst),minCart:num(g.minCart)||0,live,free:thr!==null?{thr,sym:curOf(g.cur||'JPY')[2],dom:filled(g.domFee)?num(g.domFee):0}:null,
   items:byName(g.items).map(it=>({t:String(it.name||''),p:Math.round(num(s.P[it.id]?.price))||0})),carts,buyers,at:Date.now()}}
 function pubQ(g){if(!g||!g.pub||!pubOn()||isStock(g))return;const id=g.id;clearTimeout(PUBT.get(id));
  PUBT.set(id,setTimeout(()=>{PUBT.delete(id);const x=G.get(id);if(!x||!x.pub)return;pubRef(id).set(pubDoc(x)).then(()=>{delete DIAG.pubErr}).catch(e=>{DIAG.pubErr=(e&&e.code)||String(e)})},1500))}
@@ -1121,7 +1124,7 @@ function fbLogin(){return new Promise(resolve=>{
  const err=$('#login-err'),go=mode=>{const e=$('#lg-e').value.trim(),p=$('#lg-p').value;err.textContent='';if(!e||!p){err.textContent='請輸入 Email 和密碼';return}
   (mode==='new'?auth.createUserWithEmailAndPassword(e,p):auth.signInWithEmailAndPassword(e,p)).catch(x=>{err.textContent=FBERR[x.code]||('登入失敗（'+x.code+'）')})};
  const shErr=x=>{if(x&&x.code!=='auth/popup-closed-by-user'&&x.code!=='auth/cancelled-popup-request')err.textContent=FBERR[x.code]||('登入失敗（'+x.code+'）')};
- $('#lg-g').onclick=()=>{err.textContent='';if(IS_APP){appGoogle();return}const pr=new firebase.auth.GoogleAuthProvider(),sa=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
+ $('#lg-g').onclick=()=>{err.textContent='';if(IS_APP){appGoogle();return}const pr=new firebase.auth.GoogleAuthProvider();pr.setCustomParameters({prompt:'select_account'});const sa=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone;
   (sa?auth.signInWithRedirect(pr):auth.signInWithPopup(pr)).catch(x=>{if(x.code==='auth/popup-blocked'||x.code==='auth/operation-not-supported-in-this-environment')auth.signInWithRedirect(pr).catch(shErr);else shErr(x)})};
  try{auth.getRedirectResult().catch(shErr)}catch(e){}
  if(IS_APP&&CAP.App)CAP.App.addListener('appUrlOpen',ev=>{let u;try{u=new URL(ev.url)}catch(e){return}if(u.protocol!=='buyforme:')return;
@@ -1252,7 +1255,8 @@ function vOverview(){
   if((st==='收單中'||st==='已下單')&&g.orderDue&&(left||!(g.carts||[]).length)){const ms=dueLeft(g.orderDue),k=daysTo(g.orderDue),cs=left?'還有 '+left+' 車沒下單':'還沒分車';if(ms<0)add(g,0,'r','下單已截止，'+cs);else if(k<=3)add(g,1,'y',when(k)+'下單截止，'+cs)}
   if(inTW(g)&&st!=='結團'&&s.owed<=0.5&&!s.undel&&s.B.length)add(g,4,'g','錢和貨都齊了，可以結團')}
  for(const g of all){const s=S.get(g.id),n=s.B.filter(x=>x.owed>0.5).length,ud=(inTW(g)||isStock(g))?s.undel:0;
-  if(n)add(g,3,'r',n+' 位客人未付','pay',nt(s.owed));if(ud)add(g,3,'b',ud+' 件還沒交貨','pay')}
+  if(n)add(g,3,'r',n+' 位客人未付','pay',nt(s.owed));if(ud)add(g,3,'b',ud+' 件還沒交貨','pay');
+  const unpk=(g.buyers||[]).filter(b=>b.cid!==SELF&&b.ms&&b.ms.st==='unpicked'&&(b.pick||'未交')!=='已取').length;if(unpk)add(g,2,'y',unpk+' 位買家超過 3 天沒去賣貨便取貨','pay')}
  for(const g of open)if(THNEW[g.id])add(g,1,'b',THNEW[g.id]+' 則新的 Threads 留言','orders');
  for(const g of open){const st=g.status||'收單中';if(st!=='收單中'&&st!=='已下單')continue;const sh=(g.carts||[]).map((c,ci)=>c.ord&&c.mail&&c.mail.st==='shipped'?ci+1:0).filter(Boolean);if(sh.length)add(g,2,'b',(sh.length===(g.carts||[]).filter(c=>c.ord).length&&sh.length>1?'全部 '+sh.length+' 車':'第 '+sh.join('、')+' 車')+'官網已發送','carts')}
  const unp=mailUnpaired();
@@ -1642,7 +1646,9 @@ function mailPanel(g,sub){
    ${free.length?`<div class="row" style="flex-wrap:nowrap;gap:6px;margin-top:4px"><select class="in" id="ml-${i}" aria-label="配對到第幾車">${free.map(ci=>`<option value="${ci}" ${ci===best?'selected':''}>第 ${ci+1} 車 ${yen(sub[ci]||0)}${same.includes(ci)?' ✓內容一樣':''}</option>`).join('')}</select><button class="btn sm" data-act="mail-link" data-o="${esc(o.no)}" data-i="${i}">配對</button></div>`:'<small class="mut">這團沒有空的車可配對</small>'}</div>`}).join(''):(MAILORD.length?'<p class="note" style="margin:6px 0 0">沒有未配對的訂單。</p>':'')}
  </section>`}
 /* ---------- 賣貨便：上架檔與下單紀錄 ---------- */
-const MSST={ordered:'賣貨便已下單',cancel:'賣貨便已取消',picked:'買家已取貨',unpicked:'買家未取貨'};
+const MSST={ordered:'賣貨便已下單',cancel:'賣貨便已取消',picked:'買家已取貨',unpicked:'買家還沒取貨'};
+const msCls=st=>st==='cancel'||st==='unpicked'?'cancel':st==='picked'?'shipped':'ordered';
+const md=v=>{const d=new Date(v);return isNaN(d)?'':(d.getMonth()+1)+'/'+d.getDate()};
 // 賣貨便會把 &()=;'"<>\ 換掉，上架前先拿掉
 const msNorm=v=>String(v||'').replace(/[&()=;'"<>\\]/g,'').replace(/\s+/g,' ').trim();
 const msLen=v=>[...v].length;
@@ -1688,12 +1694,14 @@ function myshipGroup(list){const by=new Map();
  for(const m of list){if(!m.orderNo)continue;if(!by.has(m.orderNo))by.set(m.orderNo,[]);by.get(m.orderNo).push(m)}
  const out=[];for(const [no,L] of by){L.sort((a,b)=>String(a.date).localeCompare(String(b.date)));
   const o={no,date:L[0].date,shop:'',pay:'',items:[],total:null,st:'ordered',at:L[L.length-1].date,src:L[0].src||''};
-  for(const m of L){if(m.type==='ordered'){o.date=m.date;o.shop=m.shop||o.shop;o.pay=m.pay||o.pay;o.items=m.items||o.items;o.total=m.total??o.total}else if(o.st!=='cancel')o.st=m.type}
+  for(const m of L){if(m.type==='ordered'){o.date=m.date;o.shop=m.shop||o.shop;o.pay=m.pay||o.pay;o.items=m.items||o.items;o.total=m.total??o.total}else if(o.st!=='cancel'){o.st=m.type;if(m.type==='picked')o.pickAt=m.date;if(m.type==='unpicked')o.unpAt=m.date}}
   o.mails=L.map(m=>({type:m.type,date:m.date,src:m.src||''}));out.push(o)}
  return out.sort((a,b)=>String(b.at).localeCompare(String(a.at)))}
 function msLinked(){const m=new Set();for(const g of G.values())for(const b of g.buyers||[])if(b.ms&&b.ms.no)m.add(b.ms.no+'|'+(b.ms.i||0));return m}
 function applyMyship(g){if(!MYSHIP.length)return false;let ch=false;
- for(const b of g.buyers||[]){if(!b.ms||!b.ms.no)continue;const o=MYSHIP.find(x=>x.no===b.ms.no);if(o&&(o.st!==b.ms.st||o.at!==b.ms.at)){b.ms={...b.ms,st:o.st,at:o.at};ch=true}}
+ for(const b of g.buyers||[]){if(!b.ms||!b.ms.no)continue;const o=MYSHIP.find(x=>x.no===b.ms.no);if(o&&(o.st!==b.ms.st||o.at!==b.ms.at)){b.ms={...b.ms,st:o.st,at:o.at,...(o.pickAt?{pickAt:o.pickAt}:{}),...(o.unpAt?{unpAt:o.unpAt}:{})};ch=true}
+  // 取件追蹤：賣貨便來信說買家取貨了，交貨狀態自動改成「已取」（只改還是未交或已寄的人）
+  if(b.ms.st==='picked'&&(b.pick||'未交')!=='已取'&&!b.pickAuto){b.pick='已取';b.pickAuto=b.ms.pickAt||b.ms.at||new Date().toISOString();ch=true}}
  const linked=msLinked(),skip=new Set(g.msSkip||[]),s=gs(g),spec=g.msSpec||{},names=(g.msName||[]).map(msNorm);
  for(const o of MYSHIP){if(o.st==='cancel')continue;
   (o.items||[]).forEach((it,i)=>{const key=o.no+'|'+i;if(linked.has(key)||skip.has(key))return;const n=msNorm(it.name);
@@ -1707,7 +1715,7 @@ function applyMyship(g){if(!MYSHIP.length)return false;let ch=false;
 function msChip(b){const c=esc(b.cid);
  if(!b.ms||!b.ms.no)return b.msManual?`<small class="mut" style="display:block"><span class="mchip ordered" title="手動標記">已下單（手動）</span> <button class="lk" style="padding:0;font-size:inherit" data-act="ms-unmark" data-c="${c}" aria-label="取消已下單標記">×</button></small>`:`<small style="display:block"><button class="lk" style="padding:0;font-size:12px" data-act="ms-mark" data-c="${c}">＋標記已下單</button></small>`;
  const m=b.ms;
- return `<small class="mut" style="display:block"><button class="mchip mbtn ${m.st==='cancel'?'cancel':m.st==='picked'?'shipped':'ordered'}" data-act="ms-view" data-c="${c}" title="看賣貨便訂單信 ${esc(m.no)}">${MSST[m.st]||m.st}</button> <button class="lk" style="padding:0;font-size:inherit" data-act="ms-unlink" data-c="${esc(b.cid)}" aria-label="取消配對這筆賣貨便訂單">×</button></small>`}
+ return `<small class="mut" style="display:block"><button class="mchip mbtn ${msCls(m.st)}" data-act="ms-view" data-c="${c}" title="看賣貨便訂單信 ${esc(m.no)}">${MSST[m.st]||m.st}${m.st==='picked'&&m.pickAt?' '+md(m.pickAt):m.st==='unpicked'&&m.unpAt?'（'+md(m.unpAt)+' 通知）':''}</button> <button class="lk" style="padding:0;font-size:inherit" data-act="ms-unlink" data-c="${esc(b.cid)}" aria-label="取消配對這筆賣貨便訂單">×</button></small>`}
 const lt=v=>{const d=new Date(v);return isNaN(d)?'':d.toLocaleString('zh-TW',{year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})};
 // 點「賣貨便已下單」：顯示這筆訂單通知信的內容（只有訂單資料，不含買家姓名、電話、門市）
 function msView(g,cid){const b=(g.buyers||[]).find(x=>x.cid===cid);if(!b||!b.ms||!b.ms.no)return;const m=b.ms,o=MYSHIP.find(x=>x.no===m.no),x=gs(g).B.find(y=>y.b.cid===cid);
@@ -1715,8 +1723,8 @@ function msView(g,cid){const b=(g.buyers||[]).find(x=>x.cid===cid);if(!b||!b.ms|
  const cmp=sub!=null&&rev!=null?(Math.abs(sub-rev)<=0.5?`<span style="color:var(--grn)">和應付金額一樣</span>`:`<span style="color:var(--red)">和應付 ${nt(rev)} 差 ${nt(Math.abs(sub-rev))}</span>`):'';
  const st=(o&&o.st)||m.st,row=(k,v)=>v?`<span>${k}</span><b style="font-weight:600">${v}</b>`:'';
  show(`${shead('賣貨便訂單信')}<div class="sb">
- <p style="margin:0 0 10px"><span class="mchip ${st==='cancel'?'cancel':st==='picked'?'shipped':'ordered'}">${MSST[st]||esc(st)}</span> <b>${esc(cname(cid))}</b></p>
- <div class="kv" style="font-size:14px">${row('訂單編號',esc(m.no))}${row('下單時間',esc(lt((o&&o.date)||m.date)))}${row('賣場',esc((o&&o.shop)||''))}${row('付款方式',esc((o&&o.pay)||m.pay||''))}${row('訂單總額',o&&o.total!=null?nt(o.total):'')}${o&&o.src&&MS().length>1?row('信箱',esc(o.src)):''}</div>
+ <p style="margin:0 0 10px"><span class="mchip ${msCls(st)}">${MSST[st]||esc(st)}</span> <b>${esc(cname(cid))}</b></p>
+ <div class="kv" style="font-size:14px">${row('訂單編號',esc(m.no))}${row('下單時間',esc(lt((o&&o.date)||m.date)))}${row('賣場',esc((o&&o.shop)||''))}${row('付款方式',esc((o&&o.pay)||m.pay||''))}${row('訂單總額',o&&o.total!=null?nt(o.total):'')}${row('取貨時間',(o&&o.pickAt)||m.pickAt?esc(lt((o&&o.pickAt)||m.pickAt)):'')}${o&&o.src&&MS().length>1?row('信箱',esc(o.src)):''}</div>
  <h3 class="subh" style="font-size:13px;margin:14px 0 6px;color:var(--mut)">商品</h3>
  <ul class="lst" style="margin:0;padding:0;list-style:none">${its.map((y,k)=>`<li style="display:flex;gap:10px;padding:7px 0;border-top:1px solid var(--line)${k===(m.i||0)?';font-weight:700':''}"><span style="flex:1;min-width:0;overflow-wrap:anywhere">${esc(y.name)}</span><span class="n mut">${y.price!=null?nt(y.price)+' × '+(y.qty||1):''}</span><b class="n">${y.sub!=null?nt(y.sub):''}</b></li>`).join('')}</ul>
  ${cmp?`<p class="note" style="margin:8px 0 0">配對的規格 ${sub!=null?nt(sub):''}，${cmp}</p>`:''}
@@ -1802,7 +1810,7 @@ function tPay(g,s){
  ${B.map(x=>{const b=x.b,c=esc(b.cid);return `<tr><td><button class="lk" style="padding:0;font-weight:700" data-act="cust" data-c="${c}">${esc(cname(b.cid))}</button>${CU[b.cid]?.channel?`<small>${esc(CU[b.cid].channel)}</small>`:''}${msChip(b)}</td>
  <td data-l="件數" class="r n">${x.qty}</td><td data-l="應付" class="r n">${nt(x.rev)}${x.dom&&x.b.cid!==SELF?`<small class="mut">含境內 ${nt(x.dom)}</small>`:''}${x.owed>0.5?`<small class="neg">差 ${nt(x.owed)}</small>`:''}</td>
  <td data-l="已收"><div class="row" style="flex-wrap:nowrap;justify-content:flex-end"><input class="cell" id="pd-${c}" data-bf="paid" data-c="${c}" inputmode="decimal" value="${num(b.paid)||''}" placeholder="0" aria-label="已收">${x.owed>0.5?`<button class="btn sm" data-act="paid-full" data-c="${c}">全額</button>`:''}</div></td>
- <td data-l="交貨"><select class="pick p${PICK.indexOf(b.pick||'未交')}" id="pk-${c}" data-bf="pick" data-c="${c}" aria-label="交貨狀態">${PICK.map(p=>`<option ${p===(b.pick||'未交')?'selected':''}>${p}</option>`).join('')}</select></td>
+ <td data-l="交貨"><select class="pick p${PICK.indexOf(b.pick||'未交')}" id="pk-${c}" data-bf="pick" data-c="${c}" aria-label="交貨狀態">${PICK.map(p=>`<option ${p===(b.pick||'未交')?'selected':''}>${p}</option>`).join('')}</select>${b.pickAuto&&b.pick==='已取'?`<small class="mut" style="display:block;white-space:nowrap">賣貨便 ${md(b.pickAuto)} 取貨</small>`:b.ms&&b.ms.st==='unpicked'&&(b.pick||'未交')!=='已取'?'<small class="neg" style="display:block;white-space:nowrap">3 天沒取貨</small>':''}</td>
  <td data-l="備註"><input class="cell w" id="nt-${c}" data-bf="note" data-c="${c}" value="${esc(b.note)}" placeholder="寄送方式、面交…" style="width:10em;text-align:left" aria-label="備註"></td>
  <td><button class="btn sm" data-act="copy-bill" data-c="${c}">複製明細</button></td></tr>`}).join('')}</tbody>
  <tfoot><tr><td>合計</td><td data-l="件數" class="r n">${B.reduce((a,x)=>a+x.qty,0)}</td><td data-l="應付" class="r n">${nt(s.rev)}</td><td data-l="已收" class="r n">${nt(s.paid)}</td><td data-l="未收" class="n neg">${s.owed>0.5?'未收 '+nt(s.owed):''}</td><td></td><td></td></tr></tfoot></table></div>`:'<div class="empty"><p>這團還沒有客人。</p></div>'}
