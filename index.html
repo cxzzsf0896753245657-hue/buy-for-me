@@ -811,6 +811,14 @@ a{color:var(--blu)}
 
 /* 工具列按鈕一律同高 */
 .tools .btn[class],.tools .btn.sm[class],.tools .btn.pri[class],.tools .seg button{min-height:36px;height:36px;font-size:14px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;line-height:1}
+
+/* 分車表：每車欄位貼近，欄跟欄之間只留約 4px */
+.grid.ct th.cc,.grid.ct td.cc{width:5.2em;min-width:5.2em;max-width:5.2em;padding-left:2px!important;padding-right:2px!important;white-space:normal}
+.grid.ct th.cc{white-space:nowrap}
+.grid.ct td.cc .q,.grid.ct td.cc .fq{width:100%;box-sizing:border-box}
+.grid.ct td.cc .co{width:100%;box-sizing:border-box;font-size:12px;padding-left:4px;padding-right:4px;text-align:left;text-overflow:ellipsis}
+.grid.ct td.cc small.gap{white-space:normal}
+.grid.ct td.cc .mlk,.grid.ct td.cc small{overflow-wrap:anywhere}
 </style>
 <div class="ov" id="ov" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t" id="sheet"></div></div>
 <div class="toast" id="toast" hidden><span id="toast-t"></span><button id="toast-u" hidden>復原</button></div>
@@ -1791,7 +1799,7 @@ function tCarts(g,s){
  ${its.map(it=>{const a=(it.cq||[]).reduce((x,y)=>x+num(y),0),d=s.dem[it.id]||0;return `<tr class="${a!==d?'bad':''}"><td class="st" title="${esc(it.name)}">${esc(it.name)}</td><td class="r n mut">${yen(num(it.jpy))}</td><td class="r n"><b>${d}</b></td><td class="r n ${a!==d?'neg':''}">${a}</td>${C.map((c,ci)=>{const q=num((it.cq||[])[ci]),z=!q&&(it.cz||[])[ci];return `<td class="cc"><input class="cell q${q?' has':''}${z?' zero':''}${ov.has(it.id+':'+ci)?' over':''}" id="c-${esc(it.id)}-${ci}" data-cq data-it="${esc(it.id)}" data-ci="${ci}" inputmode="numeric" value="${q||(z?'0':'')}" aria-label="${esc(it.name)} 第 ${ci+1} 車"></td>`}).join('')}<td class="fill"></td></tr>`}).join('')}
  <tr class="tot"><td class="st">${CN()}小計</td><td></td><td></td><td></td>${sub.map((x,ci)=>{const k=s.CS[ci]||{};return `<td class="cc n">${yen(x)}${k.free?'<small class="free">免運</small>':k.gap>0?`<small class="gap">差 ${yen(k.gap)} 免運</small>`:''}</td>`}).join('')}<td class="fill"></td></tr>
  <tr class="tot"><td class="st">已下單</td><td></td><td></td><td></td>${C.map((c,ci)=>`<td class="cc"><input type="checkbox" class="ck" data-act="cart-done" data-ci="${ci}" ${c.done?'checked':''} aria-label="第 ${ci+1} 車已下單"></td>`).join('')}<td class="fill"></td></tr>
-  <tr class="tot"><td class="st">官網訂單</td><td></td><td></td><td></td>${C.map((c,ci)=>`<td class="cc"><input class="cell w" id="co-${ci}" data-cm="ord" data-ci="${ci}" value="${esc(c.ord||'')}" placeholder="訂單編號" style="width:9.5em;text-align:left" aria-label="第 ${ci+1} 車官網訂單編號"></td>`).join('')}<td class="fill"></td></tr>
+  <tr class="tot"><td class="st">官網訂單</td><td></td><td></td><td></td>${C.map((c,ci)=>`<td class="cc"><input class="cell co" id="co-${ci}" data-cm="ord" data-ci="${ci}" value="${esc(c.ord||'')}" title="${esc(c.ord||'')}" placeholder="訂單編號" aria-label="第 ${ci+1} 車官網訂單編號"></td>`).join('')}<td class="fill"></td></tr>
   <tr class="tot"><td class="st">物流狀態</td><td></td><td></td><td></td>${C.map(c=>`<td class="cc" style="vertical-align:top">${mailChip(c)}</td>`).join('')}<td class="fill"></td></tr>
  <tr class="fee first"><td class="st">境內運費 <small>NT$</small></td><td colspan="3" class="mut fs">${filled(g.domFee)?'空白＝自動（滿額免運）':'先在上方設定每車運費'}</td>${C.map((c,ci)=>`<td class="cc"><input class="cell fq" id="cf-dom-${ci}" data-cf="dom" data-ci="${ci}" inputmode="decimal" value="${c.dom??''}" placeholder="${s.CS[ci]?.free?'免運':(s.CS[ci]?.ad||0)}" aria-label="第 ${ci+1} 車境內運費"></td>`).join('')}<td class="fill"></td></tr>
  <tr class="fee"><td class="st">刷卡實付 <small>NT$</small></td><td colspan="3" class="mut fs">灰字為預估</td>${C.map((c,ci)=>`<td class="cc"><input class="cell fq" id="cf-card-${ci}" data-cf="card" data-ci="${ci}" inputmode="decimal" value="${c.card??''}" placeholder="${Math.round(s.CS[ci]?.ec||0)}" aria-label="第 ${ci+1} 車刷卡實付"></td>`).join('')}<td class="fill"></td></tr>
