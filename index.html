@@ -1698,10 +1698,12 @@ function myshipGroup(list){const by=new Map();
   o.mails=L.map(m=>({type:m.type,date:m.date,src:m.src||''}));out.push(o)}
  return out.sort((a,b)=>String(b.at).localeCompare(String(a.at)))}
 function msLinked(){const m=new Set();for(const g of G.values())for(const b of g.buyers||[])if(b.ms&&b.ms.no)m.add(b.ms.no+'|'+(b.ms.i||0));return m}
-function applyMyship(g){if(!MYSHIP.length)return false;let ch=false;
+function applyMyship(g){if(!MYSHIP.length)return false;let ch=false;const s0=gs(g),revOf=new Map(s0.B.map(x=>[x.b,x.rev]));
  for(const b of g.buyers||[]){if(!b.ms||!b.ms.no)continue;const o=MYSHIP.find(x=>x.no===b.ms.no);if(o&&(o.st!==b.ms.st||o.at!==b.ms.at)){b.ms={...b.ms,st:o.st,at:o.at,...(o.pickAt?{pickAt:o.pickAt}:{}),...(o.unpAt?{unpAt:o.unpAt}:{})};ch=true}
   // 取件追蹤：賣貨便來信說買家取貨了，交貨狀態自動改成「已取」（只改還是未交或已寄的人）
-  if(b.ms.st==='picked'&&(b.pick||'未交')!=='已取'&&!b.pickAuto){b.pick='已取';b.pickAuto=b.ms.pickAt||b.ms.at||new Date().toISOString();ch=true}}
+  if(b.ms.st==='picked'&&(b.pick||'未交')!=='已取'&&!b.pickAuto){b.pick='已取';b.pickAuto=b.ms.pickAt||b.ms.at||new Date().toISOString();ch=true}
+  // 取貨付款：買家取貨就代表付了錢，自動標成已收全額（只做一次，之後手動改不會被蓋掉）
+  if(b.ms.st==='picked'&&!b.paidAuto&&b.cid!==SELF){const r=revOf.get(b)||0;if(num(b.paid)<r)b.paid=r;b.paidAuto=b.ms.pickAt||b.ms.at||new Date().toISOString();ch=true}}
  const linked=msLinked(),skip=new Set(g.msSkip||[]),s=gs(g),spec=g.msSpec||{},names=(g.msName||[]).map(msNorm);
  for(const o of MYSHIP){if(o.st==='cancel')continue;
   (o.items||[]).forEach((it,i)=>{const key=o.no+'|'+i;if(linked.has(key)||skip.has(key))return;const n=msNorm(it.name);
@@ -1810,7 +1812,7 @@ function tPay(g,s){
  ${B.map(x=>{const b=x.b,c=esc(b.cid);return `<tr><td><button class="lk" style="padding:0;font-weight:700" data-act="cust" data-c="${c}">${esc(cname(b.cid))}</button>${CU[b.cid]?.channel?`<small>${esc(CU[b.cid].channel)}</small>`:''}${msChip(b)}</td>
  <td data-l="件數" class="r n">${x.qty}</td><td data-l="應付" class="r n">${nt(x.rev)}${x.dom&&x.b.cid!==SELF?`<small class="mut">含境內 ${nt(x.dom)}</small>`:''}${x.owed>0.5?`<small class="neg">差 ${nt(x.owed)}</small>`:''}</td>
  <td data-l="已收"><div class="row" style="flex-wrap:nowrap;justify-content:flex-end"><input class="cell" id="pd-${c}" data-bf="paid" data-c="${c}" inputmode="decimal" value="${num(b.paid)||''}" placeholder="0" aria-label="已收">${x.owed>0.5?`<button class="btn sm" data-act="paid-full" data-c="${c}">全額</button>`:''}</div></td>
- <td data-l="交貨"><select class="pick p${PICK.indexOf(b.pick||'未交')}" id="pk-${c}" data-bf="pick" data-c="${c}" aria-label="交貨狀態">${PICK.map(p=>`<option ${p===(b.pick||'未交')?'selected':''}>${p}</option>`).join('')}</select>${b.pickAuto&&b.pick==='已取'?`<small class="mut" style="display:block;white-space:nowrap">賣貨便 ${md(b.pickAuto)} 取貨</small>`:b.ms&&b.ms.st==='unpicked'&&(b.pick||'未交')!=='已取'?'<small class="neg" style="display:block;white-space:nowrap">3 天沒取貨</small>':''}</td>
+ <td data-l="交貨"><select class="pick p${PICK.indexOf(b.pick||'未交')}" id="pk-${c}" data-bf="pick" data-c="${c}" aria-label="交貨狀態">${PICK.map(p=>`<option ${p===(b.pick||'未交')?'selected':''}>${p}</option>`).join('')}</select>${b.pickAuto&&b.pick==='已取'?`<small class="mut" style="display:block;white-space:nowrap">賣貨便 ${md(b.pickAuto)} 取貨${b.paidAuto?'，已自動標已收':''}</small>`:b.ms&&b.ms.st==='unpicked'&&(b.pick||'未交')!=='已取'?'<small class="neg" style="display:block;white-space:nowrap">3 天沒取貨</small>':''}</td>
  <td data-l="備註"><input class="cell w" id="nt-${c}" data-bf="note" data-c="${c}" value="${esc(b.note)}" placeholder="寄送方式、面交…" style="width:10em;text-align:left" aria-label="備註"></td>
  <td><button class="btn sm" data-act="copy-bill" data-c="${c}">複製明細</button></td></tr>`}).join('')}</tbody>
  <tfoot><tr><td>合計</td><td data-l="件數" class="r n">${B.reduce((a,x)=>a+x.qty,0)}</td><td data-l="應付" class="r n">${nt(s.rev)}</td><td data-l="已收" class="r n">${nt(s.paid)}</td><td data-l="未收" class="n neg">${s.owed>0.5?'未收 '+nt(s.owed):''}</td><td></td><td></td></tr></tfoot></table></div>`:'<div class="empty"><p>這團還沒有客人。</p></div>'}
