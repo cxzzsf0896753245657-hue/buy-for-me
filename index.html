@@ -1716,12 +1716,12 @@ function msExport(g){
  <p class="note" style="margin:0">下載後，到賣貨便打開「${esc(shop)}」這個賣場，用「批次新增商品」上傳。一個賣場最多 50 個商品。之後同步信件時，會用這些規格名稱認出是誰下單。</p></div>
  <footer class="sf"><span class="sp"></span><button class="btn" data-act="close">取消</button><button class="btn pri" data-act="mx-ok">下載上架檔</button></footer>`,'msx');
  draft={gid:g.id,rows}}
-// 用賣貨便官方範本檔（myship-template.xlsm）當底：所有格式、按鈕、巨集、說明頁原封不動，只把商品填進「單規格商品匯入」第 7 列起
+// 用賣貨便官方範本檔當底（myship-template.b64.txt＝官方 .xlsm 的 base64，artifact 不能直接放 .xlsm）：所有格式、按鈕、巨集、說明頁原封不動，只把商品填進「單規格商品匯入」第 7 列起
 // 官方範例那列「襯衫」會被換掉（不換的話上傳會多出一個襯衫商品）；填寫說明頁裡的範例保留
 function loadZip(){if(window.JSZip)return Promise.resolve();return new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';sc.onload=()=>ok();sc.onerror=()=>no(new Error('載不到產生檔案的工具，請確認網路'));document.head.appendChild(sc)})}
 async function msTplFile(name,desc,rows){
- await loadZip();const r=await fetch('myship-template.xlsm',{cache:'no-cache'});if(!r.ok)throw new Error('讀不到賣貨便範本檔');
- const zip=await JSZip.loadAsync(await r.arrayBuffer()),SP='xl/worksheets/sheet1.xml',SS='xl/sharedStrings.xml';
+ await loadZip();const r=await fetch('myship-template.b64.txt',{cache:'no-cache'});if(!r.ok)throw new Error('讀不到賣貨便範本檔');
+ const zip=await JSZip.loadAsync((await r.text()).trim(),{base64:true}),SP='xl/worksheets/sheet1.xml',SS='xl/sharedStrings.xml';
  let sh=await zip.file(SP).async('string'),ss=await zip.file(SS).async('string');
  const x=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
  let uniq=+(ss.match(/uniqueCount="(\d+)"/)||[0,0])[1],cnt=+(ss.match(/ count="(\d+)"/)||[0,0])[1];const add=[];
