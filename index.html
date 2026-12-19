@@ -888,7 +888,7 @@ function gs(g){
  for(const b of g.buyers||[]){let br=0,bc=0,bq=0;
   for(const k in b.q||{}){const q=num(b.q[k]),p=P[k];if(!p||!q)continue;br+=q*p.price;bc+=q*p.cost;bq+=q;est+=q*p.ship;estCard+=q*(p.base+p.fee);dem[k]=(dem[k]||0)+q}
   qty+=bq;
-  if(b.cid===SELF){selfCost+=bc;selfQ+=bq;B.push({b,rev:0,qty:bq,cost:bc,owed:0});continue}
+  if(b.cid===SELF){selfCost+=bc;selfQ+=bq;B.push({b,rev:0,qty:bq,cost:bc,owed:0,sv:br});continue} // 自留：sv 只給畫面顯示用的金額，不算進營收、成本、淨利
   const ow=Math.max(0,br-num(b.paid));rev+=br;cost+=bc;paid+=num(b.paid);owed+=ow;if((b.pick||'未交')==='未交')undel+=bq;
   B.push({b,rev:br,qty:bq,cost:bc,owed:ow});
  }
@@ -901,7 +901,7 @@ function gs(g){
  const hasCard=perCard||filled(g.cardActual),cardA=perCard?cc.reduce((a,c,i)=>a+(filled(c.card)?num(c.card):CS[i].ec),0):num(g.cardActual);
  const hasIntl=perIntl||filled(g.intl),intlA=perIntl?cc.reduce((a,c,i)=>a+(filled(c.intl)?num(c.intl):CS[i].es),0):num(g.intl);
  if(g.kind!=='stock'){const sh=domShare(g,cc.map((c,i)=>filled(c.dom)?num(c.dom):(dFee!==null?CS[i].ad:0)));
-  for(const x of B){const v=sh.get(x.b)||0;x.dom=v;if(v&&x.b.cid===SELF)selfDom+=v;if(!v||x.b.cid===SELF)continue;x.rev+=v;rev+=v;const ow=Math.max(0,x.rev-num(x.b.paid));owed+=ow-x.owed;x.owed=ow}}
+  for(const x of B){const v=sh.get(x.b)||0;x.dom=v;if(v&&x.b.cid===SELF){selfDom+=v;x.sv=(x.sv||0)+v}if(!v||x.b.cid===SELF)continue;x.rev+=v;rev+=v;const ow=Math.max(0,x.rev-num(x.b.paid));owed+=ow-x.owed;x.owed=ow}}
  // 自己買的（自留）不算成本：商品成本本來就不計，境內運也只扣客人分攤的部分
  const profit=rev-cost+(hasIntl?est-intlA:0)+(hasCard?estCard-cardA:0)-(domT-selfDom);
  if(Array.isArray(g.bOrder)&&g.bOrder.length){const pos=new Map(g.bOrder.map((c,i)=>[c,i]));B.sort((a,b)=>(pos.has(a.b.cid)?pos.get(a.b.cid):1e9)-(pos.has(b.b.cid)?pos.get(b.b.cid):1e9))}
@@ -1557,7 +1557,7 @@ function tOrders(g,s){
  if(mode==='cust')return tOrdersCust(g,s,seg);
  return `<div class="tools">${seg}<button class="btn sm pri" data-act="bo-open">＋ 加入客人</button><button class="btn sm" data-act="paste-order">貼上喊單</button><button class="btn sm${THNEW[g.id]?' pri':''}" data-act="th-open">從 Threads 帶入${THNEW[g.id]?'（'+THNEW[g.id]+' 則新留言）':''}</button></div>
  ${its.length?`<p class="note" style="margin:0 0 8px">點格子直接輸入數量，Enter 往下一個品項、Tab 往右換下一位客人；點客人名字會打開視窗，可以一次改他所有的數量。</p><div class="tw mxw" data-scroll="orders"><table class="grid mx"><thead><tr data-dgrp><th class="st">品項</th><th class="r">團價</th><th class="r">需求</th>${B.map(x=>`<th class="bh" data-dc="${esc(x.b.cid)}" title="按住拖曳可調整順序"><button data-act="bo-edit" data-c="${esc(x.b.cid)}" title="${esc(cname(x.b.cid))}">${esc(cname(x.b.cid))}</button><small class="src">${esc(CU[x.b.cid]?.channel||(x.b.cid===SELF?'':'未填來源'))}</small></th>`).join('')}<th class="addc" rowspan="2"></th></tr>
- <tr class="th2"><th class="st">應付金額</th><th></th><th class="r n">${s.qty}</th>${B.map(x=>`<th class="n bpay">${x.b.cid===SELF?'自留':`<span style="display:block">${nt(x.rev)}</span>`+(x.dom?`<small style="display:block;font-weight:500">含境內 ${nt(x.dom)}</small>`:'')}</th>`).join('')}</tr></thead>
+ <tr class="th2"><th class="st">應付金額</th><th></th><th class="r n">${s.qty}</th>${B.map(x=>`<th class="n bpay">${x.b.cid===SELF?`<span style="display:block">${nt(x.sv||0)}</span>`+(x.dom?`<small style="display:block;font-weight:500">含境內 ${nt(x.dom)}</small>`:'')+`<small style="display:block;font-weight:500" class="mut" title="自留不算進營收、成本和淨利">自留・不入帳</small>`:`<span style="display:block">${nt(x.rev)}</span>`+(x.dom?`<small style="display:block;font-weight:500">含境內 ${nt(x.dom)}</small>`:'')}</th>`).join('')}</tr></thead>
  <tbody>
  ${seriesGroups(its).map(sg=>(sg.multi?`<tr class="ser"><td class="st"><b>${esc(sg.k)}</b><span class="cnt">${sg.list.length} 款</span></td><td></td><td class="r n">${sg.list.reduce((a,x)=>a+(s.dem[x.id]||0),0)||''}</td>${B.map(()=>'<td></td>').join('')}<td></td></tr>`:'')+sg.list.map(it=>`<tr class="${sg.multi?'var':''}"><td class="st" title="${esc(it.name)}"><span class="nm">${esc(sg.multi?variantOf(it):it.name)}</span></td><td class="r n mut">${nt(s.P[it.id].price)}</td><td class="r n"><b>${s.dem[it.id]||''}</b></td>${B.map(x=>{const q=num(x.b.q?.[it.id]),z=!q&&x.b.z&&x.b.z[it.id];return `<td><input class="cell q${q?' has':''}${z?' zero':''}" id="q-${esc(it.id)}-${esc(x.b.cid)}" data-q data-it="${esc(it.id)}" data-c="${esc(x.b.cid)}" inputmode="numeric" value="${q||(z?'0':'')}" aria-label="${esc(cname(x.b.cid))} ${esc(it.name)} 數量" placeholder="·"></td>`}).join('')}<td></td></tr>`).join('')).join('')}
  </tbody></table></div>`:'<div class="empty"><p>先到「品項定價」加入品項，再回來填每位客人的數量。</p></div>'}`;
@@ -1569,7 +1569,7 @@ function tOrdersCust(g,s,seg){
  const its=byName(g.items),B=s.B,cur=B.find(x=>x.b.cid===ui.ob)||B[0];
  return `<div class="tools">${seg}<button class="btn sm pri" data-act="bo-open">＋ 加入客人</button><button class="btn sm" data-act="paste-order">貼上喊單</button><button class="btn sm${THNEW[g.id]?' pri':''}" data-act="th-open">從 Threads 帶入${THNEW[g.id]?'（'+THNEW[g.id]+' 則新留言）':''}</button></div>
  ${B.length?`<div class="seg" data-dgrp style="margin-bottom:14px">${B.map(x=>`<button data-act="ob" data-c="${esc(x.b.cid)}" data-dc="${esc(x.b.cid)}" aria-pressed="${x===cur}">${esc(cname(x.b.cid))}${x.qty?`<em>${x.qty}</em>`:''}</button>`).join('')}</div>`:''}
- ${cur?`<div class="card"><h2>${esc(cname(cur.b.cid))}<small>${CU[cur.b.cid]?.channel?esc(CU[cur.b.cid].channel)+' · ':''}${cur.qty} 件 · ${cur.b.cid===SELF?'自留':'應付 '+nt(cur.rev)+(cur.dom?'（含境內 '+nt(cur.dom)+'）':'')}</small></h2><div class="row" style="margin:-4px 0 6px"><button class="btn sm" data-act="bo-edit" data-c="${esc(cur.b.cid)}">用視窗修改</button>${cur.b.cid===SELF?'':`<button class="btn sm" data-act="dsplit" data-c="${esc(cur.b.cid)}" aria-pressed="${cur.b.split!==false}">可均分境內：${cur.b.split===false?'否':'是'}</button>`}</div>
+ ${cur?`<div class="card"><h2>${esc(cname(cur.b.cid))}<small>${CU[cur.b.cid]?.channel?esc(CU[cur.b.cid].channel)+' · ':''}${cur.qty} 件 · ${cur.b.cid===SELF?'自留 '+nt(cur.sv||0)+(cur.dom?'（含境內 '+nt(cur.dom)+'）':'')+'・不入帳':'應付 '+nt(cur.rev)+(cur.dom?'（含境內 '+nt(cur.dom)+'）':'')}</small></h2><div class="row" style="margin:-4px 0 6px"><button class="btn sm" data-act="bo-edit" data-c="${esc(cur.b.cid)}">用視窗修改</button>${cur.b.cid===SELF?'':`<button class="btn sm" data-act="dsplit" data-c="${esc(cur.b.cid)}" aria-pressed="${cur.b.split!==false}">可均分境內：${cur.b.split===false?'否':'是'}</button>`}</div>
  ${its.length?`<ul class="cql">${seriesGroups(its).map(sg=>{const ps=[...new Set(sg.list.map(it=>s.P[it.id].price))],one=ps.length===1;return (sg.multi?`<li class="cqh"><b>${esc(sg.k)}</b><small>${sg.list.length} 款${one?' · '+nt(ps[0]):''}</small></li>`:'')+sg.list.map(it=>cqRow(it,cur,s,sg.multi?variantOf(it):it.name,sg.multi&&one,sg.multi)).join('')}).join('')}</ul>`:'<p class="mut">先到「品項定價」加入品項。</p>'}</div>`:'<div class="empty"><p>先加入客人，再幫他點選要買的品項。</p></div>'}`;
 }
 function tStockQty(g,s){
