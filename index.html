@@ -34,7 +34,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .tbl.msx td{padding:4px 8px}.tbl.msx .in{min-height:34px;padding:4px 8px;font-size:14px}.tbl.msx .mxp{width:6.5em;text-align:right;font-variant-numeric:tabular-nums}
 .tbl.msx .in.ed{background:color-mix(in srgb,var(--yel) 35%,var(--bg))}
 /* 分車：實際買到 */
-.grid.ct th.got,.grid.ct td.got{background:color-mix(in srgb,var(--yel) 18%,var(--bg))}
+.grid.ct td.got{background:color-mix(in srgb,var(--pan) 70%,var(--bg))}
+.grid.ct th.got{background:var(--pan2);color:var(--ink)}
 .grid.ct .gotq{width:4.6em}.grid.ct .gotq::placeholder{font-size:11px;font-weight:500;color:var(--mut)}
 .grid.ct small.short{display:block;font-size:11px;font-weight:500;color:var(--red);white-space:nowrap}
 /* 下單表：團價、需求跟著品項一起固定在左邊 */
@@ -1715,6 +1716,33 @@ function msExport(g){
  <p class="note" style="margin:0">下載後，到賣貨便打開「${esc(shop)}」這個賣場，用「批次新增商品」上傳。一個賣場最多 50 個商品。之後同步信件時，會用這些規格名稱認出是誰下單。</p></div>
  <footer class="sf"><span class="sp"></span><button class="btn" data-act="close">取消</button><button class="btn pri" data-act="mx-ok">下載上架檔</button></footer>`,'msx');
  draft={gid:g.id,rows}}
+// 用賣貨便官方範本檔（myship-template.xlsm）當底：所有格式、按鈕、巨集、說明頁原封不動，只把商品填進「單規格商品匯入」第 7 列起
+// 官方範例那列「襯衫」會被換掉（不換的話上傳會多出一個襯衫商品）；填寫說明頁裡的範例保留
+function loadZip(){if(window.JSZip)return Promise.resolve();return new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';sc.onload=()=>ok();sc.onerror=()=>no(new Error('載不到產生檔案的工具，請確認網路'));document.head.appendChild(sc)})}
+async function msTplFile(name,desc,rows){
+ await loadZip();const r=await fetch('myship-template.xlsm',{cache:'no-cache'});if(!r.ok)throw new Error('讀不到賣貨便範本檔');
+ const zip=await JSZip.loadAsync(await r.arrayBuffer()),SP='xl/worksheets/sheet1.xml',SS='xl/sharedStrings.xml';
+ let sh=await zip.file(SP).async('string'),ss=await zip.file(SS).async('string');
+ const x=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+ let uniq=+(ss.match(/uniqueCount="(\d+)"/)||[0,0])[1],cnt=+(ss.match(/ count="(\d+)"/)||[0,0])[1];const add=[];
+ const str=t=>{add.push(`<si><t xml:space="preserve">${x(t)}</t></si>`);cnt++;return uniq++};
+ const ST={A:38,B:39,C:38,D:38,E:38,F:38,G:38,H:39,I:38,J:38,K:39,L:40};
+ const names=[],parts=Math.ceil(rows.length/50);let out='',rn=7;
+ for(let i=0;i<parts;i++){const L=rows.slice(i*50,i*50+50),suf=parts>1?' '+(i+1):'',n=[...name].slice(0,60-msLen(suf)).join('')+suf;names.push(n);
+  const v={A:n,C:desc,D:L.map(r=>r.spec).join('\n'),E:L.map(()=>'1').join('\n'),F:L.map(r=>String(r.price)).join('\n'),H:'新品'};
+  const ht=Math.max(67.5,Math.ceil(L.length*16.5+6));
+  out+=`<row r="${rn}" spans="1:12" s="41" customFormat="1" ht="${ht}" customHeight="1">`+Object.keys(ST).map(c=>v[c]!=null?`<c r="${c}${rn}" s="${ST[c]}" t="s"><v>${str(v[c])}</v></c>`:`<c r="${c}${rn}" s="${ST[c]}"/>`).join('')+'</row>';rn++}
+ for(let k=0;k<3;k++,rn++)out+=`<row r="${rn}" spans="1:12"><c r="A${rn}" s="35"/><c r="H${rn}" s="36"/><c r="I${rn}" s="35"/></row>`;
+ const a=sh.indexOf('<row r="7"'),b=sh.indexOf('</sheetData>');if(a<0||b<0)throw new Error('範本檔格式不對');
+ sh=sh.slice(0,a)+out+sh.slice(b).replace(/(<dimension ref="A1:L)\d+/,'$1'+(rn-1));
+ sh=sh.replace(/<dimension ref="A1:L\d+"\/>/,`<dimension ref="A1:L${rn-1}"/>`);
+ ss=ss.replace(/uniqueCount="\d+"/,`uniqueCount="${uniq}"`).replace(/ count="\d+"/,` count="${cnt}"`).replace('</sst>',add.join('')+'</sst>');
+ zip.file(SP,sh);zip.file(SS,ss);
+ const b64=await zip.generateAsync({type:'base64',compression:'DEFLATE'});return{b64,names}}
+async function saveB64(b64,name,mime){if(IS_APP&&CAP.Filesystem&&CAP.Share){const r=await CAP.Filesystem.writeFile({path:name,data:b64,directory:'CACHE'});
+  try{await CAP.Share.share({title:name,url:r.uri,dialogTitle:'儲存或分享 '+name})}catch(e){if(!/cancel/i.test(String((e&&e.message)||e)))throw e}return}
+ const bin=atob(b64),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+ const url=URL.createObjectURL(new Blob([u],{type:mime})),el=document.createElement('a');el.href=url;el.download=name;document.body.appendChild(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(url),4000)}
 function loadXLSX(){if(window.XLSX)return Promise.resolve();return new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';sc.onload=()=>ok();sc.onerror=()=>no(new Error('載不到產生 Excel 的工具，請確認網路'));document.head.appendChild(sc)})}
 // 依賣貨便「批次新增商品範本檔」1.1 版：把商品加進已經存在的賣場（在賣場裡上傳），不會另開賣場
 function msBook(name,desc,rows){
@@ -2324,10 +2352,9 @@ document.addEventListener('click',e=>{
    const e=$('#mx-err');if(errs.length){e.innerHTML=errs.map(esc).join('<br>');e.hidden=false;return}e.hidden=true;
    g2.msEdit={};for(const r of rows)if(r.spec!==r.as||r.price!==r.ap)g2.msEdit[r.cid]={as:r.as,ap:r.ap,...(r.spec!==r.as?{spec:r.spec}:{}),...(r.price!==r.ap?{price:r.price}:{})}}
   const shop=$('#mx-shop').value.trim();
-  t.disabled=true;loadXLSX().then(()=>{const {sheets,names}=msBook(name,desc,rows),X=window.XLSX,wb=X.utils.book_new();
-   for(const [sn,aoa] of sheets)X.utils.book_append_sheet(wb,msSheet(X,aoa),sn);
+  t.disabled=true;msTplFile(name,desc,rows).then(({b64,names})=>{
    if(shop&&shop!==ST.msShop){ST.msShop=shop;saveS(0)}g2.msName=names;g2.msDesc=desc;g2.msSpec={};for(const r of rows)g2.msSpec[r.cid]=r.spec;saveG(g2,0);
-   return saveWb(X,wb,'賣貨便上架_'+String(g2.name).replace(/[\\/:*?"<>|]/g,'')+'.xlsx').then(()=>{hide();toast((IS_APP?'已產生上架檔，':'已下載上架檔，')+rows.length+' 個規格')})}).catch(e=>{t.disabled=false;toast(e.message)})}
+   return saveB64(b64,'賣貨便上架_'+String(g2.name).replace(/[\\/:*?"<>|]/g,'')+'.xlsm','application/vnd.ms-excel.sheet.macroEnabled.12').then(()=>{hide();toast((IS_APP?'已產生上架檔，':'已下載上架檔，')+rows.length+' 個規格')})}).catch(e=>{t.disabled=false;toast(e.message)})}
  else if(a==='ms-link'&&g){const sel=$('#msl-'+t.dataset.k),b=(g.buyers||[]).find(x=>x.cid===(sel&&sel.value));if(!b){toast('請先選客人');return}
   const o=MYSHIP.find(x=>x.no===t.dataset.o),i=+t.dataset.i,it=o&&o.items[i];if(!it)return;
   b.ms={no:o.no,i,st:o.st,at:o.at,amt:it.sub,date:o.date,pay:o.pay||''};g.msSkip=(g.msSkip||[]).filter(k=>k!==o.no+'|'+i);saveG(g,0);render();toast('已配對給 '+cname(b.cid))}
