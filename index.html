@@ -1126,8 +1126,8 @@ function fbWrap(fs,b){
 const IS_APP=!!(window.Capacitor&&Capacitor.isNativePlatform&&Capacitor.isNativePlatform()),CAP=IS_APP?(Capacitor.Plugins||{}):{};
 const APK_REPO='cxzzsf0896753245657-hue/buy-for-me';
 // App 裡不能直接下載檔案：改成存到手機後打開分享選單（可存到檔案、雲端硬碟或傳給別人）
-async function saveWb(X,wb,name){if(IS_APP&&CAP.Filesystem&&CAP.Share){const data=X.write(wb,{bookType:'xlsx',type:'base64'}),r=await CAP.Filesystem.writeFile({path:name,data,directory:'CACHE'});
- try{await CAP.Share.share({title:name,url:r.uri,dialogTitle:'儲存或分享 '+name})}catch(e){if(!/cancel/i.test(String((e&&e.message)||e)))throw e}return}X.writeFile(wb,name)}
+async function saveWb(X,wb,name){if(IS_APP&&CAP.Filesystem&&CAP.Share){const data=X.write(wb,{bookType:'xlsx',type:'base64',bookSST:true,compression:true}),r=await CAP.Filesystem.writeFile({path:name,data,directory:'CACHE'});
+ try{await CAP.Share.share({title:name,url:r.uri,dialogTitle:'儲存或分享 '+name})}catch(e){if(!/cancel/i.test(String((e&&e.message)||e)))throw e}return}X.writeFile(wb,name,{bookSST:true,compression:true})} // bookSST：文字放 sharedStrings（標準格式）；不加的話文字格會寫成 t="str"，賣貨便的伺服器讀不懂
 // App 裡用 Chrome 開 Google 登入（Google 不允許在 App 內嵌網頁登入），登入後由 app-login.html 把憑證交回 App
 function appGoogle(){const s=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');sessionStorage.setItem('app_login_s',s);
  const u=new URL('app-login.html',location.href);u.search='?s='+s;if(CAP.Browser)CAP.Browser.open({url:u.href});else location.href=u.href}
