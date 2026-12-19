@@ -86,6 +86,7 @@ body{padding-bottom:84px}
   <a href="#stock" data-v="stock"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg></i><span>現貨</span></a>
   <a href="#customers" data-v="customers"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg></i><span>客人</span></a>
   <a href="#stats" data-v="stats"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg></i><span>分析</span></a>
+  <a href="#" data-act="ms-store" id="ms-store" class="rail-x" title="打開賣貨便賣場"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l1.5-5h15L21 9"/><path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0"/><path d="M5 12v8h14v-8"/><path d="M10 20v-5h4v5"/></svg></i><span>賣貨便</span></a>
   <a href="#setup" data-v="setup" class="rail-only"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg></i><span>設定</span></a>
  </nav>
 </header>
@@ -342,7 +343,7 @@ h1,h2,h3{letter-spacing:0}
 @media(max-width:759px){
  .top{position:sticky;top:0;background:var(--ground)}
  .bar .fab{position:fixed;right:16px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:31;height:56px;padding:0 20px}
- .tabs .rail-only{display:none}
+ .tabs .rail-only,.tabs .rail-x{display:none}
  .top .tabs{background:var(--bg);border-top:0;box-shadow:0 -1px 3px rgba(0,0,0,.06);padding:8px 4px calc(8px + env(safe-area-inset-bottom,0px))}
  .tabs a{font-size:12px;font-weight:600;gap:4px;min-height:56px;color:var(--mut)}
  .tabs a[aria-current=page]{background:none}
@@ -1250,8 +1251,11 @@ function render(){
  if(fid){const el=document.getElementById(fid);if(el){if(fval!==null&&el.tagName==='INPUT'&&el.type!=='checkbox')el.value=fval;el.focus({preventScroll:true});try{if(sel!=null)el.setSelectionRange(sel,sel)}catch(e){}}}
  fillLists();
  document.querySelectorAll('.set textarea.ptx').forEach(growTa);
- mxSticky();
+ mxSticky();msLink();
 }
+const msOk=u=>/^https:\/\/\S+$/i.test(String(u||'').trim());
+function msLink(){const a=$('#ms-store');if(!a)return;if(msOk(ST.msUrl)){a.href=ST.msUrl.trim();a.target='_blank';a.rel='noopener';a.removeAttribute('data-act');a.title='打開賣貨便賣場：'+(ST.msShop||'')}else{a.href='#';a.removeAttribute('target');a.dataset.act='ms-store';a.title='設定賣貨便賣場網址'}}
+function msUrlForm(){show(`${shead('賣貨便賣場網址')}<div class="sb"><p class="note" style="margin:0">到賣貨便打開你的賣場「${esc(ST.msShop||'AF@日本帶回現貨/官方購入')}」，複製網址列的網址貼在這裡。之後點左側的「賣貨便」就會直接打開。</p><label class="f">賣場網址<input class="in" id="ms-url" type="url" inputmode="url" placeholder="https://myship.7-11.com.tw/…" value="${esc(ST.msUrl||'')}"></label><p class="err" id="ms-url-err" hidden>網址要以 https:// 開頭</p></div><footer class="sf"><span class="sp"></span><button class="btn" data-act="close">取消</button><button class="btn pri" data-act="ms-url-save">儲存</button></footer>`);setTimeout(()=>{const e=$('#ms-url');if(e)e.focus()},50)}
 function mxSticky(){const t=document.querySelector('#main .grid.mx');if(!t||!t.rows[0])return;const c=t.rows[0].cells,a=c[0].offsetWidth,b=c[1]?c[1].offsetWidth:0;t.style.setProperty('--mx1',a+'px');t.style.setProperty('--mx2',a+b+'px')}
 addEventListener('resize',()=>mxSticky());
 // 滑鼠滾輪在寬表格裡改成左右捲動；捲到頭再讓頁面上下捲
@@ -1941,6 +1945,7 @@ function vSetup(){
 `:''}${T==='site'?`<section class="card"><h2>官網與帳號</h2><p class="note">只記官網與登入用的帳號，密碼和卡號請另外用密碼管理工具保存。</p>
   ${(ST.sites||[]).map((s,i)=>`<div class="srow"><input class="in" id="st-n-${i}" data-site="${i}" data-k="name" value="${esc(s.name)}" placeholder="名稱" aria-label="官網名稱"><input class="in" id="st-u-${i}" data-site="${i}" data-k="url" value="${esc(s.url)}" placeholder="https://" aria-label="網址"><input class="in" id="st-a-${i}" data-site="${i}" data-k="account" value="${esc(s.account)}" placeholder="登入帳號" aria-label="帳號"><button class="x" data-act="del-site" data-i="${i}" aria-label="刪除">×</button></div>`).join('')}
   <div class="row" style="margin-top:6px"><button class="btn sm" data-act="add-site">＋ 加官網</button>${(ST.sites||[]).filter(s=>/^https:\/\//.test(s.url)).map(s=>`<a class="btn sm" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name||'開啟')}</a>`).join('')}</div></section>
+ <section class="card"><h2>賣貨便賣場</h2><p class="note">左側功能列的「賣貨便」會打開這個網址。</p><div class="row" style="gap:8px;align-items:center"><input class="in" id="st-msurl" data-msurl type="url" inputmode="url" placeholder="https://myship.7-11.com.tw/…" value="${esc(ST.msUrl||'')}" aria-label="賣貨便賣場網址" style="flex:1 1 18em">${msOk(ST.msUrl)?`<a class="btn sm" href="${esc(ST.msUrl)}" target="_blank" rel="noopener">打開</a>`:''}</div></section>
  <section class="card"><h2>日本轉運地址</h2><p class="note">可以存好幾家集運。標「預設」的會用在新開的團；每團也可以在「分車」頁另外選。</p>${FW().map((f,i)=>`<div class="fwb" style="border-top:1px solid var(--line);padding:12px 0 4px"><div class="row" style="gap:8px;flex-wrap:nowrap;align-items:center"><input class="in" data-fwi="${i}" data-fk="label" value="${esc(f.label)}" placeholder="集運名稱" aria-label="集運名稱" style="flex:1;min-width:0;font-weight:700"><label style="display:flex;gap:4px;align-items:center;white-space:nowrap;font-size:13px"><input type="radio" name="fwdef" data-fwdef="${esc(f.id)}" ${fwdDefault()&&fwdDefault().id===f.id?'checked':''}>預設</label><button class="btn sm" data-act="copy-fwd" data-id="${esc(f.id)}">複製</button><button class="btn sm dan" data-act="fw-del" data-i="${i}" aria-label="刪除${esc(f.label||'這個集運')}">刪除</button></div>
  <div class="g3" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:8px"><label class="f">收件人<input class="in" data-fwi="${i}" data-fk="name" value="${esc(f.name)}"></label><label class="f">電話<input class="in" data-fwi="${i}" data-fk="tel" value="${esc(f.tel)}"></label></div>
  <label class="f" style="margin-top:8px">地址<input class="in" data-fwi="${i}" data-fk="addr" value="${esc(f.addr)}"></label></div>`).join('')}<div class="row" style="margin-top:10px"><button class="btn sm" data-act="fw-add">＋ 新增集運</button></div></section>
@@ -2190,6 +2195,8 @@ document.addEventListener('click',e=>{
  const ah=e.target.closest('a[href]');if(ah&&!ah.matches('[data-act]'))return;
  const t=e.target.closest('[data-act]');if(!t)return;if(ah)e.preventDefault();const a=t.dataset.act,g=curG();
  if(a==='close')hide();
+ else if(a==='ms-store')msUrlForm();
+ else if(a==='ms-url-save'){const v=$('#ms-url').value.trim();if(v&&!msOk(v)){$('#ms-url-err').hidden=false;return}ST.msUrl=v;saveS(0);hide();render();toast(v?'已存好，點左側「賣貨便」就會打開賣場':'已清除賣場網址')}
  else if(a==='new-group')groupForm({name:'',date:today(),...lastSetup(today()),site:ST.sites?.[0]?.url||'',cur:ST.cur||'JPY',rate:rateUp(num((ST.fx||DEF.fx)[ST.cur||'JPY'])||ST.rate),card:ST.card,markup:ST.markup,taxr:ST.taxr,round:ST.round,limit:ST.limit},true);
  else if(a==='edit-group'&&g)groupForm(g,false);
  else if(a==='save-group')saveGroup();
@@ -2432,6 +2439,7 @@ document.addEventListener('change',e=>{
  if(t.id==='sl-bulk'&&t.value){const w=t.value,q=ui.lq.trim().toLowerCase();let n=0;SL.forEach(r=>{if((!ui.lw||(ui.lw==='未標'?!r[3]:String(r[3]||'').split('、').includes(ui.lw)))&&(!q||String(r[0]).toLowerCase().includes(q))){r[3]=w;n++}});saveL(0);render();toast(`已把 ${n} 筆標為「${w}」`);return}
  if(t.id==='sf-cur'){ST.cur=t.value;ST.rate=num((ST.fx||DEF.fx)[t.value])||ST.rate;saveS();render();return}
  if(t.id==='gf-cur'){const c=t.value,r=num((ST.fx||DEF.fx)[c]);if(r)$('#gf-rate').value=rateUp(r);const u=$('#gf-rate')?.nextElementSibling;if(u)u.textContent='台幣/'+curOf(c)[1];const h=$('#gf-fxh');if(h)h.textContent=fxHint(c)+'，已帶入成本匯率';const sm=document.querySelector('.gfd summary small');if(sm)sm.textContent=sm.textContent.replace(/^(已套用設定頁的預設值，)?[^·]+· 匯率 [\d.]+/,`$1${curOf(c)[1]} · 匯率 ${r||num($('#gf-rate').value)}`);gfPreview();return}
+ if(t.dataset.msurl!==undefined){const v=t.value.trim();if(v&&!msOk(v)){toast('網址要以 https:// 開頭');return}ST.msUrl=v;saveS();render();return}
  if(t.dataset.sf){ST[t.dataset.sf]=t.dataset.p?num(t.value)/100:num(t.value);saveS();render();return}
  if(t.dataset.cat!==undefined){const c=ST.cats[+t.dataset.cat];c[t.dataset.k]=t.dataset.k==='s'?num(t.value):t.value.trim();saveS();return}
  if(t.dataset.site!==undefined){ST.sites[+t.dataset.site][t.dataset.k]=t.value.trim();saveS();render();return}
