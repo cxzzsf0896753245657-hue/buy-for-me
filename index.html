@@ -30,6 +30,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .wrap{max-width:1880px;margin:0 auto;padding-inline:max(16px,3vw)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
+/* 賣貨便上架檔：可改規格與價格 */
+.tbl.msx td{padding:4px 8px}.tbl.msx .in{min-height:34px;padding:4px 8px;font-size:14px}.tbl.msx .mxp{width:6.5em;text-align:right;font-variant-numeric:tabular-nums}
+.tbl.msx .in.ed{background:color-mix(in srgb,var(--yel) 35%,var(--bg))}
 /* 分車：實際買到 */
 .grid.ct th.got,.grid.ct td.got{background:color-mix(in srgb,var(--yel) 18%,var(--bg))}
 .grid.ct .gotq{width:4.6em}.grid.ct .gotq::placeholder{font-size:11px;font-weight:500;color:var(--mut)}
@@ -1697,6 +1700,8 @@ function msSpecs(g){
  return{rows,warn}}
 function msExport(g){
  const {rows,warn}=msSpecs(g);if(!rows.length){toast(warn[0]||'這團還沒有要上架的客人');return}
+ // 上次手動改過的規格／價格：自動算出來的沒變，就沿用手動的
+ for(const r of rows){const e=g.msEdit&&g.msEdit[r.cid];r.as=r.spec;r.ap=r.price;if(e&&e.as===r.spec&&e.ap===r.price){if(e.spec)r.spec=e.spec;if(e.price)r.price=e.price}}
  const nm=(g.msName&&g.msName[0])||[...msNorm(/預購|下單/.test(g.name)?g.name:g.name+' 預購下單')].slice(0,60).join(''),parts=Math.ceil(rows.length/50);
  const shop=ST.msShop||'AF@日本帶回現貨/官方購入';
  show(`${shead('賣貨便上架檔')}<div class="sb"><label class="f">要上傳到的賣場<input class="in" id="mx-shop" value="${esc(shop)}"></label>
@@ -1704,7 +1709,9 @@ function msExport(g){
  <label class="f">商品描述<textarea class="in" id="mx-desc" rows="3" maxlength="2000">${esc(g.msDesc??'已包含國際運費+二補')}</textarea></label>
  <p class="note" style="margin:0">檔案是「批次新增商品」格式，會把一個商品加進上面這個賣場，不會另開賣場。共 ${rows.length} 個規格：一位客人一個規格，數量 1，價格是他的應付金額。${parts>1?`超過 50 個規格，會分成 ${parts} 個商品。`:''}名稱和描述裡的 &amp;()=;'"&lt;&gt;\\ 會自動拿掉。</p>
  ${warn.length?`<p class="err">${warn.map(esc).join('<br>')}</p>`:''}
- <div class="tw" style="max-height:34vh"><table class="tbl"><thead><tr><th>規格</th><th class="r">價格</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.spec)}</td><td class="r n">${nt(r.price)}</td></tr>`).join('')}</tbody></table></div>
+ <p class="note" style="margin:0">規格和價格都可以直接改（規格最多 25 個字、不能重複；價格 1～20,000）。改過的格子會標黃色，下次打開會記得。</p>
+ <div class="tw" style="max-height:38vh"><table class="tbl msx"><thead><tr><th>客人</th><th>規格</th><th class="r">價格</th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td class="mut" style="white-space:nowrap">${esc(cname(r.cid))}</td><td><input class="in mxs${r.spec!==r.as?' ed':''}" id="mxs-${i}" data-mxi="${i}" value="${esc(r.spec)}" aria-label="${esc(cname(r.cid))} 的規格"></td><td class="r"><input class="in mxp${r.price!==r.ap?' ed':''}" id="mxp-${i}" data-mxi="${i}" inputmode="numeric" value="${r.price}" aria-label="${esc(cname(r.cid))} 的價格"></td></tr>`).join('')}</tbody></table></div>
+ <p class="err" id="mx-err" hidden></p>
  <p class="note" style="margin:0">下載後，到賣貨便打開「${esc(shop)}」這個賣場，用「批次新增商品」上傳。一個賣場最多 50 個商品。之後同步信件時，會用這些規格名稱認出是誰下單。</p></div>
  <footer class="sf"><span class="sp"></span><button class="btn" data-act="close">取消</button><button class="btn pri" data-act="mx-ok">下載上架檔</button></footer>`,'msx');
  draft={gid:g.id,rows}}
@@ -1834,8 +1841,10 @@ function tCarts(g,s){
  <span>和預估差</span><b class="n ${(s.hasCard?s.estCard-s.cardA:0)+(s.hasIntl?s.est-s.intlA:0)<0?'neg':'pos'}">${nt((s.hasCard?s.estCard-s.cardA:0)+(s.hasIntl?s.est-s.intlA:0))}</b></div>
  <p class="note" style="margin:10px 0 0">境內運費和差額都已算進頁首的淨利；自留的商品成本和自留分攤的境內運不扣。</p></section>${mailPanel(g,sub)}</aside></div>`;
 }
+const payRow=x=>x.qty>0||x.rev>0.5||num(x.b.paid)>0;
 function tPay(g,s){
- const B=s.B.filter(x=>x.b.cid!==SELF),self=s.B.find(x=>x.b.cid===SELF);
+ // 沒買到東西（件數 0、應付 0、也沒收過錢）的客人不用收款交貨，不列出來
+ const B0=s.B.filter(x=>x.b.cid!==SELF),B=B0.filter(payRow),hid=B0.length-B.length,self=s.B.find(x=>x.b.cid===SELF);
  const mp=msPanel(g,s);
  return `<div class="ow ${mp?'pw':'full'}"><div>${B.length?`<div class="tools"><button class="btn sm" data-act="copy-unpaid">複製未付款名單</button><button class="btn sm" data-act="copy-all-bills">複製所有人明細</button><button class="btn sm" data-act="all-paid">未付的全部標記已收</button><button class="btn sm" data-act="all-picked">未交的全部標記已取</button><button class="btn sm" data-act="ms-export">產生賣貨便上架檔</button></div>
  <div class="tw"><table class="tbl stack"><thead><tr><th>客人</th><th class="r">件數</th><th class="r">應付</th><th class="r">已收</th><th>交貨</th><th>備註</th><th></th></tr></thead><tbody>
@@ -1846,6 +1855,7 @@ function tPay(g,s){
  <td data-l="備註"><input class="cell w" id="nt-${c}" data-bf="note" data-c="${c}" value="${esc(b.note)}" placeholder="寄送方式、面交…" style="width:10em;text-align:left" aria-label="備註"></td>
  <td><button class="btn sm" data-act="copy-bill" data-c="${c}">複製明細</button></td></tr>`}).join('')}</tbody>
  <tfoot><tr><td>合計</td><td data-l="件數" class="r n">${B.reduce((a,x)=>a+x.qty,0)}</td><td data-l="應付" class="r n">${nt(s.rev)}</td><td data-l="已收" class="r n">${nt(s.paid)}</td><td data-l="未收" class="n neg">${s.owed>0.5?'未收 '+nt(s.owed):''}</td><td></td><td></td></tr></tfoot></table></div>`:'<div class="empty"><p>這團還沒有客人。</p></div>'}
+ ${hid?`<p class="note">另有 ${hid} 位客人這團沒買到（應付 NT$0），不列在這裡；要看可以到「客人下單」。</p>`:''}
  ${self?`<p class="note">自留 ${self.qty} 件，成本 ${nt(self.cost)}（不列入營收與淨利）。</p>`:''}</div>${mp?`<aside class="oside">${mp}</aside>`:''}</div>`;
 }
 
@@ -2308,6 +2318,11 @@ document.addEventListener('click',e=>{
  else if(a==='ms-export'&&g)msExport(g);
  else if(a==='mx-ok'){const g2=G.get(draft&&draft.gid);if(!g2)return;const name=msNorm($('#mx-name').value)||msNorm(/預購|下單/.test(g2.name)?g2.name:g2.name+' 預購下單'),desc=msNorm($('#mx-desc').value.replace(/\n/g,' ').trim())?$('#mx-desc').value.replace(/[&()=;'"<>\\]/g,'').trim():'',rows=draft.rows;
   if(!desc){toast('請填商品描述');return}
+  {const errs=[],seen=new Set();rows.forEach((r,i)=>{const sp=msNorm($('#mxs-'+i).value).trim(),pr=Math.round(num($('#mxp-'+i).value)),nm=cname(r.cid);
+   if(!sp)errs.push(nm+' 的規格是空的');else if(msLen(sp)>25)errs.push(nm+' 的規格超過 25 個字');else if(seen.has(sp))errs.push('規格「'+sp+'」重複了');seen.add(sp);
+   if(!(pr>=1&&pr<=20000))errs.push(nm+' 的價格要在 1～20,000 之間');r.spec=sp;r.price=pr});
+   const e=$('#mx-err');if(errs.length){e.innerHTML=errs.map(esc).join('<br>');e.hidden=false;return}e.hidden=true;
+   g2.msEdit={};for(const r of rows)if(r.spec!==r.as||r.price!==r.ap)g2.msEdit[r.cid]={as:r.as,ap:r.ap,...(r.spec!==r.as?{spec:r.spec}:{}),...(r.price!==r.ap?{price:r.price}:{})}}
   const shop=$('#mx-shop').value.trim();
   t.disabled=true;loadXLSX().then(()=>{const {sheets,names}=msBook(name,desc,rows),X=window.XLSX,wb=X.utils.book_new();
    for(const [sn,aoa] of sheets)X.utils.book_append_sheet(wb,msSheet(X,aoa),sn);
@@ -2339,7 +2354,7 @@ document.addEventListener('click',e=>{
  else if(a==='cart-done'&&g){g.carts[+t.dataset.ci].done=t.checked;touch(g,0)}
  else if(a==='paid-full'&&g){const b=g.buyers.find(x=>x.cid===t.dataset.c),x=gs(g).B.find(y=>y.b.cid===t.dataset.c);if(b&&x){b.paid=x.rev;touch(g,0)}}
  else if(a==='all-paid'&&g){const before=plain(g),s=gs(g);for(const x of s.B)if(x.b.cid!==SELF&&x.owed>0.5)g.buyers.find(b=>b.cid===x.b.cid).paid=x.rev;touch(g,0);toast('已全部標記已收',()=>{G.set(g.id,before);saveG(before,0);render()})}
- else if(a==='all-picked'&&g){const before=plain(g);for(const b of g.buyers)if(b.cid!==SELF&&(b.pick||'未交')==='未交')b.pick='已取';touch(g,0);toast('已全部標記已取',()=>{G.set(g.id,before);saveG(before,0);render()})}
+ else if(a==='all-picked'&&g){const before=plain(g),ok=new Set(gs(g).B.filter(payRow).map(x=>x.b.cid));for(const b of g.buyers)if(b.cid!==SELF&&ok.has(b.cid)&&(b.pick||'未交')==='未交')b.pick='已取';touch(g,0);toast('已全部標記已取',()=>{G.set(g.id,before);saveG(before,0);render()})}
  else if(a==='copy-bill'&&g){const b=g.buyers.find(x=>x.cid===t.dataset.c);if(b)copy(bill(g,b),'明細已複製，可以貼到 LINE')}
  else if(a==='cust')custModal(t.dataset.c);
  else if(a==='save-cust'){const cid=draft.cid,n=cid===SELF?'自己':$('#cu-name').value.trim();if(!n)return;const dup=findCust(n);if(dup&&dup!==cid){toast('已經有叫「'+n+'」的客人，可以用下方的合併');return}
@@ -2385,7 +2400,9 @@ addEventListener('resize',()=>{if(CSG.inp&&!CSG.el.hidden)csPos()});document.add
 document.addEventListener('input',e=>{
  if(e.target&&e.target.dataset&&e.target.dataset.cust!==undefined&&!CSG.skip){CSG.inp=e.target;csFill()}
  const t=e.target;
+ if(t.dataset&&t.dataset.mxi!==undefined&&draft&&draft.rows){const r=draft.rows[+t.dataset.mxi];if(r)t.classList.toggle('ed',t.classList.contains('mxs')?msNorm(t.value).trim()!==r.as:Math.round(num(t.value))!==r.ap);return}
  if(/^gf-(rate|card|markup|round)$/.test(t.id)){gfPreview();return}
+ if(t.dataset.mxi!==undefined&&draft&&draft.rows){const r=draft.rows[+t.dataset.mxi];if(r)t.classList.toggle('ed',t.classList.contains('mxs')?msNorm(t.value).trim()!==r.as:Math.round(num(t.value))!==r.ap);return}
  if(t.id==='sl-q'){ui.lq=t.value;const p=t.selectionStart;render();const e=$('#sl-q');if(e){e.focus();e.setSelectionRange(p,p)}return}
  if(t.id==='cu-ch'){cuSyncChips();return}
  if(t.id==='op-t'){opPreview();return}
