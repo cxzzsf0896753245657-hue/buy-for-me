@@ -8,7 +8,7 @@
 const TOKEN = PropertiesService.getScriptProperties().getProperty('TOKEN') || '';
 
 // ★ 2. 要追蹤的官網寄件地址，之後有新的官網就加在這裡
-const SENDERS = ['support@chiikawamarket.jp'];
+const SENDERS = ['support@chiikawamarket.jp', 'chiikawa_pocket_goodsstore_support@applibot.co.jp']; // ちいかわマーケット、ちいかわぽけっとグッズストア
 
 // ★ 3. 賣貨便的通知信（訂單成立、取消、取貨），用來回寫買家有沒有下單
 const MYSHIP_SENDERS = ['no-reply@sp88.com'];
@@ -120,7 +120,9 @@ function parseBody(subject, body, date, html) {
   var pick = function (re) { var m = text.match(re) || body.match(re); return m ? m[1] : ''; };
   var no = (subject.match(/[A-Z]{3,}-\d{5,}/) || [])[0]
     || pick(/受注(?:番号|コード)\]?\s*[:：]?\s*([A-Za-z0-9][A-Za-z0-9\-]+)/)
-    || pick(/ご注文番号\s*[:：]?\s*([A-Za-z0-9][A-Za-z0-9\-]+)/);
+    || pick(/ご注文番号\s*[:：]?\s*([A-Za-z0-9][A-Za-z0-9\-]+)/)
+    || (subject.match(/注文番号\s*[:：]\s*([A-Za-z0-9\-]+)/) || [])[1] // ぽけっとグッズストア：件名「（注文番号: 80805）」
+    || pick(/注文番号\s*[:：]\s*([A-Za-z0-9][A-Za-z0-9\-]+)/);
 
   var num = function (s) { return s ? parseInt(String(s).replace(/,/g, ''), 10) : null; };
   var od = text.match(/\[(?:注文日時|日時)\]\s*(\d{4})年(\d{1,2})月(\d{1,2})日\s*(\d{1,2}:\d{2})?/);
@@ -141,8 +143,8 @@ function parseBody(subject, body, date, html) {
     orderDate: orderDate,
     items: items,
     subtotal: money('小計'),
-    shipping: money('送料'),
-    total: money('合計'),
+    shipping: money('送料') ?? money('配送'),
+    total: num(pick(/(?:^|\n)[\s\[【■]*(?:ご請求)?合計(?:金額)?[\]】]?\s*[:：]?\s*[¥￥]?\s*([\d,]+)\s*円?/)) ?? money('合計'), // 只認行首的「合計」，避免抓到「税金合計」
     carrier: pick(/配送会社\s*(\S+)/),
     tracking: tracking,
     trackUrl: trackUrl,
