@@ -774,6 +774,7 @@ a{color:var(--blu)}
 .cell.over{background:color-mix(in srgb,#c0392b 14%,transparent)!important;color:#c0392b!important;font-weight:700}
 .limt{display:grid;gap:6px;margin-top:10px}.limh,.limr{display:grid;grid-template-columns:minmax(0,1fr) 6.5em 7.5em;gap:8px;align-items:center}.limh{font-size:12px;font-weight:700;color:var(--mut)}.limr .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mchip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;background:color-mix(in srgb,var(--yel) 55%,var(--bg));color:var(--ink)}.mchip.shipped{background:color-mix(in srgb,var(--grn) 22%,var(--bg));color:var(--grn)}.mchip.mbtn{border:0;cursor:pointer;font-family:inherit}.mchip.mbtn:hover{filter:brightness(.95);text-decoration:underline}
+.mst{display:flex;flex-direction:column;align-items:center;gap:3px}.mmeta{font-size:11px;line-height:1.3;color:var(--mut);white-space:nowrap}.mst .mlk{margin-top:0}
 .mchip.cancel{background:color-mix(in srgb,#c0392b 16%,var(--bg));color:#c0392b}.mlk{display:block;font-size:12px;color:var(--blu);word-break:break-all;margin-top:2px}
 .opc{padding:8px 0;border-top:1px solid var(--line)}.opc ul{margin:4px 0 0;padding-left:18px}.opc .bad{color:#c0392b;font-size:14px;margin-top:2px}#op-pv{margin-top:4px}
 .ptx{min-height:11em;line-height:1.55;white-space:pre-wrap;font-family:inherit;resize:vertical}.pcnt{font-weight:400;color:var(--mut);margin-left:8px}.pcnt.neg{color:#c0392b;font-weight:700}.pset{border-top:1px solid var(--line);padding-top:12px;margin-top:12px;display:grid;gap:10px}
@@ -1644,10 +1645,14 @@ async function mailSync(quiet){
  if(!quiet)toast(n?`已更新 ${n} 團`+(ap?`，自動配對 ${ap} 車`:''):'沒有新的變化');else if(ap)toast(`自動配對了 ${ap} 車的官網訂單`);
  render()}
 function mailChip(c){
- const au=c.ord&&c.ordAuto?'<small class="mut" style="display:block">自動配對</small>':'';
- if(!c.mail)return c.ord?'<small class="mut">等待信件</small>'+au:'';
- const m=c.mail;
- return au+`<span class="mchip ${m.st}">${MSTX[m.st]||m.st}</span>${m.src&&MS().length>1?`<small class="mut" style="display:block">${esc(m.src)}</small>`:''}${m.delay?'<small class="neg" style="display:block">信件提到延遲</small>':''}${m.tr?(m.url?`<a class="mlk" href="${esc(m.url)}" target="_blank" rel="noopener" title="${esc(m.car)} 查詢">${esc(m.tr)}</a>`:`<small class="mlk">${esc(m.tr)}</small>`):(m.st==='ordered'&&m.eta?`<small class="mut" style="display:block">預計 ${esc(m.eta)}</small>`:'')}`}
+ // 狀態膠囊一行，下面一行小字合併：哪個信箱・自動配對・預計時間（用「・」串起來，不再一項一行）
+ const meta=[],m=c.mail;
+ if(m&&m.src&&MS().length>1)meta.push(esc(m.src));
+ if(c.ord&&c.ordAuto)meta.push('<span title="訂單編號是自動配對的">自動</span>');
+ if(m&&!m.tr&&m.st==='ordered'&&m.eta)meta.push('預計 '+esc(m.eta));
+ const line=meta.length?`<small class="mmeta">${meta.join('・')}</small>`:'';
+ if(!m)return c.ord?`<div class="mst"><small class="mut">等待信件</small>${line}</div>`:'';
+ return `<div class="mst"><span class="mchip ${m.st}">${MSTX[m.st]||m.st}</span>${line}${m.delay?'<small class="mmeta neg">信件提到延遲</small>':''}${m.tr?(m.url?`<a class="mlk" href="${esc(m.url)}" target="_blank" rel="noopener" title="${esc(m.car)} 查詢">${esc(m.tr)}</a>`:`<small class="mlk">${esc(m.tr)}</small>`):''}</div>`}
 function etaKey(t,ref){
  t=String(t||'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248));if(!t.trim())return null;
  let y=0,m=0,d=0,x;
@@ -1859,7 +1864,7 @@ function tCarts(g,s){
  <tr class="tot"><td class="st">${CN()}小計</td><td></td><td></td><td></td><td></td>${sub.map((x,ci)=>{const k=s.CS[ci]||{};return `<td class="cc n">${yen(x)}${k.free?'<small class="free">免運</small>':k.gap>0?`<small class="gap">差 ${yen(k.gap)} 免運</small>`:''}</td>`}).join('')}<td class="fill"></td></tr>
  <tr class="tot"><td class="st">已下單</td><td></td><td></td><td></td><td></td>${C.map((c,ci)=>`<td class="cc"><input type="checkbox" class="ck" data-act="cart-done" data-ci="${ci}" ${c.done?'checked':''} aria-label="第 ${ci+1} 車已下單"></td>`).join('')}<td class="fill"></td></tr>
   <tr class="tot"><td class="st">官網訂單</td><td></td><td></td><td></td><td></td>${C.map((c,ci)=>`<td class="cc"><input class="cell co" id="co-${ci}" data-cm="ord" data-ci="${ci}" value="${esc(c.ord||'')}" title="${esc(c.ord||'')}" placeholder="訂單編號" aria-label="第 ${ci+1} 車官網訂單編號"></td>`).join('')}<td class="fill"></td></tr>
-  <tr class="tot"><td class="st">物流狀態</td><td></td><td></td><td></td><td></td>${C.map(c=>`<td class="cc" style="vertical-align:top">${mailChip(c)}</td>`).join('')}<td class="fill"></td></tr>
+  <tr class="tot"><td class="st">物流狀態</td><td></td><td></td><td></td><td></td>${C.map(c=>`<td class="cc" style="vertical-align:middle">${mailChip(c)}</td>`).join('')}<td class="fill"></td></tr>
  <tr class="fee first"><td class="st">境內運費 <small>NT$</small></td><td colspan="4" class="mut fs">${filled(g.domFee)?'空白＝自動（滿額免運）':'先在上方設定每車運費'}</td>${C.map((c,ci)=>`<td class="cc"><input class="cell fq" id="cf-dom-${ci}" data-cf="dom" data-ci="${ci}" inputmode="decimal" value="${c.dom??''}" placeholder="${s.CS[ci]?.free?'免運':(s.CS[ci]?.ad||0)}" aria-label="第 ${ci+1} 車境內運費"></td>`).join('')}<td class="fill"></td></tr>
  <tr class="fee"><td class="st">刷卡實付 <small>NT$</small></td><td colspan="4" class="mut fs">灰字為預估</td>${C.map((c,ci)=>`<td class="cc"><input class="cell fq" id="cf-card-${ci}" data-cf="card" data-ci="${ci}" inputmode="decimal" value="${c.card??''}" placeholder="${Math.round(s.CS[ci]?.ec||0)}" aria-label="第 ${ci+1} 車刷卡實付"></td>`).join('')}<td class="fill"></td></tr>
  <tr class="fee"><td class="st">國際運費 <small>NT$</small></td><td colspan="4" class="mut fs">灰字為預估</td>${C.map((c,ci)=>`<td class="cc"><input class="cell fq" id="cf-intl-${ci}" data-cf="intl" data-ci="${ci}" inputmode="decimal" value="${c.intl??''}" placeholder="${Math.round(s.CS[ci]?.es||0)}" aria-label="第 ${ci+1} 車國際運費"></td>`).join('')}<td class="fill"></td></tr>
