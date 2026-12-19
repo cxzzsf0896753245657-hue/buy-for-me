@@ -306,8 +306,10 @@ div.f .gfc .vc{padding:6px 14px}
 .bo-src label.f{gap:8px}
 textarea.in{min-height:120px;font-size:14px;resize:vertical}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.srow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1.2fr) 36px;gap:6px;margin-bottom:6px;align-items:center}
-@media(max-width:600px){.srow{grid-template-columns:minmax(0,1fr) 36px}.srow .in:nth-child(2),.srow .in:nth-child(3){grid-column:1}}
+.srow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1.2fr) 6.5em 6.5em 36px;gap:6px;margin-bottom:6px;align-items:center}
+.srow .in.n{text-align:right;font-variant-numeric:tabular-nums}
+.srow.srh{margin-bottom:2px;text-align:left;font-size:12px;color:var(--mut);font-weight:600}.srow.srh span:nth-child(4),.srow.srh span:nth-child(5){text-align:right}
+@media(max-width:600px){.srow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 36px}.srow .in:nth-child(1),.srow .in:nth-child(2),.srow .in:nth-child(3){grid-column:1/3}.srow.srh{display:none}.srow .in.n::placeholder{font-size:12px}}
 .crow{display:grid;grid-template-columns:minmax(0,1fr) 6em 36px;gap:6px;margin-bottom:6px}
 </style>
 <style>
@@ -1848,7 +1850,7 @@ function tCarts(g,s){
  const sub=C.map((c,ci)=>its.reduce((a,it)=>a+num((it.cq||[])[ci])*num(it.jpy),0));
  const bad=its.filter(it=>(it.cq||[]).reduce((a,x)=>a+num(x),0)!==(s.dem[it.id]||0)),ov=cartIssues(g);
  return `<div class="ctool"><div class="cset" role="group" aria-label="這團的分車設定"><label>每車限購<input class="in" id="g-limit" data-gf="limit" inputmode="numeric" value="${num(g.limit)||1}" style="width:4em"></label>
- <label>境內運 NT$<input class="in" id="g-dfee" data-gf="domFee" inputmode="decimal" value="${g.domFee??''}" placeholder="${num(ST.domCart)}" style="width:5em">／車</label>
+ <label>境內運 NT$<input class="in" id="g-dfee" data-gf="domFee" inputmode="decimal" value="${g.domFee??''}" placeholder="${num(ST.domCart)}" style="width:5em">／車${filled(g.domFx)?`<small class="mut" style="margin-inline-start:4px" title="依官網設定的外幣運費換算，比照商品定價後進位">＝${curOf(g.cur||ST.cur||'JPY')[2]}${num(g.domFx).toLocaleString()}</small>`:''}</label>
  <label>滿 ${CS()}<input class="in" id="g-free" data-gf="freeOver" inputmode="decimal" value="${g.freeOver??''}" placeholder="不設定" style="width:6.5em">免運</label>
  <button class="btn sm" data-act="lim-rules">限購規則</button>${FW().length?`<label>集運${FW().length>1?`<select class="in" data-gfw aria-label="這團用哪家集運" style="width:auto">${FW().map(f=>`<option value="${esc(f.id)}" ${fwdOf(g)&&fwdOf(g).id===f.id?'selected':''}>${esc(f.label||'未命名')}</option>`).join('')}</select>`:` <b>${esc(FW()[0].label||'')}</b>`}</label><button class="btn sm" data-act="copy-fwd" data-id="${esc(fwdOf(g)?.id||'')}">複製轉運地址</button>`:''}</div><span class="sp"></span><button class="btn sm" data-act="add-cart">＋ 加一車</button><button class="btn pri sm" data-act="auto-split">依需求自動分車</button></div>
  ${ov.size||its.length?`<div class="cmsg">${ov.size?`<span class="warn">${ov.size} 格超過限購或違反「擇一種類」</span>`:''}${bad.length?`<span class="warn">${bad.length} 項的分車數量和需求不一致</span>`:its.length?'<span class="note pos" style="margin:0">分車數量都對上了</span>':''}</div>`:''}
@@ -1980,8 +1982,9 @@ function vSetup(){
    ${(ST.posts||[]).map((p,i)=>`<div class="pset"><div class="g3" style="grid-template-columns:minmax(0,1fr) 8em"><label class="f">平台名稱<input class="in" id="pt-n-${i}" data-pt="${i}" data-k="name" value="${esc(p.name)}"></label><label class="f">每篇字數上限<input class="in" id="pt-l-${i}" data-pt="${i}" data-k="lim" inputmode="numeric" value="${esc(p.lim)}" placeholder="不限"></label></div><label class="f">格式<textarea class="in ptx" id="pt-t-${i}" data-pt="${i}" data-k="tpl" rows="12">${esc(p.tpl)}</textarea></label><div class="row">${DEF.posts.some(x=>x.id===p.id)?`<button class="btn sm" data-act="pt-reset" data-i="${i}">還原預設</button>`:''}<button class="btn sm dan" data-act="pt-del" data-i="${i}">刪除</button></div></div>`).join('')}
    <div class="row" style="margin-top:12px"><button class="btn sm" data-act="pt-add">＋ 加平台</button></div>
    <details class="info"><summary>ⓘ 可用代號</summary><p>{編號}開團日 MMDD、{名稱}團名、{標籤}作品 #標籤、{收單}、{收單0}（月日補零）、{下單截止}、{賣貨便截止}、{賣貨便截止0}、{品項}（每系列一行，款式價不同會用 / 連起來）、{明細}（每個品項一行）、{範例品項}、{每車限購}、{每車最少}（會變成「每車至少N隻才會下單，」）、{境內運}（例如 $220）、{抵台}。</p></details></section>
-`:''}${T==='site'?`<section class="card"><h2>官網與帳號</h2><p class="note">只記官網與登入用的帳號，密碼和卡號請另外用密碼管理工具保存。</p>
-  ${(ST.sites||[]).map((s,i)=>`<div class="srow"><input class="in" id="st-n-${i}" data-site="${i}" data-k="name" value="${esc(s.name)}" placeholder="名稱" aria-label="官網名稱"><input class="in" id="st-u-${i}" data-site="${i}" data-k="url" value="${esc(s.url)}" placeholder="https://" aria-label="網址"><input class="in" id="st-a-${i}" data-site="${i}" data-k="account" value="${esc(s.account)}" placeholder="登入帳號" aria-label="帳號"><button class="x" data-act="del-site" data-i="${i}" aria-label="刪除">×</button></div>`).join('')}
+`:''}${T==='site'?`<section class="card"><h2>官網與帳號</h2><p class="note">只記官網與登入用的帳號，密碼和卡號請另外用密碼管理工具保存。「滿額免運」和「境內運」都用官網的幣別填（例如日幣：滿 11000 免運、運費 1050）。開新團或換官網時自動帶入這團；境內運會比照商品定價（匯率、刷卡手續費、加價）換成台幣，再依這團的進位（5 或 10）無條件進位。空白就用「運費」分頁的預設值。</p>
+  ${(ST.sites||[]).length?'<div class="srow srh"><span>名稱</span><span>網址</span><span>登入帳號</span><span>滿額免運</span><span>境內運／車</span><span></span></div>':''}
+  ${(ST.sites||[]).map((s,i)=>`<div class="srow"><input class="in" id="st-n-${i}" data-site="${i}" data-k="name" value="${esc(s.name)}" placeholder="名稱" aria-label="官網名稱"><input class="in" id="st-u-${i}" data-site="${i}" data-k="url" value="${esc(s.url)}" placeholder="https://" aria-label="網址"><input class="in" id="st-a-${i}" data-site="${i}" data-k="account" value="${esc(s.account)}" placeholder="登入帳號" aria-label="帳號"><input class="in n" id="st-f-${i}" data-site="${i}" data-k="free" inputmode="decimal" value="${esc(s.free??'')}" placeholder="不設定" aria-label="${esc(s.name||'這個官網')}滿多少免運"><input class="in n" id="st-d-${i}" data-site="${i}" data-k="dom" inputmode="decimal" value="${esc(s.dom??'')}" placeholder="不設定" aria-label="${esc(s.name||'這個官網')}境內運每車（外幣）"><button class="x" data-act="del-site" data-i="${i}" aria-label="刪除">×</button></div>`).join('')}
   <div class="row" style="margin-top:6px"><button class="btn sm" data-act="add-site">＋ 加官網</button>${(ST.sites||[]).filter(s=>/^https:\/\//.test(s.url)).map(s=>`<a class="btn sm" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name||'開啟')}</a>`).join('')}</div></section>
  <section class="card"><h2>賣貨便賣場</h2><p class="note">左側功能列的「賣貨便」會打開這個網址。</p><div class="row" style="gap:8px;align-items:center"><input class="in" id="st-msurl" data-msurl type="url" inputmode="url" placeholder="https://myship.7-11.com.tw/…" value="${esc(ST.msUrl||'')}" aria-label="賣貨便賣場網址" style="flex:1 1 18em">${msOk(ST.msUrl)?`<a class="btn sm" href="${esc(ST.msUrl)}" target="_blank" rel="noopener">打開</a>`:''}</div></section>
  <section class="card"><h2>日本轉運地址</h2><p class="note">可以存好幾家集運。標「預設」的會用在新開的團；每團也可以在「分車」頁另外選。</p>${FW().map((f,i)=>`<div class="fwb" style="border-top:1px solid var(--line);padding:12px 0 4px"><div class="row" style="gap:8px;flex-wrap:nowrap;align-items:center"><input class="in" data-fwi="${i}" data-fk="label" value="${esc(f.label)}" placeholder="集運名稱" aria-label="集運名稱" style="flex:1;min-width:0;font-weight:700"><label style="display:flex;gap:4px;align-items:center;white-space:nowrap;font-size:13px"><input type="radio" name="fwdef" data-fwdef="${esc(f.id)}" ${fwdDefault()&&fwdDefault().id===f.id?'checked':''}>預設</label><button class="btn sm" data-act="copy-fwd" data-id="${esc(f.id)}">複製</button><button class="btn sm dan" data-act="fw-del" data-i="${i}" aria-label="刪除${esc(f.label||'這個集運')}">刪除</button></div>
@@ -2076,17 +2079,24 @@ function groupForm(g,isNew){
  <footer class="sf">${isNew?'':'<button class="btn dan" data-act="del-group">刪除這團</button>'}<span class="sp"></span><button class="btn" data-act="close">取消</button><button class="btn pri" data-act="save-group">${isNew?'建立團':'儲存'}</button></footer>`,'group');
  draft={isNew,id:g.id,works:[...(g.works||[])]};{const e=$('#gf-works');if(e)e.innerHTML=worksChips()}gfPreview();if(isNew)setTimeout(()=>{const e=$('#gf-name');if(e)e.focus()},50);
 }
+// 境內運外幣→台幣：比照商品定價（成本匯率、刷卡手續費、加價），最後依團的進位單位無條件進位
+function domNT(g,fx){const base=ceil(num(fx)*rateUp(g.rate)),fee=num(g.card)?ceil(base*num(g.card)):0,R=num(g.round)||1;return Math.ceil((ceil(base*(1+num(g.markup)))+fee)/R-1e-9)*R}
+// 依網址找設定裡的官網（比對網域）
+function siteOf(u){let h='';try{h=new URL(String(u||'')).hostname}catch(e){return null}return(ST.sites||[]).find(x=>{try{return new URL(x.url).hostname===h}catch(e){return false}})||null}
 function saveGroup(){
  const name=$('#gf-name').value.trim();if(!name){const e=$('#gf-err');e.textContent='請填寫團名';e.hidden=false;return}
  const g=draft.isNew?{id:uid('g'),status:'收單中',items:[],buyers:[],carts:[],note:'',domTotal:'',intl:''}:plain(G.get(draft.id));
  if(draft.isNew){g.domFee=num(ST.domCart)||'';g.freeOver=num(ST.freeOver)||'';const fw=fwdDefault();if(fw)g.fwd=fw.id}
  Object.assign(g,{name,due:$('#gf-due').value,orderDue:$('#gf-odue').value,arriveEst:$('#gf-arrive').value.trim(),minCart:num($('#gf-minc').value)||'',date:$('#gf-date').value||today(),site:$('#gf-site').value.trim(),cur:$('#gf-cur').value,works:[...(draft.works||[])],rate:rateUp($('#gf-rate').value),card:num($('#gf-card').value)/100,markup:num($('#gf-markup').value)/100,taxr:num($('#gf-taxr').value)/100,round:num($('#gf-round').value)||1,limit:num($('#gf-limit').value)||1});
+ // 官網有設定滿額免運／境內運：開新團或換了官網時帶入這團（之後在分車頁手動改的不會被蓋掉）
+ let siteMsg='';{const old=draft.isNew?null:G.get(draft.id),si=siteOf(g.site);if(si&&(draft.isNew||!old||siteOf(old.site)!==si)){const a=[];if(filled(si.free)){g.freeOver=num(si.free);a.push('滿 '+num(si.free).toLocaleString()+' 免運')}if(filled(si.dom)){g.domFx=num(si.dom);a.push('境內運 '+curOf(g.cur||ST.cur||'JPY')[2]+num(si.dom).toLocaleString()+'/車')}if(a.length)siteMsg='，已套用「'+(si.name||'官網')+'」'+a.join('、')}}
+ if(filled(g.domFx)&&g.kind!=='stock'){g.domFee=domNT(g,g.domFx);if(siteMsg)siteMsg+='（換算 NT$'+g.domFee.toLocaleString()+'）'}
  if(draft.isNew){if(($('input[name=gf-kind]:checked')||{}).value==='stock'){g.kind='stock';g.domFee='';g.freeOver='';g.status='已下單';g.carts=[{done:true}]}if(g.kind!=='stock'&&pubOn())g.pub=true;const src=G.get($('#gf-copy').value);if(src)g.items=(src.items||[]).map(it=>({...plain(it),auto:true,extra:0,tax:0,dom:0,cq:[]}))}
  else{g.note=$('#gf-note').value.trim();g.orderedAt=$('#gf-ord').value;g.arrivedAt=$('#gf-arr').value;g.shippedAt=$('#gf-shp')?$('#gf-shp').value:(g.shippedAt||'');for(const [k,id] of [['fwdAt','gf-dfw'],['packAt','gf-dpk'],['notifyAt','gf-dnt']])if($('#'+id))g[k]=$('#'+id).value;g.closedAt=$('#gf-cls').value}
  {const W=ST.works||(ST.works=[...DEF.works]);let add=false;for(const w of g.works)if(!W.includes(w)){W.push(w);add=true}if(add)saveS(0)}
  const wasNew=draft.isNew;G.set(g.id,g);saveG(g,0);hide();if(wasNew)ui.gtab='items';
  if(location.hash!=='#t-'+g.id)location.hash='t-'+g.id;else render();
- toast('已儲存');
+ toast('已儲存'+siteMsg);
 }
 const srcList=()=>Array.isArray(ST.sources)?ST.sources:DEF.sources;
 function normUrl(v){v=String(v||'').trim();if(!v)return'';if(/^https?:\/\//i.test(v))return v;if(/^(www\.)?[\w-]+(\.[\w-]+)+(\/|$)/.test(v))return 'https://'+v;return v}
@@ -2476,7 +2486,7 @@ document.addEventListener('change',e=>{
  if(g&&t.dataset.sq!==undefined){const it=g.items.find(i=>i.id===t.dataset.it);if(!it)return;it.cq=[Math.max(0,Math.round(num(t.value)))];g.carts=[{done:true}];touch(g);return}
  if(g&&t.dataset.cq!==undefined){const it=g.items.find(i=>i.id===t.dataset.it);if(!it)return;const ci=+t.dataset.ci;it.cq=it.cq||[];while(it.cq.length<(g.carts||[]).length)it.cq.push(0);const txt=t.value.trim(),v=Math.max(0,Math.round(num(txt)));it.cq[ci]=v;it.cz=it.cz||[];while(it.cz.length<=ci)it.cz.push(0);it.cz[ci]=(!v&&txt!=='')?1:0;if(!g.manCart){g.manCart=1;toast('你手動改了分車，之後加客人或改數量就不會自動分車；按「自動分車」可以恢復')}touch(g);return}
  if(g&&t.dataset.cf){const c=g.carts[+t.dataset.ci];if(!c)return;c[t.dataset.cf]=t.value.trim()===''?'':num(t.value);touch(g);return}
- if(g&&t.dataset.gf){const k=t.dataset.gf;g[k]=k==='limit'?Math.max(1,Math.round(num(t.value))):(t.value.trim()===''?'':num(t.value));touch(g);return}
+ if(g&&t.dataset.gf){const k=t.dataset.gf;if(k==='domFee')delete g.domFx;g[k]=k==='limit'?Math.max(1,Math.round(num(t.value))):(t.value.trim()===''?'':num(t.value));touch(g);return}
  if(g&&t.dataset.bf&&t.dataset.c){const b=g.buyers.find(x=>x.cid===t.dataset.c);if(!b)return;const k=t.dataset.bf;b[k]=k==='paid'?num(t.value):t.value;touch(g);return}
  if(t.dataset.fx){ST.fx={...(ST.fx||DEF.fx),[t.dataset.fx]:num(t.value)};ST.fxAt=today()+' 手動更新';if(t.dataset.fx===(ST.cur||'JPY'))ST.rate=num(t.value);saveS();render();return}
  if(t.dataset.sli!==undefined){const i=+t.dataset.sli;if(SL[i]){SL[i][3]=t.value;saveL();render()}return}
