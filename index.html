@@ -1266,7 +1266,9 @@ function msUrlForm(){show(`${shead('賣貨便賣場網址')}<div class="sb"><p c
 function mxSticky(){const t=document.querySelector('#main .grid.mx');if(!t||!t.rows[0])return;const c=t.rows[0].cells,a=c[0].offsetWidth,b=c[1]?c[1].offsetWidth:0;t.style.setProperty('--mx1',a+'px');t.style.setProperty('--mx2',a+b+'px')}
 addEventListener('resize',()=>mxSticky());
 // 滑鼠滾輪在寬表格裡改成左右捲動；捲到頭再讓頁面上下捲
-document.addEventListener('wheel',e=>{if(e.ctrlKey||e.shiftKey||Math.abs(e.deltaX)>=Math.abs(e.deltaY))return;const w=e.target.closest&&e.target.closest('#main .tw');if(!w||!w.querySelector('.grid')||w.scrollWidth<=w.clientWidth+1)return;const d=e.deltaMode===1?e.deltaY*32:e.deltaMode===2?e.deltaY*w.clientWidth:e.deltaY,max=w.scrollWidth-w.clientWidth;if((d<0&&w.scrollLeft<=0)||(d>0&&w.scrollLeft>=max-1))return;e.preventDefault();w.scrollLeft=Math.max(0,Math.min(max,w.scrollLeft+d))},{passive:false});
+document.addEventListener('wheel',e=>{if(e.ctrlKey||e.shiftKey||Math.abs(e.deltaX)>=Math.abs(e.deltaY))return;const w=e.target.closest&&e.target.closest('#main .tw');if(!w||!w.querySelector('.grid')||w.scrollWidth<=w.clientWidth+1)return;
+ // 左邊固定的欄（品項、團價、需求）照常上下捲；右邊的資料格才把滾輪改成左右捲
+ {const c=e.target.closest('td,th');if(c&&w.contains(c)&&getComputedStyle(c).position==='sticky'&&getComputedStyle(c).left!=='auto')return}const d=e.deltaMode===1?e.deltaY*32:e.deltaMode===2?e.deltaY*w.clientWidth:e.deltaY,max=w.scrollWidth-w.clientWidth;if((d<0&&w.scrollLeft<=0)||(d>0&&w.scrollLeft>=max-1))return;e.preventDefault();w.scrollLeft=Math.max(0,Math.min(max,w.scrollLeft+d))},{passive:false});
 function importBanner(){return offerUpload?`<section class="card" role="status" style="margin-bottom:16px"><h2 style="margin:0 0 6px">這個瀏覽器有本機資料</h2><p class="note" style="margin:0 0 12px">找到 ${G.size} 團、${Object.keys(CU).length} 位客人的資料，雲端目前還是空的。要把它們上傳到你的雲端帳本嗎？上傳後，其他裝置登入就看得到。</p><div class="row"><button class="btn pri" data-act="up-local">上傳到雲端</button><button class="btn" data-act="up-skip">先不要</button></div></section>`:''}
 
 /* ---------- 總覽 ---------- */
