@@ -29,6 +29,14 @@ button,input,select,textarea{font:inherit;color:inherit}
 .n{font-variant-numeric:tabular-nums;white-space:nowrap}
 .wrap{max-width:1880px;margin:0 auto;padding-inline:max(16px,3vw)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* 下單表：團價、需求跟著品項一起固定在左邊 */
+.grid.mx tr>:nth-child(2),.grid.mx tr>:nth-child(3){position:sticky;z-index:2;background:var(--bg)}
+.grid.mx tr>:nth-child(2){left:var(--mx1,12em)}
+.grid.mx tr>:nth-child(3){left:var(--mx2,18em);border-right:1px solid var(--line);box-shadow:4px 0 6px -4px rgba(0,0,0,.12)}
+.grid.mx thead th:nth-child(2),.grid.mx thead th:nth-child(3){position:sticky;top:auto;z-index:2;background:var(--pan)}
+.grid.mx td.st,.grid.mx th.st{border-right:0}
+.grid.mx tr.ser>td:nth-child(2),.grid.mx tr.ser>td:nth-child(3){background:var(--bg)}
 </style>
 </head>
 <body>
@@ -1051,8 +1059,8 @@ const saveL=d=>save('app/shiplog',()=>({v:SL}),d);
 function keepShip(g){const seen=new Set(SL.map(r=>r[0]+'|'+r[1]));let n=0;for(const it of g.items||[]){const v=num(it.ship);if(!it.name||v<=0)continue;const k=it.name+'|'+v;if(seen.has(k))continue;seen.add(k);SL.push([it.name,v,g.date||'',(g.works||[]).join('、')]);n++}if(n)saveL(0)}
 function delG(id){const had=G.get(id)?.pub,p='groups/'+id;G.delete(id);forget(p);cache();if(db)chain(p,()=>db.doc(p).delete()).catch(()=>{});if(had)pubDel(id)}
 /* ---------- 公開進度：另外存一份只有團名、進度、名額的資料，給客人在 view.html 看 ----------
-   這份資料由下面的白名單一欄一欄組出來；付款、金額、成本、聯絡方式、訂單／追蹤編號、地址都不會放進去。
-   公開的團會另外放參團名單：客人暱稱、訂購的品項數量和在第幾車 */
+   這份資料由下面的白名單一欄一欄組出來；付款紀錄、成本、聯絡方式、訂單／追蹤編號、地址都不會放進去。
+   公開的團會另外放參團名單：客人暱稱、訂購的品項數量（含標 0 的沒買到）、在第幾車，以及每位客人的應付金額和二補（境內運分攤） */
 let PUB=null,PUBSYNC=false;const PUBT=new Map();
 const pubOn=()=>!!(PUB&&!window.claude);
 const pubRef=id=>PUB.fs.doc('pubs/'+PUB.uid+'/groups/'+id);
@@ -1078,10 +1086,11 @@ function pubDoc(g){
  {const A=new Map();
   for(const it of byName(g.items)){const cap=Array.from({length:n},(_,ci)=>used(it,ci));let ci=0;
    for(const b of g.buyers||[]){let q=Math.max(0,Math.round(num(b.q?.[it.id])));
+    if(!q&&b.z&&b.z[it.id]){const L=A.get(b)||A.set(b,[]).get(b);L.push({t:String(it.name||''),q:0,c:0,z:1});continue}
     while(q>0){while(ci<n&&cap[ci]<=0)ci++;const t=ci<n?Math.min(q,cap[ci]):q;if(ci<n)cap[ci]-=t;q-=t;
      const L=A.get(b)||A.set(b,[]).get(b),c=ci<n?ci+1:0,last=L[L.length-1];
      if(last&&last.t===String(it.name||'')&&last.c===c)last.q+=t;else L.push({t:String(it.name||''),q:t,c})}}}
-  buyers=s.B.map(x=>({n:x.b.cid===SELF?'自留':String(cname(x.b.cid)),o:A.get(x.b)||[]})).filter(x=>x.o.length)}
+  buyers=s.B.map(x=>({n:x.b.cid===SELF?'自留':String(cname(x.b.cid)),o:A.get(x.b)||[],...(x.b.cid===SELF?{self:1}:{r:Math.round(num(x.rev)),d:Math.round(num(x.dom))})})).filter(x=>x.o.length)}
  const e=gEta(g),str=v=>v?String(v):'',oc=C.filter(c=>c.ord&&!(c.mail&&c.mail.st==='cancel')),ref=g.orderedAt||g.date;
  const etas=[...new Set(oc.map(c=>c.mail&&c.mail.eta).filter(Boolean))].sort((a,b)=>(etaKey(a,ref)??9e15)-(etaKey(b,ref)??9e15));
  return{v:1,name:str(g.name),status:st,works:(g.works||[]).map(String),date:str(g.date),due:str(g.due),orderDue:str(g.orderDue),
@@ -1237,7 +1246,12 @@ function render(){
  if(fid){const el=document.getElementById(fid);if(el){if(fval!==null&&el.tagName==='INPUT'&&el.type!=='checkbox')el.value=fval;el.focus({preventScroll:true});try{if(sel!=null)el.setSelectionRange(sel,sel)}catch(e){}}}
  fillLists();
  document.querySelectorAll('.set textarea.ptx').forEach(growTa);
+ mxSticky();
 }
+function mxSticky(){const t=document.querySelector('#main .grid.mx');if(!t||!t.rows[0])return;const c=t.rows[0].cells,a=c[0].offsetWidth,b=c[1]?c[1].offsetWidth:0;t.style.setProperty('--mx1',a+'px');t.style.setProperty('--mx2',a+b+'px')}
+addEventListener('resize',()=>mxSticky());
+// 滑鼠滾輪在寬表格裡改成左右捲動；捲到頭再讓頁面上下捲
+document.addEventListener('wheel',e=>{if(e.ctrlKey||e.shiftKey||Math.abs(e.deltaX)>=Math.abs(e.deltaY))return;const w=e.target.closest&&e.target.closest('#main .tw');if(!w||!w.querySelector('.grid')||w.scrollWidth<=w.clientWidth+1)return;const d=e.deltaMode===1?e.deltaY*32:e.deltaMode===2?e.deltaY*w.clientWidth:e.deltaY,max=w.scrollWidth-w.clientWidth;if((d<0&&w.scrollLeft<=0)||(d>0&&w.scrollLeft>=max-1))return;e.preventDefault();w.scrollLeft=Math.max(0,Math.min(max,w.scrollLeft+d))},{passive:false});
 function importBanner(){return offerUpload?`<section class="card" role="status" style="margin-bottom:16px"><h2 style="margin:0 0 6px">這個瀏覽器有本機資料</h2><p class="note" style="margin:0 0 12px">找到 ${G.size} 團、${Object.keys(CU).length} 位客人的資料，雲端目前還是空的。要把它們上傳到你的雲端帳本嗎？上傳後，其他裝置登入就看得到。</p><div class="row"><button class="btn pri" data-act="up-local">上傳到雲端</button><button class="btn" data-act="up-skip">先不要</button></div></section>`:''}
 
 /* ---------- 總覽 ---------- */

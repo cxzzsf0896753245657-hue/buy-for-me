@@ -54,6 +54,8 @@ table.who td.wv.on{background:color-mix(in srgb,var(--blu) 8%,transparent)}
 table.who td.wv b{font-size:15px}table.who td.wv small{display:block;font-size:11px;color:var(--mut);white-space:nowrap;margin-top:1px}
 table.who tr.wt>*{border-top:2px solid var(--line);font-weight:700}
 table.who [hidden]{display:none}
+table.who tr.wa>*{vertical-align:middle;background:var(--pan2);font-weight:700;border-bottom:2px solid var(--line)}table.who tr.wa td b{display:block;font-size:14px;white-space:nowrap}table.who tr.wa td small{display:block;font-size:11px;font-weight:500;color:var(--mut);white-space:nowrap}
+table.who td.wv.zero b{color:var(--red)}table.who td.wv.zero small{color:var(--red)}
 .mx .none{color:var(--mut);text-align:center;margin:0;padding:14px}
 .mx .none[hidden]{display:none}
 
@@ -186,12 +188,15 @@ function who(g){const W=Array.isArray(g.buyers)?g.buyers.filter(x=>x&&Array.isAr
  const ZC=new Intl.Collator('zh-Hant',{numeric:true,sensitivity:'base'}),car=c=>c?`第 ${c} 車`:'還沒分車';
  const its=[...new Set(W.flatMap(x=>x.o.map(o=>String(o.t))))].sort(ZC.compare);
  const cols=W.map(x=>{const m=new Map();for(const o of x.o){const k=String(o.t),e=m.get(k)||m.set(k,{q:0,c:new Map()}).get(k),c=num(o.c);e.q+=num(o.q);e.c.set(c,(e.c.get(c)||0)+num(o.q))}
-  return{n:String(x.n),m,tot:x.o.reduce((a,o)=>a+num(o.q),0)}});
+  for(const o of x.o)if(o.z){const e=m.get(String(o.t));if(e)e.z=1}
+  return{n:String(x.n),m,tot:x.o.reduce((a,o)=>a+num(o.q),0),self:!!x.self,r:x.r,d:x.d}});
  const head=cols.map((c,j)=>`<th class="cc wh" data-w="${j}" title="${esc(c.n)}"><span>${esc(c.n)}</span></th>`).join('');
- const body=its.map(t=>`<tr><th class="it">${esc(t)}</th>${cols.map((c,j)=>{const e=c.m.get(t);if(!e)return `<td class="cc wv" data-w="${j}"></td>`;return `<td class="cc wv on" data-w="${j}"><b>${e.q}</b><small>${(L=>L.length>1?L.map(([k,q])=>car(k)+'×'+q).join('・'):car(L[0][0]))([...e.c].sort((a,b)=>(a[0]||1e9)-(b[0]||1e9)))}</small></td>`}).join('')}</tr>`).join('');
+ const body=its.map(t=>`<tr><th class="it">${esc(t)}</th>${cols.map((c,j)=>{const e=c.m.get(t);if(!e)return `<td class="cc wv" data-w="${j}"></td>`;if(!e.q&&e.z)return `<td class="cc wv zero" data-w="${j}"><b>0</b><small>沒買到</small></td>`;return `<td class="cc wv on" data-w="${j}"><b>${e.q}</b><small>${(L=>L.length>1?L.map(([k,q])=>car(k)+'×'+q).join('・'):car(L[0][0]))([...e.c].sort((a,b)=>(a[0]||1e9)-(b[0]||1e9)))}</small></td>`}).join('')}</tr>`).join('');
+ const hasAmt=cols.some(c=>c.r!==undefined);
+ const amt=hasAmt?`<tr class="wa"><th class="it">應付金額</th>${cols.map((c,j)=>`<td class="cc" data-w="${j}">${c.self?'<b>自留</b>':c.r!==undefined?`<b>NT$${num(c.r).toLocaleString()}</b>${num(c.d)>0?`<small>含二補 NT$${num(c.d).toLocaleString()}</small>`:''}`:''}</td>`).join('')}</tr>`:'';
  const foot=`<tr class="wt"><th class="it">合計</th>${cols.map((c,j)=>`<td class="cc" data-w="${j}"><b>${c.tot}</b></td>`).join('')}</tr>`;
  return `<div class="whd"><h3>參團名單<small>${W.length} 人</small></h3><input type="search" id="wq" placeholder="找自己的暱稱…" aria-label="搜尋暱稱" value="${esc(wq)}"></div>
- <div class="mx"><table class="slots who"><thead><tr><th class="it">品項</th>${head}</tr></thead><tbody>${body}${foot}</tbody></table><p class="none" hidden>沒有符合的暱稱</p></div>`}
+ <div class="mx"><table class="slots who"><thead><tr><th class="it">品項</th>${head}</tr>${amt}</thead><tbody>${body}${foot}</tbody></table><p class="none" hidden>沒有符合的暱稱</p></div>`}
 // 搜尋暱稱：只留下符合的客人那幾欄
 function whoFilter(){const q=wq.trim().toLowerCase(),t=document.querySelector('table.who');if(!t)return;
  const ok=new Set();t.querySelectorAll('th.wh').forEach(th=>{if(!q||th.querySelector('span').textContent.toLowerCase().includes(q))ok.add(th.dataset.w)});
