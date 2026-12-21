@@ -1736,7 +1736,7 @@ async function msTplFile(name,desc,rows){
  const x=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
  let uniq=+(ss.match(/uniqueCount="(\d+)"/)||[0,0])[1],cnt=+(ss.match(/ count="(\d+)"/)||[0,0])[1];const add=[];
  const str=t=>{add.push(`<si><t xml:space="preserve">${x(t)}</t></si>`);cnt++;return uniq++};
- const ST={A:38,B:39,C:38,D:38,E:38,F:38,G:38,H:39,I:38,J:38,K:39,L:40};
+ const ST={A:38,B:39,C:39,D:39,E:39,F:39,G:39,H:39,I:38,J:38,K:39,L:40}; // 規格、數量、價格「一個規格一行」：要用範本裡有自動換行的樣式 39，不然 Excel 會擠成一行顯示
  const names=[],parts=Math.ceil(rows.length/50);let out='',rn=7;
  for(let i=0;i<parts;i++){const L=rows.slice(i*50,i*50+50),suf=parts>1?' '+(i+1):'',n=[...name].slice(0,60-msLen(suf)).join('')+suf;names.push(n);
   const v={A:n,C:desc,D:L.map(r=>r.spec).join('\n'),E:L.map(()=>'1').join('\n'),F:L.map(r=>String(r.price)).join('\n'),H:'新品'};
