@@ -8,7 +8,7 @@
 const TOKEN = PropertiesService.getScriptProperties().getProperty('TOKEN') || '';
 
 // ★ 2. 要追蹤的官網寄件地址，之後有新的官網就加在這裡
-const SENDERS = ['support@chiikawamarket.jp', 'chiikawa_pocket_goodsstore_support@applibot.co.jp']; // ちいかわマーケット、ちいかわぽけっとグッズストア
+const SENDERS = ['support@chiikawamarket.jp', 'chiikawa_pocket_goodsstore_support@applibot.co.jp', 'order@chiikawamogumogu.shop']; // ちいかわマーケット、ちいかわぽけっとグッズストア、ちいかわもぐもぐ本舗
 
 // ★ 3. 賣貨便的通知信（訂單成立、取消、取貨），用來回寫買家有沒有下單
 const MYSHIP_SENDERS = ['no-reply@sp88.com'];
@@ -103,7 +103,7 @@ function parseBody(subject, body, date, html) {
   subject = String(subject || '');
   body = String(body || '').replace(/\r/g, '');
   var type = 'other';
-  if (/発送についてのご案内|発送完了|出荷完了|発送のお知らせ|出荷のお知らせ|発送しました|商品を発送/.test(subject)) type = 'shipped';
+  if (/発送についてのご案内|発送完了|出荷完了|発送のお知らせ|出荷のお知らせ|発送しました|商品を発送|発送されました|発送について|配送について|配送情報/.test(subject)) type = 'shipped'; // 後面幾個是 Shopify 系（もぐもぐ本舗）常見的出貨信標題
   else if (/ご注文内容の確認|ご注文ありがとうございます|ご注文確認|注文確認/.test(subject)) type = 'ordered';
   else if (/キャンセル/.test(subject)) type = 'cancel';
   else if (/遅延|遅れ|予定日.*変更|発送.*変更/.test(subject)) type = 'delay';
@@ -121,8 +121,9 @@ function parseBody(subject, body, date, html) {
   var no = (subject.match(/[A-Z]{3,}-\d{5,}/) || [])[0]
     || pick(/受注(?:番号|コード)\]?\s*[:：]?\s*([A-Za-z0-9][A-Za-z0-9\-]+)/)
     || pick(/ご注文番号\s*[:：]?\s*([A-Za-z0-9][A-Za-z0-9\-]+)/)
-    || (subject.match(/注文番号\s*[:：]\s*([A-Za-z0-9\-]+)/) || [])[1] // ぽけっとグッズストア：件名「（注文番号: 80805）」
-    || pick(/注文番号\s*[:：]\s*([A-Za-z0-9][A-Za-z0-9\-]+)/);
+    || (subject.match(/注文番号\s*[:：]\s*#?([A-Za-z0-9\-]+)/) || [])[1] // ぽけっと：「（注文番号: 80805）」、もぐもぐ本舗：「注文番号：#155537」
+    || pick(/注文番号\s*[:：]\s*#?([A-Za-z0-9][A-Za-z0-9\-]+)/)
+    || pick(/注文\s*#(\d{4,})/);
 
   var num = function (s) { return s ? parseInt(String(s).replace(/,/g, ''), 10) : null; };
   var od = text.match(/\[(?:注文日時|日時)\]\s*(\d{4})年(\d{1,2})月(\d{1,2})日\s*(\d{1,2}:\d{2})?/);
