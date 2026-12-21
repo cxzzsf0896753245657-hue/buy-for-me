@@ -306,9 +306,9 @@ div.f .gfc .vc{padding:6px 14px}
 .bo-src label.f{gap:8px}
 textarea.in{min-height:120px;font-size:14px;resize:vertical}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.srow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1.2fr) 6.5em 6.5em 36px;gap:6px;margin-bottom:6px;align-items:center}
+.srow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1.2fr) 6.5em 6.5em 6em 36px;gap:6px;margin-bottom:6px;align-items:center}
 .srow .in.n{text-align:right;font-variant-numeric:tabular-nums}
-.srow.srh{margin-bottom:2px;text-align:left;font-size:12px;color:var(--mut);font-weight:600}.srow.srh span:nth-child(4),.srow.srh span:nth-child(5){text-align:right}
+.srow.srh{margin-bottom:2px;text-align:left;font-size:12px;color:var(--mut);font-weight:600}.srow.srh span:nth-child(4),.srow.srh span:nth-child(5),.srow.srh span:nth-child(6){text-align:right}
 @media(max-width:600px){.srow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 36px}.srow .in:nth-child(1),.srow .in:nth-child(2),.srow .in:nth-child(3){grid-column:1/3}.srow.srh{display:none}.srow .in.n::placeholder{font-size:12px}}
 .crow{display:grid;grid-template-columns:minmax(0,1fr) 6em 36px;gap:6px;margin-bottom:6px}
 </style>
@@ -1605,7 +1605,7 @@ function mailGroup(mails){
 }
 function applyMail(g){let ch=false;
  for(const c of g.carts||[]){if(!c.ord)continue;const o=MAILORD.find(x=>x.no===c.ord);if(!o)continue;
-  const nm={st:o.st,tr:o.tr,car:o.car,url:o.url,eta:o.eta,at:o.at,delay:o.delay,src:o.src};
+  const nm={st:o.st,tr:o.tr,car:o.car,url:o.url,eta:o.eta,at:o.at,delay:o.delay,src:o.src,od:o.date||''};
   if(JSON.stringify(nm)!==JSON.stringify(c.mail||null)){c.mail=nm;ch=true}
   if(!c.done&&o.st!=='cancel'){c.done=true;ch=true}}
  if(ch)saveG(g,0);return ch}
@@ -1667,11 +1667,15 @@ function etaKey(t,ref){
  if(!d)d=/上旬|初/.test(t)?5:/中旬/.test(t)?15:/下旬|末/.test(t)?25:15;
  if(!y){const r=new Date(String(ref||'')||Date.now());const ry=isNaN(r)?new Date().getFullYear():r.getFullYear(),rm=isNaN(r)?new Date().getMonth()+1:r.getMonth()+1;y=m<rm-2?ry+1:ry}
  return new Date(y,m-1,d).getTime()}
+// 官網平常幾個工作天出貨（設定 → 官網）：信裡沒寫預計時間時，用下單日加工作天（跳過週六日）估算
+function addBiz(d,n){const x=new Date(d);if(isNaN(x))return null;let k=0;while(k<n){x.setDate(x.getDate()+1);const w=x.getDay();if(w&&w<6)k++}return x}
 function gEta(g){
  const cs=(g.carts||[]).filter(c=>c.ord&&!(c.mail&&c.mail.st==='cancel'));if(!cs.length)return {txt:'',key:null};
  const left=cs.filter(c=>!(c.mail&&c.mail.st==='shipped'));if(!left.length)return {txt:'已發送',key:null,done:true};
  const ref=g.orderedAt||g.date,es=[...new Set(left.map(c=>c.mail&&c.mail.eta).filter(Boolean))];
- const ks=es.map(e=>etaKey(e,ref)).filter(k=>k!=null);
+ const si=siteOf(g.site),biz=si&&filled(si.ship)?Math.round(num(si.ship)):0;
+ if(!es.length&&biz>0){const ds=left.map(c=>addBiz((c.mail&&c.mail.od)||ref||Date.now(),biz)).filter(Boolean);if(ds.length){const d=new Date(Math.max(...ds));es.push('約 '+(d.getMonth()+1)+'/'+d.getDate()+'（平常 '+biz+' 個工作天）')}}
+ const ks=es.map(e=>etaKey(e.replace(/（.*$/,''),ref)).filter(k=>k!=null);
  es.sort((a,b)=>(etaKey(a,ref)??9e15)-(etaKey(b,ref)??9e15));
  const sent=cs.length-left.length;
  let txt=es.length?es.slice(0,2).join('、')+(es.length>2?' 等':''):'等待信件';
@@ -1747,6 +1751,9 @@ async function msTplFile(name,desc,rows){
  sh=sh.slice(0,a)+out+sh.slice(b).replace(/(<dimension ref="A1:L)\d+/,'$1'+(rn-1));
  sh=sh.replace(/<dimension ref="A1:L\d+"\/>/,`<dimension ref="A1:L${rn-1}"/>`);
  ss=ss.replace(/uniqueCount="\d+"/,`uniqueCount="${uniq}"`).replace(/ count="\d+"/,` count="${cnt}"`).replace('</sst>',add.join('')+'</sst>');
+ // 規格欄加寬到放得下最長的規格，不讓 Excel 自動折行（折了之後規格和數量、價格就對不齊）
+ {const w=t=>[...String(t)].reduce((a,c)=>a+(/[^\x00-\xff]/.test(c)?2:1.05),0),mx=Math.max(0,...rows.map(r=>w(r.spec))),cw=Math.max(17.140625,Math.ceil(mx*1.1)+3);
+  sh=sh.replace(/<col min="4" max="4" width="[\d.]+"/,`<col min="4" max="4" width="${cw}"`)}
  zip.file(SP,sh);zip.file(SS,ss);
  const b64=await zip.generateAsync({type:'base64',compression:'DEFLATE'});return{b64,names}}
 async function saveB64(b64,name,mime){if(IS_APP&&CAP.Filesystem&&CAP.Share){const r=await CAP.Filesystem.writeFile({path:name,data:b64,directory:'CACHE'});
@@ -1994,9 +2001,9 @@ function vSetup(){
    ${(ST.posts||[]).map((p,i)=>`<div class="pset"><div class="g3" style="grid-template-columns:minmax(0,1fr) 8em"><label class="f">平台名稱<input class="in" id="pt-n-${i}" data-pt="${i}" data-k="name" value="${esc(p.name)}"></label><label class="f">每篇字數上限<input class="in" id="pt-l-${i}" data-pt="${i}" data-k="lim" inputmode="numeric" value="${esc(p.lim)}" placeholder="不限"></label></div><label class="f">格式<textarea class="in ptx" id="pt-t-${i}" data-pt="${i}" data-k="tpl" rows="12">${esc(p.tpl)}</textarea></label><div class="row">${DEF.posts.some(x=>x.id===p.id)?`<button class="btn sm" data-act="pt-reset" data-i="${i}">還原預設</button>`:''}<button class="btn sm dan" data-act="pt-del" data-i="${i}">刪除</button></div></div>`).join('')}
    <div class="row" style="margin-top:12px"><button class="btn sm" data-act="pt-add">＋ 加平台</button></div>
    <details class="info"><summary>ⓘ 可用代號</summary><p>{編號}開團日 MMDD、{名稱}團名、{標籤}作品 #標籤、{收單}、{收單0}（月日補零）、{下單截止}、{賣貨便截止}、{賣貨便截止0}、{品項}（每系列一行，款式價不同會用 / 連起來）、{明細}（每個品項一行）、{範例品項}、{每車限購}、{每車最少}（會變成「每車至少N隻才會下單，」）、{境內運}（例如 $220）、{抵台}。</p></details></section>
-`:''}${T==='site'?`<section class="card"><h2>官網與帳號</h2><p class="note">只記官網與登入用的帳號，密碼和卡號請另外用密碼管理工具保存。「滿額免運」和「境內運」都用官網的幣別填（例如日幣：滿 11000 免運、運費 1050）。開新團或換官網時自動帶入這團；境內運會用匯率和刷卡手續費換成台幣（不加價），再依這團的進位（5 或 10）無條件進位。空白就用「運費」分頁的預設值。</p>
-  ${(ST.sites||[]).length?'<div class="srow srh"><span>名稱</span><span>網址</span><span>登入帳號</span><span>滿額免運</span><span>境內運／車</span><span></span></div>':''}
-  ${(ST.sites||[]).map((s,i)=>`<div class="srow"><input class="in" id="st-n-${i}" data-site="${i}" data-k="name" value="${esc(s.name)}" placeholder="名稱" aria-label="官網名稱"><input class="in" id="st-u-${i}" data-site="${i}" data-k="url" value="${esc(s.url)}" placeholder="https://" aria-label="網址"><input class="in" id="st-a-${i}" data-site="${i}" data-k="account" value="${esc(s.account)}" placeholder="登入帳號" aria-label="帳號"><input class="in n" id="st-f-${i}" data-site="${i}" data-k="free" inputmode="decimal" value="${esc(s.free??'')}" placeholder="不設定" aria-label="${esc(s.name||'這個官網')}滿多少免運"><input class="in n" id="st-d-${i}" data-site="${i}" data-k="dom" inputmode="decimal" value="${esc(s.dom??'')}" placeholder="不設定" aria-label="${esc(s.name||'這個官網')}境內運每車（外幣）"><button class="x" data-act="del-site" data-i="${i}" aria-label="刪除">×</button></div>`).join('')}
+`:''}${T==='site'?`<section class="card"><h2>官網與帳號</h2><p class="note">只記官網與登入用的帳號，密碼和卡號請另外用密碼管理工具保存。「滿額免運」和「境內運」都用官網的幣別填（例如日幣：滿 11000 免運、運費 1050）。開新團或換官網時自動帶入這團；境內運會用匯率和刷卡手續費換成台幣（不加價），再依這團的進位（5 或 10）無條件進位。空白就用「運費」分頁的預設值。「出貨工作天」填官網平常下單後幾個工作天出貨（例如 7），信裡沒寫預計時間時，用下單日加上這個天數（跳過週六日）估算預計出貨。</p>
+  ${(ST.sites||[]).length?'<div class="srow srh"><span>名稱</span><span>網址</span><span>登入帳號</span><span>滿額免運</span><span>境內運／車</span><span>出貨工作天</span><span></span></div>':''}
+  ${(ST.sites||[]).map((s,i)=>`<div class="srow"><input class="in" id="st-n-${i}" data-site="${i}" data-k="name" value="${esc(s.name)}" placeholder="名稱" aria-label="官網名稱"><input class="in" id="st-u-${i}" data-site="${i}" data-k="url" value="${esc(s.url)}" placeholder="https://" aria-label="網址"><input class="in" id="st-a-${i}" data-site="${i}" data-k="account" value="${esc(s.account)}" placeholder="登入帳號" aria-label="帳號"><input class="in n" id="st-f-${i}" data-site="${i}" data-k="free" inputmode="decimal" value="${esc(s.free??'')}" placeholder="不設定" aria-label="${esc(s.name||'這個官網')}滿多少免運"><input class="in n" id="st-d-${i}" data-site="${i}" data-k="dom" inputmode="decimal" value="${esc(s.dom??'')}" placeholder="不設定" aria-label="${esc(s.name||'這個官網')}境內運每車（外幣）"><input class="in n" id="st-s-${i}" data-site="${i}" data-k="ship" inputmode="numeric" value="${esc(s.ship??'')}" placeholder="不設定" aria-label="${esc(s.name||'這個官網')}平常幾個工作天出貨"><button class="x" data-act="del-site" data-i="${i}" aria-label="刪除">×</button></div>`).join('')}
   <div class="row" style="margin-top:6px"><button class="btn sm" data-act="add-site">＋ 加官網</button>${(ST.sites||[]).filter(s=>/^https:\/\//.test(s.url)).map(s=>`<a class="btn sm" href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name||'開啟')}</a>`).join('')}</div></section>
  <section class="card"><h2>賣貨便賣場</h2><p class="note">左側功能列的「賣貨便」會打開這個網址。</p><div class="row" style="gap:8px;align-items:center"><input class="in" id="st-msurl" data-msurl type="url" inputmode="url" placeholder="https://myship.7-11.com.tw/…" value="${esc(ST.msUrl||'')}" aria-label="賣貨便賣場網址" style="flex:1 1 18em">${msOk(ST.msUrl)?`<a class="btn sm" href="${esc(ST.msUrl)}" target="_blank" rel="noopener">打開</a>`:''}</div></section>
  <section class="card"><h2>日本轉運地址</h2><p class="note">可以存好幾家集運。標「預設」的會用在新開的團；每團也可以在「分車」頁另外選。</p>${FW().map((f,i)=>`<div class="fwb" style="border-top:1px solid var(--line);padding:12px 0 4px"><div class="row" style="gap:8px;flex-wrap:nowrap;align-items:center"><input class="in" data-fwi="${i}" data-fk="label" value="${esc(f.label)}" placeholder="集運名稱" aria-label="集運名稱" style="flex:1;min-width:0;font-weight:700"><label style="display:flex;gap:4px;align-items:center;white-space:nowrap;font-size:13px"><input type="radio" name="fwdef" data-fwdef="${esc(f.id)}" ${fwdDefault()&&fwdDefault().id===f.id?'checked':''}>預設</label><button class="btn sm" data-act="copy-fwd" data-id="${esc(f.id)}">複製</button><button class="btn sm dan" data-act="fw-del" data-i="${i}" aria-label="刪除${esc(f.label||'這個集運')}">刪除</button></div>
