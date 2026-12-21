@@ -1772,6 +1772,10 @@ function myshipGroup(list){const by=new Map();
   for(const m of L){if(m.type==='ordered'){o.date=m.date;o.shop=m.shop||o.shop;o.pay=m.pay||o.pay;o.items=m.items||o.items;o.total=m.total??o.total}else if(o.st!=='cancel'){o.st=m.type;if(m.type==='picked')o.pickAt=m.date;if(m.type==='unpicked')o.unpAt=m.date}}
   o.mails=L.map(m=>({type:m.type,date:m.date,src:m.src||''}));out.push(o)}
  return out.sort((a,b)=>String(b.at).localeCompare(String(a.at)))}
+// 賣貨便訂單信的商品名稱算不算這團：上架時的商品名稱，或團名裡的編號（例如 1219）有出現就算
+// 賣場上的商品名稱常被改過（例如改成「1219 手遊系列」），只比整個名稱會一筆都配不到
+function msCodes(g){const c=new Set();for(const t of [g.name,...(g.msName||[])])for(const m of String(t||'').matchAll(/\d{3,}/g))c.add(m[0]);return [...c]}
+function msNameOk(g,n){const names=(g.msName||[]).map(msNorm).filter(Boolean);if(!names.length&&!msCodes(g).length)return true;if(names.some(x=>n.includes(x)))return true;return msCodes(g).some(c=>new RegExp('(^|\\D)'+c+'(\\D|$)').test(n))}
 function msLinked(){const m=new Set();for(const g of G.values())for(const b of g.buyers||[])if(b.ms&&b.ms.no)m.add(b.ms.no+'|'+(b.ms.i||0));return m}
 function applyMyship(g){if(!MYSHIP.length)return false;let ch=false;const s0=gs(g),revOf=new Map(s0.B.map(x=>[x.b,x.rev]));
  for(const b of g.buyers||[]){if(!b.ms||!b.ms.no)continue;const o=MYSHIP.find(x=>x.no===b.ms.no);if(o&&(o.st!==b.ms.st||o.at!==b.ms.at)){b.ms={...b.ms,st:o.st,at:o.at,...(o.pickAt?{pickAt:o.pickAt}:{}),...(o.unpAt?{unpAt:o.unpAt}:{})};ch=true}
@@ -1782,7 +1786,7 @@ function applyMyship(g){if(!MYSHIP.length)return false;let ch=false;const s0=gs(
  const linked=msLinked(),skip=new Set(g.msSkip||[]),s=gs(g),spec=g.msSpec||{},names=(g.msName||[]).map(msNorm);
  for(const o of MYSHIP){if(o.st==='cancel')continue;
   (o.items||[]).forEach((it,i)=>{const key=o.no+'|'+i;if(linked.has(key)||skip.has(key))return;const n=msNorm(it.name);
-   if(names.length&&!names.some(x=>x&&n.includes(x)))return;
+   if(!msNameOk(g,n))return;
    const free=s.B.filter(x=>x.b.cid!==SELF&&x.qty&&!(x.b.ms&&x.b.ms.no));
    let hit=free.filter(x=>spec[x.b.cid]&&n.includes(msNorm(spec[x.b.cid])));
    if(hit.length!==1){const tok=n.split(' ');hit=free.filter(x=>tok.includes(msNorm(cname(x.b.cid)).replace(/ /g,''))&&it.sub!=null&&Math.abs(it.sub-x.rev)<=Math.max(5,x.rev*0.02))}
@@ -1843,7 +1847,7 @@ function boNext(el,back){const L=[...document.querySelectorAll('#bo-l [data-boq]
 function msPanel(g,s){
  if(!mailOn())return '';
  const linked=msLinked(),skip=new Set(g.msSkip||[]),free=s.B.filter(x=>x.b.cid!==SELF&&x.qty&&!(x.b.ms&&x.b.ms.no)),un=[],names=(g.msName||[]).map(msNorm);
- for(const o of MYSHIP){if(o.st==='cancel')continue;(o.items||[]).forEach((it,i)=>{const key=o.no+'|'+i,n=msNorm(it.name);if(names.length&&!names.some(x=>x&&n.includes(x)))return;if(!linked.has(key)&&!skip.has(key))un.push({o,it,i})})}
+ for(const o of MYSHIP){if(o.st==='cancel')continue;(o.items||[]).forEach((it,i)=>{const key=o.no+'|'+i,n=msNorm(it.name);if(!msNameOk(g,n))return;if(!linked.has(key)&&!skip.has(key))un.push({o,it,i})})}
  const done=s.B.filter(x=>x.b.ms&&x.b.ms.no).length;
  return `<section class="card"><h2>賣貨便下單</h2><div class="row" style="margin-bottom:8px"><button class="btn sm" data-act="mail-sync">同步信件</button></div>
  <p class="note" style="margin:0 0 6px">${MYSHIP.length?`這團 ${done} 位客人已配到賣貨便訂單。`:esc(mailMsg||'按「同步信件」讀取賣貨便的訂單通知。')}</p>
