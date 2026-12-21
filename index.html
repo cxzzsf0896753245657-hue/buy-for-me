@@ -1741,11 +1741,11 @@ async function msTplFile(name,desc,rows){
  let uniq=+(ss.match(/uniqueCount="(\d+)"/)||[0,0])[1],cnt=+(ss.match(/ count="(\d+)"/)||[0,0])[1];const add=[];
  const str=t=>{add.push(`<si><t xml:space="preserve">${x(t)}</t></si>`);cnt++;return uniq++};
  const ST={A:38,B:39,C:39,D:39,E:39,F:39,G:39,H:39,I:38,J:38,K:39,L:40}; // 規格、數量、價格「一個規格一行」：要用範本裡有自動換行的樣式 39，不然 Excel 會擠成一行顯示
+ // 一個規格一列（照使用者的做法）：每位客人各佔一列，每列都寫上同樣的商品名稱、描述、商品狀態
  const names=[],parts=Math.ceil(rows.length/50);let out='',rn=7;
  for(let i=0;i<parts;i++){const L=rows.slice(i*50,i*50+50),suf=parts>1?' '+(i+1):'',n=[...name].slice(0,60-msLen(suf)).join('')+suf;names.push(n);
-  const v={A:n,C:desc,D:L.map(r=>r.spec).join('\n'),E:L.map(()=>'1').join('\n'),F:L.map(r=>String(r.price)).join('\n'),H:'新品'};
-  const ht=Math.max(67.5,Math.ceil(L.length*16.5+6));
-  out+=`<row r="${rn}" spans="1:12" s="41" customFormat="1" ht="${ht}" customHeight="1">`+Object.keys(ST).map(c=>v[c]!=null?`<c r="${c}${rn}" s="${ST[c]}" t="s"><v>${str(v[c])}</v></c>`:`<c r="${c}${rn}" s="${ST[c]}"/>`).join('')+'</row>';rn++}
+  for(const r of L){const v={A:n,C:desc,D:r.spec,E:'1',F:String(r.price),H:'新品'};
+   out+=`<row r="${rn}" spans="1:12" s="41" customFormat="1">`+Object.keys(ST).map(c=>v[c]!=null?`<c r="${c}${rn}" s="${ST[c]}" t="s"><v>${str(v[c])}</v></c>`:`<c r="${c}${rn}" s="${ST[c]}"/>`).join('')+'</row>';rn++}}
  for(let k=0;k<3;k++,rn++)out+=`<row r="${rn}" spans="1:12"><c r="A${rn}" s="35"/><c r="H${rn}" s="36"/><c r="I${rn}" s="35"/></row>`;
  const a=sh.indexOf('<row r="7"'),b=sh.indexOf('</sheetData>');if(a<0||b<0)throw new Error('範本檔格式不對');
  sh=sh.slice(0,a)+out+sh.slice(b).replace(/(<dimension ref="A1:L)\d+/,'$1'+(rn-1));
