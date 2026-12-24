@@ -2209,7 +2209,7 @@ function saveGroup(){
  else{g.note=$('#gf-note').value.trim();g.orderedAt=$('#gf-ord').value;g.arrivedAt=$('#gf-arr').value;g.shippedAt=$('#gf-shp')?$('#gf-shp').value:(g.shippedAt||'');for(const [k,id] of [['fwdAt','gf-dfw'],['packAt','gf-dpk'],['notifyAt','gf-dnt']])if($('#'+id))g[k]=$('#'+id).value;g.closedAt=$('#gf-cls').value}
  {const W=ST.works||(ST.works=[...DEF.works]);let add=false;for(const w of g.works)if(!W.includes(w)){W.push(w);add=true}if(add)saveS(0)}
  // 視窗開著的這段時間別台可能改了這團：只把這裡改過的欄位套上去
- if(!draft.isNew)g=merge3(draft.orig,g,plain(G.get(g.id)));
+ if(!draft.isNew){for(const k in g)if(g[k]===''&&draft.orig[k]===undefined)delete g[k];g=merge3(draft.orig,g,plain(G.get(g.id)))}
  const wasNew=draft.isNew;G.set(g.id,g);saveG(g,0);hide();if(wasNew)ui.gtab='items';
  if(location.hash!=='#t-'+g.id)location.hash='t-'+g.id;else render();
  toast('已儲存'+siteMsg);
