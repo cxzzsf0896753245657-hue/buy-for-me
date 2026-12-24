@@ -1251,7 +1251,8 @@ function listen(){
 }
 async function connect(){
  if(window.claude&&claude.use){try{db=await claude.use('db')}catch(e){db=null}}else{db=await fbLogin()}
- if(!db){setSync('','僅存於此瀏覽器');ready=true;render();return}
+ if(!db){const cf=window.FIREBASE_CONFIG,miss=!window.claude&&cf&&cf.apiKey&&typeof firebase==='undefined';   // 雲端程式沒載到（網路不穩或被擋），不是使用者選擇不登入
+  setSync(miss?'err':'',miss?'雲端沒連上：修改先存在這台裝置，重新整理後會自動合併上傳':'僅存於此瀏覽器');if(miss)window.addEventListener('online',()=>{if(!modal&&!typing())location.reload()});ready=true;render();return}
  setSync('','連線雲端中…');
  setTimeout(()=>{if(!SYNC.live){setSync('err','雲端暫時連不上，畫面可能不是最新');ready=true;renderBg()}},10000);
  listen();

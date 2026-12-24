@@ -9,5 +9,7 @@ self.addEventListener('fetch',e=>{
   const u=new URL(r.url),same=u.origin===location.origin,ext=OK.some(h=>u.hostname===h||u.hostname.endsWith('.'+h));
   if(!same&&!ext)return;
   // 自己網站的檔案每次都向伺服器確認有沒有新版，更新後重新整理就看得到
-  e.respondWith((same?fetch(r.url,{cache:'no-cache'}):fetch(r)).then(res=>{if(res&&(res.ok||res.type==='opaque')){const cp=res.clone();caches.open(CACHE).then(c=>c.put(r,cp))}return res}).catch(()=>caches.match(r).then(m=>m||caches.match('index.html'))))
+  e.respondWith((same?fetch(r.url,{cache:'no-cache'}):fetch(r)).then(res=>{if(res&&(res.ok||res.type==='opaque')){const cp=res.clone();caches.open(CACHE).then(c=>c.put(r,cp))}return res})
+    // 沒網路也沒快取時，只有「打開帳本」這個動作才改給帳本頁；程式檔拿到網頁內容會壞掉，直接回報失敗
+    .catch(()=>caches.match(r).then(m=>m||(r.mode==='navigate'&&/\/(index\.html)?$/.test(u.pathname)?caches.match('index.html'):Response.error()))))
 });
