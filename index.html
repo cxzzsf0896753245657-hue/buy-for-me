@@ -1042,8 +1042,16 @@ function rederive(p){if(!p.startsWith('groups/'))return;const g=G.get(p.slice(7)
  const k=()=>skey([g.carts||[],(g.items||[]).map(it=>[it.cq||[],it.cz||[]])]),before=k();
  try{autoCart(g)}catch(e){return}if(k()!==before)saveG(g,0);else pubQ(g)}
 function forget(p){clearTimeout(pending.get(p)?.t);pending.delete(p);dirty.delete(p);BASE.delete(p);keepDirty()}
+// 剛用交易寫進雲端之後，即時監聽可能還會送來「寫入前」的舊版本（監聽和交易是分開送的）。
+// 在收到自己寫的版本之前，先不理會這些舊版本，免得共同舊版被倒退、把剛合併好的資料又改回去；4 秒後還沒收到就照常處理最後一個
+const AWAIT=new Map();
+function stale(p,rem){const aw=AWAIT.get(p);if(!aw)return false;
+ if(rem!=null&&deq(rem,aw.v)){AWAIT.delete(p);return false}
+ const age=Date.now()-aw.at;if(age>=4000){AWAIT.delete(p);return false}
+ aw.last=rem==null?null:rem;clearTimeout(aw.t);aw.t=setTimeout(()=>{if(AWAIT.get(p)!==aw)return;AWAIT.delete(p);if(applyRemote(p,aw.last)){cache();render()}},4000-age);return true}
 // 雲端的版本進來時：這台沒有未送出的修改就直接用雲端的；有的話就合併
 function applyRemote(p,rem){
+ if(stale(p,rem))return false;
  const base=BASE.get(p),loc=locGet(p),busy=pending.has(p)||dirty.has(p);
  if(rem==null){if(!p.startsWith('groups/'))return false;
   if(busy&&base===undefined)return false;   // 這台新開、還沒上傳的團
@@ -1071,7 +1079,7 @@ async function push(p){
   if(base!==undefined&&deq(rem,base)){out=loc;return loc}
   out=mergeIn(base,loc,rem);if(deq(out,rem))return undefined;DIAG.merged=(DIAG.merged||0)+1;return out});
  if(out===null){locSet(p,null);forget(p);later();toast('這一團已在別台裝置刪除');return}
- BASE.set(p,plain(out));const cur=locGet(p);
+ BASE.set(p,plain(out));AWAIT.set(p,{v:plain(out),at:Date.now()});const cur=locGet(p);
  if(cur!==undefined&&!deq(cur,out)){locSet(p,deq(cur,loc)?out:merge3(loc,cur,out));later()}
  if(!deq(out,loc))rederive(p)}
 function save(path,getObj,delay){
@@ -1209,6 +1217,7 @@ function listen(){
   for(const d of s.docs){seen.add(d.id);if(applyRemote('groups/'+d.id,{...d.data(),id:d.id}))ch=true}
   if(!fc)for(const id of [...G.keys()])if(!seen.has(id)){const p='groups/'+id;
    if((pending.has(p)||dirty.has(p))&&!BASE.has(p))continue;   // 還沒上傳過的新團
+   if(stale(p,null))continue;   // 剛寫進雲端、監聽還沒跟上
    if(BASE.has(p)||!(pending.has(p)||dirty.has(p))){G.delete(id);forget(p);ch=true}}
   if(!fc){ready=true;if(!pending.size&&!dirty.size)setSync('ok',syncTxt());canImport=s.empty;resync();if(!PUBSYNC){PUBSYNC=true;for(const g of G.values())pubQ(g)}}
   if(ch||!fc)cache();render();
