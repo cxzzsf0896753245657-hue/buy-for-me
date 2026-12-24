@@ -1079,6 +1079,7 @@ async function push(p){
  const base=BASE.get(p);let out;
  await db.tx(p,rem=>{
   if(rem==null){if(base!==undefined&&p.startsWith('groups/')){out=null;return undefined}out=loc;return loc}
+  if(deq(loc,rem)){out=loc;return undefined}   // 內容跟雲端一樣：不用再寫一次
   if(base!==undefined&&deq(rem,base)){out=loc;return loc}
   out=mergeIn(base,loc,rem);if(deq(out,rem))return undefined;DIAG.merged=(DIAG.merged||0)+1;return out});
  if(out===null){locSet(p,null);forget(p);later();toast('這一團已在別台裝置刪除');return}
@@ -1108,6 +1109,7 @@ function delG(id){const had=G.get(id)?.pub,p='groups/'+id;G.delete(id);forget(p)
    這份資料由下面的白名單一欄一欄組出來；付款紀錄、成本、聯絡方式、訂單／追蹤編號、地址都不會放進去。
    公開的團會另外放參團名單：客人暱稱、訂購的品項數量（含標 0 的沒買到）、在第幾車，以及每位客人的應付金額和二補（境內運分攤） */
 let PUB=null,PUBSYNC=false;const PUBT=new Map();
+const PUBH=new Map(),pubSig=d=>skey({...d,at:0});   // 這次開啟後寫過的內容；沒變就不重寫，省雲端用量
 const pubOn=()=>!!(PUB&&!window.claude);
 const pubRef=id=>PUB.fs.doc('pubs/'+PUB.uid+'/groups/'+id);
 const pubLink=()=>PUB?location.origin+location.pathname.replace(/[^/]*$/,'')+'view.html?u='+encodeURIComponent(PUB.uid):'';
@@ -1144,8 +1146,8 @@ function pubDoc(g){
   eta:e.txt&&e.txt!=='等待信件'?e.txt:'',eta1:str(etas[0]),offShip:!!e.done,arriveEst:str(g.arriveEst),minCart:num(g.minCart)||0,live,free:thr!==null?{thr,sym:curOf(g.cur||'JPY')[2],dom:filled(g.domFee)?num(g.domFee):0}:null,
   items:byName(g.items).map(it=>({t:String(it.name||''),p:Math.round(num(s.P[it.id]?.price))||0})),carts,buyers,at:Date.now()}}
 function pubQ(g){if(!g||!g.pub||!pubOn()||isStock(g))return;const id=g.id;clearTimeout(PUBT.get(id));
- PUBT.set(id,setTimeout(()=>{PUBT.delete(id);const x=G.get(id);if(!x||!x.pub)return;pubRef(id).set(pubDoc(x)).then(()=>{delete DIAG.pubErr}).catch(e=>{DIAG.pubErr=(e&&e.code)||String(e)})},1500))}
-function pubDel(id){clearTimeout(PUBT.get(id));PUBT.delete(id);if(!pubOn())return Promise.resolve();return pubRef(id).delete().catch(e=>{DIAG.pubErr=(e&&e.code)||String(e)})}
+ PUBT.set(id,setTimeout(()=>{PUBT.delete(id);const x=G.get(id);if(!x||!x.pub)return;const d=pubDoc(x),h=pubSig(d);if(PUBH.get(id)===h)return;pubRef(id).set(d).then(()=>{PUBH.set(id,h);delete DIAG.pubErr}).catch(e=>{DIAG.pubErr=(e&&e.code)||String(e)})},1500))}
+function pubDel(id){clearTimeout(PUBT.get(id));PUBT.delete(id);PUBH.delete(id);if(!pubOn())return Promise.resolve();return pubRef(id).delete().catch(e=>{DIAG.pubErr=(e&&e.code)||String(e)})}
 function setSync(k,t){const s=$('#sync');s.className='sync '+k;s.title=t+(DIAG.user?'（登入帳號：'+DIAG.user+'）':'');s.querySelector('span').textContent=t}
 const DIAG={};
 const FBERR={'auth/invalid-credential':'帳號或密碼不對','auth/wrong-password':'帳號或密碼不對','auth/user-not-found':'帳號或密碼不對','auth/email-already-in-use':'這個 Email 已經註冊過了，請直接登入','auth/weak-password':'密碼至少 6 個字','auth/invalid-email':'Email 格式不對','auth/missing-password':'請輸入密碼','auth/too-many-requests':'嘗試太多次，請稍後再試','auth/network-request-failed':'連不上網路','auth/operation-not-allowed':'Firebase 還沒開啟這種登入方式，請看設定說明','auth/unauthorized-domain':'這個網址還沒加入 Firebase 的授權網域，請看設定說明','auth/account-exists-with-different-credential':'這個 Email 已經用別種方式註冊過，請改用原本的登入方式'};
@@ -1668,7 +1670,7 @@ function mailGroup(mails){
 function applyMail(g){let ch=false;
  for(const c of g.carts||[]){if(!c.ord)continue;const o=MAILORD.find(x=>x.no===c.ord);if(!o)continue;
   const nm={st:o.st,tr:o.tr,car:o.car,url:o.url,eta:o.eta,at:o.at,delay:o.delay,src:o.src,od:o.date||''};
-  if(JSON.stringify(nm)!==JSON.stringify(c.mail||null)){c.mail=nm;ch=true}
+  if(!deq(nm,c.mail)){c.mail=nm;ch=true}
   if(!c.done&&o.st!=='cancel'){c.done=true;ch=true}}
  if(ch)saveG(g,0);return ch}
 // 信件來源可以有好幾個（每個 Gmail 各部署一份腳本）。舊的單一網址會自動搬成第一個來源
@@ -2502,7 +2504,7 @@ document.addEventListener('click',e=>{
   touch(g,0);limModal(g);toast(n?`已設定 ${n} 個系列，BOX 預設限購 1，請在下方填單抽的限購數`:'沒有同時有 BOX 和單抽的系列')}
  else if(a==='pub-toggle'&&(t.dataset.gid?G.get(t.dataset.gid):g)){const g=t.dataset.gid?G.get(t.dataset.gid):curG();if(!pubOn()||isStock(g))return;
    if(g.pub){g.pub=false;touch(g,0);pubDel(g.id);toast('這團已經不公開，公開頁上不會再出現')}
-   else{g.pub=true;G.set(g.id,g);saveG(g,0);render();pubRef(g.id).set(pubDoc(g)).then(()=>{copy(pubLink(),'已公開這團的進度，公開頁連結已複製')}).catch(e=>{g.pub=false;touch(g,0);toast((e&&e.code)==='permission-denied'?'公開頁還沒開好：請先到 Firebase 貼上新的安全規則（README 有寫）':'公開失敗，請檢查網路後再試')})}}
+   else{g.pub=true;G.set(g.id,g);saveG(g,0);render();pubRef(g.id).set(pubDoc(g)).then(()=>{copy(pubLink(),'已公開這團的進度，公開頁連結已複製')}).catch(e=>{const x=G.get(g.id);if(x){x.pub=false;touch(x,0)}toast((e&&e.code)==='permission-denied'?'公開頁還沒開好：請先到 Firebase 貼上新的安全規則（README 有寫）':'公開失敗，請檢查網路後再試')})}}
   else if(a==='pub-open'){const w=window.open(pubLink(),'_blank');if(w)w.opener=null;else location.href=pubLink()}
   else if(a==='pub-link'){copy(pubLink(),'公開頁連結已複製，所有公開中的團都在同一個連結')}
   else if(a==='auto-split'&&g){const before=plain(g),lost=(delete g.manCart,autoSplit(g));touch(g,0);toast(`已分成 ${g.carts.length} 車`+(lost?`，原本第 ${g.carts.length+1} 車之後的 ${lost} 個官網訂單編號已拿掉`:''),()=>{G.set(g.id,before);saveG(before,0);render()})}
