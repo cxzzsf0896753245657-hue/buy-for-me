@@ -2237,6 +2237,8 @@ function findCust(name){const k=name.replace(/\s+/g,'').toLowerCase();if(k==='�
 
 /* ---------- 動作 ---------- */
 const curG=()=>{const [v,id]=route();return v==='group'?G.get(id):null};
+// 復原：只退掉「這個動作」改的地方，按復原前幾秒內別台同步進來的修改要留著
+function undoTo(before,g){const after=plain(g),id=g.id;return()=>{const cur=G.get(id),same=!cur||deq(plain(cur),after);G.set(id,cur?{...merge3(after,before,plain(cur)),id}:before);const x=G.get(id);if(!same)autoCart(x);saveG(x,0);render()}}
 let rT=0;function touch(g,d){G.set(g.id,g);saveG(g,d);clearTimeout(rT);rT=setTimeout(render,0)}
 function bill(g,b){const s=gs(g),x=s.B.find(y=>y.b.cid===b.cid);const lines=byName(g.items).filter(it=>num(b.q?.[it.id])).map(it=>`・${it.name} ×${num(b.q[it.id])}　${nt(num(b.q[it.id])*s.P[it.id].price)}`);
  return `${cname(b.cid)} 您好～【${g.name}】明細\n${lines.join('\n')}${x.dom&&b.cid!==SELF?'\n・境內運分攤　'+nt(x.dom):''}\n合計 ${nt(x.rev)}${num(b.paid)?`（已收 ${nt(num(b.paid))}，尚需 ${nt(x.owed)}）`:''}`}
@@ -2394,7 +2396,7 @@ document.addEventListener('click',e=>{
    let b=(g.buyers=g.buyers||[]).find(x=>x.cid===cid);if(!b){b={cid,q:{},paid:0,pick:'未交',note:''};g.buyers.push(b)}b.q=b.q||{};if(r.split!==undefined)b.split=r.split;
    for(const x of r.items){b.q[x.it.id]=num(b.q[x.it.id])+x.q;if(b.z)delete b.z[x.it.id];q+=x.q}n++}
   g.thr={url:d.url,done:[...new Set([...((g.thr&&g.thr.done)||[]),...R.map(r=>r.id)])].slice(-800),seen:[...new Set([...((g.thr&&g.thr.seen)||[]),...(d.rows||[]).map(r=>r.id)])].slice(-800)};delete THNEW[g.id];
-  hide();autoCart(g);touch(g,0);toast(`已從 Threads 加入 ${n} 則留言、${q} 件${nc?'，新建 '+nc+' 位客人':''}`,()=>{G.set(g.id,before);saveG(before,0);render()})}
+  hide();autoCart(g);touch(g,0);toast(`已從 Threads 加入 ${n} 則留言、${q} 件${nc?'，新建 '+nc+' 位客人':''}`,undoTo(before,g))}
  else if(a==='op-img'){$('#op-f')?.click()}
  else if(a==='op-ok'&&g){const P=parseOrders(g,$('#op-t').value).filter(c=>c.name&&c.items.length);let n=0,q=0;for(const c of P){let cid=findCust(c.name);if(!cid){cid=uid('c');CU[cid]={name:c.name,channel:'',contact:'',note:''};saveC(0)}else if(cid===SELF&&!CU[SELF]){CU[SELF]={name:'自己',channel:'',contact:'',note:'自留／現貨'};saveC(0)}
   let b=(g.buyers=g.buyers||[]).find(x=>x.cid===cid);if(!b){b={cid,q:{},paid:0,pick:'未交',note:''};g.buyers.push(b)}b.q=b.q||{};if(c.split!==undefined)b.split=c.split;for(const x of c.items){b.q[x.it.id]=num(b.q[x.it.id])+x.q;q+=x.q}n++}
@@ -2408,7 +2410,7 @@ document.addEventListener('click',e=>{
   show(`${shead('依過去經驗調整國際運費')}<div class="sb"><p class="note xi" style="margin:0">勾選要更新的品項；依同名品項的建議已預先勾選，依關鍵字推測的請自行確認。自動計價的品項，團價會一起重算${s.B.length?'；已有客人下單，請留意團價變動':''}。</p>
   <div class="tw"><table class="tbl"><thead><tr><th></th><th>品項</th><th class="r">運費</th><th class="r">團價</th></tr></thead><tbody>${rows.map((r,i)=>{const np=ic(g,{...r.it,ship:r.sg.ship}).price,op=s.P[r.it.id].price;return `<tr><td><input type="checkbox" class="ck" id="sr-${i}" ${r.sg.kw?'':'checked'} aria-label="更新 ${esc(r.it.name)}"></td><td>${esc(r.it.name)}<small>${esc(r.sg.src)}</small></td><td class="r n">${num(r.it.ship)} → <b>${r.sg.ship}</b></td><td class="r n">${r.it.auto&&np!==op?`${nt(op)} → <b>${nt(np)}</b>`:'<span class="mut">不變</span>'}</td></tr>`}).join('')}</tbody></table></div></div>
   <footer class="sf"><span class="sp"></span><button class="btn" data-act="close">取消</button><button class="btn pri" data-act="ship-apply">更新勾選的品項</button></footer>`,'ship')}
- else if(a==='ship-apply'&&g){const before=plain(g);let n=0;draft.rows.forEach((r,i)=>{if(!$('#sr-'+i)?.checked)return;const it=g.items.find(x=>x.id===r.id);if(it){const keep=it.auto?null:num(it.price);it.ship=r.ship;if(keep!==null)it.price=keep;n++}});hide();touch(g,0);toast(`已更新 ${n} 個品項的運費`,()=>{G.set(g.id,before);saveG(before,0);render()})}
+ else if(a==='ship-apply'&&g){const before=plain(g);let n=0;draft.rows.forEach((r,i)=>{if(!$('#sr-'+i)?.checked)return;const it=g.items.find(x=>x.id===r.id);if(it){const keep=it.auto?null:num(it.price);it.ship=r.ship;if(keep!==null)it.price=keep;n++}});hide();touch(g,0);toast(`已更新 ${n} 個品項的運費`,undoTo(before,g))}
  else if(a==='cal-cats'){const f=shipModel().factor,before=plain(ST.cats);ST.cats.forEach(c=>c.s=r5(num(c.s)*f));saveS(0);render();toast('類別運費已依實際比例調整',()=>{ST.cats=before;saveS(0);render()})}
  else if(a==='new-stock')groupForm({name:'',kind:'stock',date:today(),site:'',rate:ST.rate,card:ST.card,markup:ST.markup,taxr:ST.taxr,round:ST.round,limit:ST.limit},true);
  else if(a==='sell')sellModal(t.dataset.g,t.dataset.it);
@@ -2446,7 +2448,7 @@ document.addEventListener('click',e=>{
  else if(a==='copy-all-bills'&&g){const L=g.buyers.filter(b=>b.cid!==SELF&&Object.values(b.q||{}).some(v=>num(v))).map(b=>bill(g,b));copy(L.join('\n\n'),`已複製 ${L.length} 位客人的明細`)}
  else if(a==='auto'&&g){const it=g.items.find(i=>i.id===t.dataset.it);if(it){it.auto=true;touch(g)}}
  else if(a==='del-item'&&g&&!(ARM&&ARM.g===g.id&&ARM.it===t.dataset.it&&Date.now()-ARM.at<6000)){ARM={g:g.id,it:t.dataset.it,at:Date.now()};document.querySelectorAll('td.dl.arm').forEach(x=>x.classList.remove('arm'));t.classList.add('arm');clearTimeout(ARMT);ARMT=setTimeout(()=>{ARM=null;document.querySelectorAll('td.dl.arm').forEach(x=>x.classList.remove('arm'))},6000)}
- else if(a==='del-item'&&g){ARM=null;const i=g.items.findIndex(x=>x.id===t.dataset.it);if(i<0)return;const before=plain(g);const it=g.items.splice(i,1)[0];for(const b of g.buyers||[])if(b.q)delete b.q[it.id];autoCart(g);touch(g,0);toast('已刪除「'+it.name+'」',()=>{G.set(g.id,before);saveG(before,0);render()})}
+ else if(a==='del-item'&&g){ARM=null;const i=g.items.findIndex(x=>x.id===t.dataset.it);if(i<0)return;const before=plain(g);const it=g.items.splice(i,1)[0];for(const b of g.buyers||[])if(b.q)delete b.q[it.id];autoCart(g);touch(g,0);toast('已刪除「'+it.name+'」',undoTo(before,g))}
  else if(a==='buyer-menu'&&g)buyerMenu(g,t.dataset.c);
  else if(a==='buyer-more'&&g)buyerMenu(g,t.dataset.c);
  else if(a==='bo-open'&&g)boOpen(g);
@@ -2461,9 +2463,9 @@ document.addEventListener('click',e=>{
   const ids=new Set((g.items||[]).map(i=>i.id)),q={};for(const [k,v] of Object.entries(d.q))if(ids.has(k)&&num(v)>0)q[k]=num(v);for(const [k,v] of Object.entries(b.q||{}))if(!ids.has(k))q[k]=v;
   b.q=q;if(b.z)for(const k of Object.keys(q))delete b.z[k];const n=Object.keys(q).filter(k=>ids.has(k)).reduce((x,k)=>x+num(q[k]),0),nm=cname(cid);
   ui.ob=cid;autoCart(g);touch(g,0);if(t.dataset.next)boOpen(g);else hide();
-  toast(`${isNew?'已加入':'已更新'} ${nm}，${n} 件`,()=>{G.set(g.id,before);saveG(before,0);render()})}
+  toast(`${isNew?'已加入':'已更新'} ${nm}，${n} 件`,undoTo(before,g))}
  else if(a==='b-move'&&g){const L=gs(g).B.map(x=>x.b.cid),i=L.indexOf(t.dataset.c),j=t.dataset.d==='first'?0:t.dataset.d==='last'?L.length-1:i+(+t.dataset.d);if(i<0||j<0||j>=L.length||i===j)return;L.splice(j,0,L.splice(i,1)[0]);g.bOrder=L;saveG(g,0);render();buyerMenu(g,t.dataset.c)}
- else if(a==='rm-buyer'&&g){const before=plain(g);g.buyers=g.buyers.filter(b=>b.cid!==t.dataset.c);hide();autoCart(g);touch(g,0);toast('已移除 '+cname(t.dataset.c),()=>{G.set(g.id,before);saveG(before,0);render()})}
+ else if(a==='rm-buyer'&&g){const before=plain(g);g.buyers=g.buyers.filter(b=>b.cid!==t.dataset.c);hide();autoCart(g);touch(g,0);toast('已移除 '+cname(t.dataset.c),undoTo(before,g))}
  else if(a==='cu-src'){const el=$('#cu-ch');if(el){el.value=el.value.trim()===t.dataset.v?'':t.dataset.v;cuSyncChips()}}
  else if(a==='cu-paste'){navigator.clipboard.readText().then(x=>{$('#cu-url').value=x.trim();cuUrlApply()}).catch(()=>{toast('無法讀取剪貼簿，請長按輸入框貼上');$('#cu-url')?.focus()})}
  else if(a==='csrc'){ui.csrc=t.dataset.v;render()}
@@ -2493,12 +2495,12 @@ document.addEventListener('click',e=>{
  else if((a==='ms-mark'||a==='ms-unmark')&&g){const b=(g.buyers||[]).find(x=>x.cid===t.dataset.c);if(!b)return;if(a==='ms-mark')b.msManual=true;else delete b.msManual;saveG(g,0);render()}
  else if(a==='ms-view'&&g)msView(g,t.dataset.c);
  else if(a==='copy-txt')copy(t.dataset.v,'已複製');
- else if(a==='ms-unlink'&&g){const b=(g.buyers||[]).find(x=>x.cid===t.dataset.c);if(!b||!b.ms)return;const old=b.ms,key=old.no+'|'+(old.i||0);delete b.ms;g.msSkip=[...new Set([...(g.msSkip||[]),key])];saveG(g,0);render();
-  toast('已取消配對',()=>{b.ms=old;g.msSkip=(g.msSkip||[]).filter(k=>k!==key);saveG(g,0);render()})}
+ else if(a==='ms-unlink'&&g){const b=(g.buyers||[]).find(x=>x.cid===t.dataset.c);if(!b||!b.ms)return;const before=plain(g),old=b.ms,key=old.no+'|'+(old.i||0);delete b.ms;g.msSkip=[...new Set([...(g.msSkip||[]),key])];saveG(g,0);render();
+  toast('已取消配對',undoTo(before,g))}
  else if(a==='mail-link'&&g){const sel=$('#ml-'+t.dataset.i),ci=sel?+sel.value:-1,c=(g.carts||[])[ci];if(!c)return;c.ord=t.dataset.o;delete c.ordAuto;applyMail(g);saveG(g,0);toast('已配對到第 '+(ci+1)+' 車');render()}
  else if(a==='signout'){firebase.auth().signOut()}
  else if(a==='lim-rules'&&g){limModal(g)}
- else if(a==='lim-split'&&g){const before=plain(g);hide();const lost=(delete g.manCart,autoSplit(g));touch(g,0);toast(`已依限購規則分成 ${g.carts.length} 車`+(lost?`，原本第 ${g.carts.length+1} 車之後的 ${lost} 個官網訂單編號已拿掉`:''),()=>{G.set(g.id,before);saveG(before,0);render()})}
+ else if(a==='lim-split'&&g){const before=plain(g);hide();const lost=(delete g.manCart,autoSplit(g));touch(g,0);toast(`已依限購規則分成 ${g.carts.length} 車`+(lost?`，原本第 ${g.carts.length+1} 車之後的 ${lost} 個官網訂單編號已拿掉`:''),undoTo(before,g))}
  else if(a==='lim-auto'&&g){let n=0;const bySer=new Map();for(const it of g.items||[]){const k=seriesOf(it);if(!bySer.has(k))bySer.set(k,[]);bySer.get(k).push(it)}
   for(const list of bySer.values()){const isBox=it=>/box|盒/i.test(variantOf(it)||it.name),bx=list.filter(isBox),sg=list.filter(it=>!isBox(it));if(!bx.length||!sg.length)continue;bx.forEach(it=>{it.mode='BOX';if(!it.lim)it.lim=1});sg.forEach(it=>{it.mode='單抽'});n++}
   touch(g,0);limModal(g);toast(n?`已設定 ${n} 個系列，BOX 預設限購 1，請在下方填單抽的限購數`:'沒有同時有 BOX 和單抽的系列')}
@@ -2507,13 +2509,13 @@ document.addEventListener('click',e=>{
    else{g.pub=true;G.set(g.id,g);saveG(g,0);render();pubRef(g.id).set(pubDoc(g)).then(()=>{copy(pubLink(),'已公開這團的進度，公開頁連結已複製')}).catch(e=>{const x=G.get(g.id);if(x){x.pub=false;touch(x,0)}toast((e&&e.code)==='permission-denied'?'公開頁還沒開好：請先到 Firebase 貼上新的安全規則（README 有寫）':'公開失敗，請檢查網路後再試')})}}
   else if(a==='pub-open'){const w=window.open(pubLink(),'_blank');if(w)w.opener=null;else location.href=pubLink()}
   else if(a==='pub-link'){copy(pubLink(),'公開頁連結已複製，所有公開中的團都在同一個連結')}
-  else if(a==='auto-split'&&g){const before=plain(g),lost=(delete g.manCart,autoSplit(g));touch(g,0);toast(`已分成 ${g.carts.length} 車`+(lost?`，原本第 ${g.carts.length+1} 車之後的 ${lost} 個官網訂單編號已拿掉`:''),()=>{G.set(g.id,before);saveG(before,0);render()})}
+  else if(a==='auto-split'&&g){const before=plain(g),lost=(delete g.manCart,autoSplit(g));touch(g,0);toast(`已分成 ${g.carts.length} 車`+(lost?`，原本第 ${g.carts.length+1} 車之後的 ${lost} 個官網訂單編號已拿掉`:''),undoTo(before,g))}
  else if(a==='add-cart'&&g){(g.carts=g.carts||[]).push({done:false});touch(g,0)}
- else if(a==='del-cart'&&g){const ci=+t.dataset.ci,before=plain(g);g.carts.splice(ci,1);for(const it of g.items||[]){if(it.cq)it.cq.splice(ci,1);if(it.cz)it.cz.splice(ci,1)}touch(g,0);toast(`已刪除第 ${ci+1} 車`,()=>{G.set(g.id,before);saveG(before,0);render()})}
+ else if(a==='del-cart'&&g){const ci=+t.dataset.ci,before=plain(g);g.carts.splice(ci,1);for(const it of g.items||[]){if(it.cq)it.cq.splice(ci,1);if(it.cz)it.cz.splice(ci,1)}touch(g,0);toast(`已刪除第 ${ci+1} 車`,undoTo(before,g))}
  else if(a==='cart-done'&&g){g.carts[+t.dataset.ci].done=t.checked;touch(g,0)}
  else if(a==='paid-full'&&g){const b=g.buyers.find(x=>x.cid===t.dataset.c),x=gs(g).B.find(y=>y.b.cid===t.dataset.c);if(b&&x){b.paid=x.rev;touch(g,0)}}
- else if(a==='all-paid'&&g){const before=plain(g),s=gs(g);for(const x of s.B)if(x.b.cid!==SELF&&x.owed>0.5)g.buyers.find(b=>b.cid===x.b.cid).paid=x.rev;touch(g,0);toast('已全部標記已收',()=>{G.set(g.id,before);saveG(before,0);render()})}
- else if(a==='all-picked'&&g){const before=plain(g),ok=new Set(gs(g).B.filter(payRow).map(x=>x.b.cid));for(const b of g.buyers)if(b.cid!==SELF&&ok.has(b.cid)&&(b.pick||'未交')==='未交')b.pick='已取';touch(g,0);toast('已全部標記已取',()=>{G.set(g.id,before);saveG(before,0);render()})}
+ else if(a==='all-paid'&&g){const before=plain(g),s=gs(g);for(const x of s.B)if(x.b.cid!==SELF&&x.owed>0.5)g.buyers.find(b=>b.cid===x.b.cid).paid=x.rev;touch(g,0);toast('已全部標記已收',undoTo(before,g))}
+ else if(a==='all-picked'&&g){const before=plain(g),ok=new Set(gs(g).B.filter(payRow).map(x=>x.b.cid));for(const b of g.buyers)if(b.cid!==SELF&&ok.has(b.cid)&&(b.pick||'未交')==='未交')b.pick='已取';touch(g,0);toast('已全部標記已取',undoTo(before,g))}
  else if(a==='copy-bill'&&g){const b=g.buyers.find(x=>x.cid===t.dataset.c);if(b)copy(bill(g,b),'明細已複製，可以貼到 LINE')}
  else if(a==='cust')custModal(t.dataset.c);
  else if(a==='save-cust'){const cid=draft.cid,n=cid===SELF?'自己':$('#cu-name').value.trim();if(!n)return;const dup=findCust(n);if(dup&&dup!==cid){toast('已經有叫「'+n+'」的客人，可以用下方的合併');return}
