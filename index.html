@@ -910,7 +910,7 @@ function gs(g){
  const buy={};let invQ=0,invCost=0,invVal=0;
  if(g.kind==='stock')for(const it of g.items||[]){const n=(it.cq||[]).reduce((a,x)=>a+num(x),0),left=Math.max(0,n-(dem[it.id]||0));buy[it.id]=n;invQ+=left;invCost+=left*P[it.id].cost;invVal+=left*P[it.id].price}
  let selfDom=0;const dFee=filled(g.domFee)?num(g.domFee):null,dThr=filled(g.freeOver)?num(g.freeOver):null;
- const CS=(g.carts||[]).map((c,ci)=>{let ec=0,es=0,jy=0;for(const it of g.items||[]){const q=num((it.cq||[])[ci]);if(!q||!P[it.id])continue;ec+=q*(P[it.id].base+P[it.id].fee);es+=q*P[it.id].ship;jy+=q*num(it.jpy)}const free=dThr!==null&&jy>=dThr;return{ec,es,jy,free,ad:dFee===null?0:(free?0:dFee),gap:dThr!==null&&!free?dThr-jy:0}});
+ const CS=(g.carts||[]).map((c,ci)=>{let ec=0,es=0,jy=0,cn=0;for(const it of g.items||[]){const q=num((it.cq||[])[ci]);if(!q||!P[it.id])continue;ec+=q*(P[it.id].base+P[it.id].fee);es+=q*P[it.id].ship;jy+=q*num(it.jpy);cn+=q}const free=dThr!==null&&jy>=dThr;return{ec,es,jy,free,ad:dFee===null||!cn?0:(free?0:dFee),gap:dThr!==null&&!free&&cn?dThr-jy:0}});
  const cc=g.carts||[],perDom=cc.some(c=>filled(c.dom)),perCard=cc.some(c=>filled(c.card)),perIntl=cc.some(c=>filled(c.intl));
  const domT=dFee!==null?cc.reduce((a,c,i)=>a+(filled(c.dom)?num(c.dom):CS[i].ad),0):perDom?cc.reduce((a,c)=>a+num(c.dom),0):num(g.domTotal);
  const hasCard=perCard||filled(g.cardActual),cardA=perCard?cc.reduce((a,c,i)=>a+(filled(c.card)?num(c.card):CS[i].ec),0):num(g.cardActual);
@@ -1956,9 +1956,9 @@ function tCarts(g,s){
  <label>境內運 NT$<input class="in" id="g-dfee" data-gf="domFee" inputmode="decimal" value="${g.domFee??''}" placeholder="${num(ST.domCart)}" style="width:5em">／車${filled(g.domFx)?`<small class="mut" style="margin-inline-start:4px" title="依官網設定的外幣運費，用匯率和刷卡手續費換算後進位">＝${curOf(g.cur||ST.cur||'JPY')[2]}${num(g.domFx).toLocaleString()}</small>`:''}</label>
  <label>滿 ${CS()}<input class="in" id="g-free" data-gf="freeOver" inputmode="decimal" value="${g.freeOver??''}" placeholder="不設定" style="width:6.5em">免運</label>
  <button class="btn sm" data-act="lim-rules">限購規則</button>${FW().length?`<label>集運${FW().length>1?`<select class="in" data-gfw aria-label="這團用哪家集運" style="width:auto">${FW().map(f=>`<option value="${esc(f.id)}" ${fwdOf(g)&&fwdOf(g).id===f.id?'selected':''}>${esc(f.label||'未命名')}</option>`).join('')}</select>`:` <b>${esc(FW()[0].label||'')}</b>`}</label><button class="btn sm" data-act="copy-fwd" data-id="${esc(fwdOf(g)?.id||'')}">複製轉運地址</button>`:''}</div><span class="sp"></span><button class="btn sm" data-act="add-cart">＋ 加一車</button><button class="btn pri sm" data-act="auto-split">依需求自動分車</button></div>
- ${ov.size||its.length?`<div class="cmsg">${ov.size?`<span class="warn">${ov.size} 格超過限購或違反「擇一種類」</span>`:''}${bad.length?`<span class="warn">${bad.length} 項的分車數量和需求不一致</span>`:its.length?'<span class="note pos" style="margin:0">分車數量都對上了</span>':''}</div>`:''}
+ ${ov.size||its.length?`<div class="cmsg">${ov.size?`<span class="warn">${ov.size} 格超過限購或違反「擇一種類」</span>`:''}${bad.length?`<span class="warn">${bad.length} 項的分車數量和需求不一致</span>${its.some(it=>cutOver(g,it))?'<button class="btn sm" data-act="cut-got">把沒買到的從車上扣掉</button>':''}`:its.length?'<span class="note pos" style="margin:0">分車數量都對上了</span>':''}</div>`:''}
  <div class="ow">${its.length?`<div class="tw" data-scroll="carts"><table class="grid ct"><thead><tr><th class="st">品項</th><th class="r">${CN()}</th><th class="r">需求</th><th class="r got" title="填實際買到的數量，沒買到的客人會自動改成不足的數字或 0；清空就還原">實際買到</th><th class="r">已分</th>${C.map((c,ci)=>`<th class="cc">${ci+1} 車 <button class="x" data-act="del-cart" data-ci="${ci}" aria-label="刪除第 ${ci+1} 車" style="width:24px;height:24px;font-size:14px">×</button></th>`).join('')}<th class="fill"></th></tr></thead><tbody>
- ${its.map(it=>{const a=(it.cq||[]).reduce((x,y)=>x+num(y),0),d=s.dem[it.id]||0;return `<tr class="${a!==d?'bad':''}"><td class="st" title="${esc(it.name)}">${esc(it.name)}</td><td class="r n mut">${yen(num(it.jpy))}</td><td class="r n"><b>${d}</b>${(()=>{const w=(g.buyers||[]).reduce((x,b)=>x+(b.req&&b.req[it.id]!=null?num(b.req[it.id])-num(b.q?.[it.id]):0),0);return w?`<small class="short">原 ${d+w}</small>`:''})()}</td><td class="r got"><input class="cell q gotq${filled(it.got)?' has':''}" id="got-${esc(it.id)}" data-got data-it="${esc(it.id)}" inputmode="numeric" value="${filled(it.got)?num(it.got):''}" placeholder="全買到" aria-label="${esc(it.name)} 實際買到"></td><td class="r n ${a!==d?'neg':''}">${a}</td>${C.map((c,ci)=>{const q=num((it.cq||[])[ci]),z=!q&&(it.cz||[])[ci];return `<td class="cc"><input class="cell q${q?' has':''}${z?' zero':''}${ov.has(it.id+':'+ci)?' over':''}" id="c-${esc(it.id)}-${ci}" data-cq data-it="${esc(it.id)}" data-ci="${ci}" inputmode="numeric" value="${q||(z?'0':'')}" aria-label="${esc(it.name)} 第 ${ci+1} 車"></td>`}).join('')}<td class="fill"></td></tr>`}).join('')}
+ ${its.map(it=>{const a=(it.cq||[]).reduce((x,y)=>x+num(y),0),d=s.dem[it.id]||0;return `<tr class="${a!==d?'bad':''}"><td class="st" title="${esc(it.name)}">${esc(it.name)}</td><td class="r n mut">${yen(num(it.jpy))}</td><td class="r n"><b>${d}</b>${(()=>{const w=(g.buyers||[]).reduce((x,b)=>x+(b.req&&b.req[it.id]!=null?num(b.req[it.id])-num(b.q?.[it.id]):0),0);return w?`<small class="short">原 ${d+w}</small>`:''})()}</td><td class="r got"><input class="cell q gotq${filled(it.got)?' has':''}" id="got-${esc(it.id)}" data-got data-it="${esc(it.id)}" inputmode="numeric" value="${filled(it.got)?num(it.got):''}" placeholder="全買到" aria-label="${esc(it.name)} 實際買到"></td><td class="r n ${a!==d?'neg':''}">${a}</td>${C.map((c,ci)=>{const q=num((it.cq||[])[ci]),z=!q&&(it.cz||[])[ci];return `<td class="cc"><input class="cell q${q?' has':''}${z?' zero':''}${ov.has(it.id+':'+ci)?' over':''}" id="c-${esc(it.id)}-${ci}" data-cq data-it="${esc(it.id)}" data-ci="${ci}" inputmode="numeric" value="${q||(z?'0':'')}" aria-label="${esc(it.name)} 第 ${ci+1} 車">${it.cut&&num(it.cut[ci])?`<small class="short" title="沒買到，已扣 ${num(it.cut[ci])} 件">原 ${q+num(it.cut[ci])}</small>`:''}</td>`}).join('')}<td class="fill"></td></tr>`}).join('')}
  <tr class="tot"><td class="st">${CN()}小計</td><td></td><td></td><td></td><td></td>${sub.map((x,ci)=>{const k=s.CS[ci]||{};return `<td class="cc n">${yen(x)}${k.free?'<small class="free">免運</small>':k.gap>0?`<small class="gap">差 ${yen(k.gap)} 免運</small>`:''}</td>`}).join('')}<td class="fill"></td></tr>
  <tr class="tot"><td class="st">已下單</td><td></td><td></td><td></td><td></td>${C.map((c,ci)=>`<td class="cc"><input type="checkbox" class="ck" data-act="cart-done" data-ci="${ci}" ${c.done?'checked':''} aria-label="第 ${ci+1} 車已下單"></td>`).join('')}<td class="fill"></td></tr>
   <tr class="tot"><td class="st">官網訂單</td><td></td><td></td><td></td><td></td>${C.map((c,ci)=>`<td class="cc"><input class="cell co" id="co-${ci}" data-cm="ord" data-ci="${ci}" value="${esc(c.ord||'')}" title="${esc(c.ord||'')}" placeholder="訂單編號" aria-label="第 ${ci+1} 車官網訂單編號"></td>`).join('')}<td class="fill"></td></tr>
@@ -2208,7 +2208,7 @@ function saveGroup(){
  // 境內運只在外幣運費、匯率、刷卡費或進位有變時才重算；只改備註、日期不動已經報給客人的金額
  const dk=x=>[num(x.domFx),rateUp(x.rate),num(x.card),num(x.round)||1].join('|');
  if(filled(g.domFx)&&g.kind!=='stock'&&(draft.isNew||siteMsg||dk(g)!==dk(draft.orig))){g.domFee=domNT(g,g.domFx);if(siteMsg)siteMsg+='（換算 NT$'+g.domFee.toLocaleString()+'）'}
- if(draft.isNew){if(($('input[name=gf-kind]:checked')||{}).value==='stock'){g.kind='stock';g.domFee='';g.freeOver='';g.status='已下單';g.carts=[{done:true}]}if(g.kind!=='stock'&&pubOn())g.pub=true;const src=G.get($('#gf-copy').value);if(src)g.items=(src.items||[]).map(it=>{const x={...plain(it),auto:true,extra:0,tax:0,dom:0,cq:[]};delete x.got;delete x.cz;return x})}
+ if(draft.isNew){if(($('input[name=gf-kind]:checked')||{}).value==='stock'){g.kind='stock';g.domFee='';g.freeOver='';g.status='已下單';g.carts=[{done:true}]}if(g.kind!=='stock'&&pubOn())g.pub=true;const src=G.get($('#gf-copy').value);if(src)g.items=(src.items||[]).map(it=>{const x={...plain(it),auto:true,extra:0,tax:0,dom:0,cq:[]};delete x.got;delete x.cz;delete x.cut;return x})}
  else{g.note=$('#gf-note').value.trim();g.orderedAt=$('#gf-ord').value;g.arrivedAt=$('#gf-arr').value;g.shippedAt=$('#gf-shp')?$('#gf-shp').value:(g.shippedAt||'');for(const [k,id] of [['fwdAt','gf-dfw'],['packAt','gf-dpk'],['notifyAt','gf-dnt']])if($('#'+id))g[k]=$('#'+id).value;g.closedAt=$('#gf-cls').value}
  {const W=ST.works||(ST.works=[...DEF.works]);let add=false;for(const w of g.works)if(!W.includes(w)){W.push(w);add=true}if(add)saveS(0)}
  // 視窗開著的這段時間別台可能改了這團：只把這裡改過的欄位套上去
@@ -2318,20 +2318,28 @@ function cartPlan(g,s){
 }
 function autoSplit(g){const s=gs(g),{plan,n}=cartPlan(g,s);
  const old=g.carts||[];g.carts=Array.from({length:n},(_,i)=>old[i]?{...old[i]}:{done:false});
- for(const it of g.items||[]){const x=plan.get(it.id);it.cz=[];it.cq=Array.from({length:n},(_,i)=>{const j=i-x.st;return j<0?0:(x.parts[j]||0)})}
+ for(const it of g.items||[]){const x=plan.get(it.id);it.cz=[];delete it.cut;it.cq=Array.from({length:n},(_,i)=>{const j=i-x.st;return j<0?0:(x.parts[j]||0)})}
  return old.slice(n).filter(c=>c&&c.ord).length}
 const cartLocked=c=>!!(c&&(c.done||c.ord||c.mail||filled(c.dom)||filled(c.card)||filled(c.intl)));
 /* 實際買到：把買到的數量依客人順序分下去（自己最後），沒分到的改成不足的數字或 0；原本要的數量記在 b.req，清空「買到」就還原 */
-function applyGot(g,it){const id=it.id,has=filled(it.got),got=has?Math.max(0,Math.round(num(it.got))):0;let left=got;
+function applyGot(g,it){uncut(it);const id=it.id,has=filled(it.got),got=has?Math.max(0,Math.round(num(it.got))):0;let left=got;
  const B=[...(g.buyers||[]).filter(b=>b.cid!==SELF),...(g.buyers||[]).filter(b=>b.cid===SELF)];
  for(const b of B){b.q=b.q||{};const orig=b.req&&b.req[id]!=null?num(b.req[id]):num(b.q[id]);if(!orig)continue;
   const give=has?Math.min(orig,left):orig;left-=give;
   if(give<orig){(b.req=b.req||{})[id]=orig}else if(b.req){delete b.req[id]}
   if(give){b.q[id]=give;if(b.zg&&b.zg[id]){delete b.zg[id];if(b.z)delete b.z[id]}}
   else{delete b.q[id];(b.z=b.z||{})[id]=1;(b.zg=b.zg||{})[id]=1}}
- // 手動分車時，把超過的數量從最後一車往前扣
- if(g.manCart&&has){let over=(it.cq||[]).reduce((a,x)=>a+num(x),0)-(got-Math.max(0,left));for(let ci=(it.cq||[]).length-1;ci>=0&&over>0;ci--){const t=Math.min(num(it.cq[ci]),over);it.cq[ci]=num(it.cq[ci])-t;over-=t}}
 }
+/* 沒買到的從車上扣掉（已下單的車也扣）：從最後一車往前扣，扣了幾件記在 it.cut，清空「實際買到」就加回去 */
+function uncut(it){if(!it.cut)return;it.cq=(it.cq||[]).map((q,i)=>num(q)+num(it.cut[i]));if(it.cz)it.cz=it.cz.map((z,i)=>num(it.cut[i])?0:z);delete it.cut}
+const cutOver=(g,it)=>!isStock(g)&&filled(it.got)?Math.max(0,(it.cq||[]).slice(0,(g.carts||[]).length).reduce((a,x)=>a+num(x),0)-(g.buyers||[]).reduce((a,b)=>a+num(b.q?.[it.id]),0)):0;
+function cutCart(g,it){let over=cutOver(g,it);const hit=new Set();if(!over)return hit;const n=(g.carts||[]).length,cut=Array.from({length:n},(_,i)=>num((it.cut||[])[i])),cz=Array.from({length:n},(_,i)=>(it.cz||[])[i]||0);
+ for(let ci=n-1;ci>=0&&over>0;ci--){const q=num(it.cq[ci]),t=Math.min(q,over);if(!t)continue;it.cq[ci]=q-t;cut[ci]+=t;over-=t;if(q===t)cz[ci]=1;hit.add(ci+1)}
+ it.cut=cut;it.cz=cz;return hit}
+// 扣車前後，哪些客人的境內運分攤變了
+const domMap=g=>new Map(gs(g).B.filter(x=>x.b.cid!==SELF).map(x=>[x.b.cid,Math.round(x.dom||0)]));
+const domDiff=(g,m)=>[...domMap(g)].filter(([c,v])=>m.has(c)&&m.get(c)!==v).map(([c,v])=>cname(c)+' '+m.get(c)+'→'+v);
+const domTxt=L=>L.length?'。境內運有變：'+L.slice(0,3).join('、')+(L.length>3?' 等 '+L.length+' 位':''):'';
 function autoCart(g){if(!g||isStock(g)||g.manCart)return;const st=g.status||'收單中';if(st!=='收單中'&&st!=='已下單')return;
  const old=g.carts||[],lk=old.map(cartLocked);if(!lk.some(Boolean)){autoSplit(g);return}
  const s=gs(g),dem={};for(const it of g.items||[]){const inL=old.reduce((a,c,i)=>a+(lk[i]?num((it.cq||[])[i]):0),0);dem[it.id]=Math.max(0,(s.dem[it.id]||0)-inL)}
@@ -2339,7 +2347,7 @@ function autoCart(g){if(!g||isStock(g)||g.manCart)return;const st=g.status||'收
  old.forEach((c,i)=>{if(lk[i])keep.push({c:{...c},i});else if(f<n){keep.push({c:{...c},i});slot[keep.length-1]=f++}});
  while(f<n){keep.push({c:{done:false},i:-1});slot[keep.length-1]=f++}
  g.carts=keep.map(k=>k.c);
- for(const it of g.items||[]){const x=plan.get(it.id)||{st:0,parts:[]},oq=it.cq||[],oz=it.cz||[];
+ for(const it of g.items||[]){const x=plan.get(it.id)||{st:0,parts:[]},oq=it.cq||[],oz=it.cz||[],oc=it.cut;if(oc)it.cut=keep.map((k,j)=>slot[j]===undefined&&k.i>=0?num(oc[k.i]):0);
   it.cq=keep.map((k,j)=>slot[j]===undefined?num(oq[k.i]):(()=>{const m=slot[j]-x.st;return m<0?0:(x.parts[m]||0)})());
   it.cz=keep.map((k,j)=>slot[j]===undefined&&k.i>=0?(oz[k.i]||0):0)}}
 function cartIssues(g){const bad=new Set(),C=g.carts||[];
@@ -2464,7 +2472,7 @@ document.addEventListener('click',e=>{
  else if(a==='add-variant'&&g){const k=t.dataset.k;draft={k};show(`${shead('「'+esc(k)+'」加款式')}<div class="sb"><label class="f">款式（用空白或頓號分開）<input class="in" id="av-v" placeholder="例：古本 栗子"></label>${commonVariants().length?`<div class="vchips">${commonVariants().map(v=>`<button data-act="avchip" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div>`:''}<p class="note xi" style="margin:0">日幣、運費、包裝、團價會照這個系列的第一款。</p></div><footer class="sf"><span class="sp"></span><button class="btn" data-act="close">取消</button><button class="btn pri" data-act="av-ok">加入</button></footer>`,'variant');setTimeout(()=>$('#av-v')?.focus(),30)}
  else if(a==='avchip'){const el=$('#av-v'),cur=splitV(el.value),v=t.dataset.v;el.value=(cur.includes(v)?cur.filter(x=>x!==v):[...cur,v]).join(' ');t.setAttribute('aria-pressed',String(!cur.includes(v)))}
  else if(a==='av-ok'&&g){const k=draft.k,vs=splitV($('#av-v').value),base=(g.items||[]).find(it=>seriesOf(it)===k);if(!vs.length||!base)return;let at=g.items.lastIndexOf([...g.items].reverse().find(it=>seriesOf(it)===k));
-  const add=vs.map(v=>{const x={...plain(base),id:uid('i'),series:k,name:k+' '+v,cq:[]};delete x.got;delete x.cz;return x});g.items.splice(at+1,0,...add);hide();touch(g,0);toast(`已加入 ${add.length} 款`)}
+  const add=vs.map(v=>{const x={...plain(base),id:uid('i'),series:k,name:k+' '+v,cq:[]};delete x.got;delete x.cz;delete x.cut;return x});g.items.splice(at+1,0,...add);hide();touch(g,0);toast(`已加入 ${add.length} 款`)}
  else if(a==='omode'){ui.omode=t.dataset.m;render()}
  else if(a==='ob'){ui.ob=t.dataset.c;render()}
  else if(a==='qstep'&&g){const b=g.buyers.find(x=>x.cid===t.dataset.c);if(!b)return;b.q=b.q||{};const v=Math.max(0,num(b.q[t.dataset.it])+num(t.dataset.d));if(v)b.q[t.dataset.it]=v;else delete b.q[t.dataset.it];ui.ob=b.cid;autoCart(g);touch(g,400)}
@@ -2543,7 +2551,8 @@ document.addEventListener('click',e=>{
   else if(a==='pub-link'){copy(pubLink(),'公開頁連結已複製，所有公開中的團都在同一個連結')}
   else if(a==='auto-split'&&g){const before=plain(g),lost=(delete g.manCart,autoSplit(g));touch(g,0);toast(`已分成 ${g.carts.length} 車`+(lost?`，原本第 ${g.carts.length+1} 車之後的 ${lost} 個官網訂單編號已拿掉`:''),undoTo(before,g))}
  else if(a==='add-cart'&&g){(g.carts=g.carts||[]).push({done:false});touch(g,0)}
- else if(a==='del-cart'&&g){const ci=+t.dataset.ci,before=plain(g);g.carts.splice(ci,1);for(const it of g.items||[]){if(it.cq)it.cq.splice(ci,1);if(it.cz)it.cz.splice(ci,1)}touch(g,0);toast(`已刪除第 ${ci+1} 車`,undoTo(before,g))}
+ else if(a==='cut-got'&&g){const before=plain(g),dm=domMap(g);let n=0;for(const it of g.items||[]){const o=cutOver(g,it);if(o){cutCart(g,it);n+=o}}if(!n)return;const dd=domTxt(domDiff(g,dm));touch(g,0);toast(`已從車上扣掉沒買到的 ${n} 件`+dd,undoTo(before,g))}
+ else if(a==='del-cart'&&g){const ci=+t.dataset.ci,before=plain(g);g.carts.splice(ci,1);for(const it of g.items||[]){if(it.cq)it.cq.splice(ci,1);if(it.cz)it.cz.splice(ci,1);if(it.cut)it.cut.splice(ci,1)}touch(g,0);toast(`已刪除第 ${ci+1} 車`,undoTo(before,g))}
  else if(a==='cart-done'&&g){g.carts[+t.dataset.ci].done=t.checked;touch(g,0)}
  else if(a==='paid-full'&&g){const b=g.buyers.find(x=>x.cid===t.dataset.c),x=gs(g).B.find(y=>y.b.cid===t.dataset.c);if(b&&x){b.paid=x.rev;touch(g,0)}}
  else if(a==='all-paid'&&g){const before=plain(g),s=gs(g);for(const x of s.B)if(x.b.cid!==SELF&&x.owed>0.5)g.buyers.find(b=>b.cid===x.b.cid).paid=x.rev;touch(g,0);toast('已全部標記已收',undoTo(before,g))}
@@ -2640,9 +2649,9 @@ document.addEventListener('change',e=>{
   for(const it of g.items||[]){if(seriesOf(it)!==k)continue;if(f==='price'){const p=ic(g,it);if(v===p.auto)it.auto=true;else{it.auto=false;it.price=v}}else{const keep=it.auto?null:num(it.price);it[f]=v;if(keep!==null)it.price=keep}}
   touch(g);return}
  if(g&&t.dataset.q!==undefined&&t.dataset.c){const b=g.buyers.find(x=>x.cid===t.dataset.c);if(!b)return;const txt=t.value.trim(),v=Math.max(0,Math.round(num(txt))),k=t.dataset.it;b.q=b.q||{};b.z=b.z||{};if(b.req)delete b.req[k];if(b.zg)delete b.zg[k];if(v){b.q[k]=v;delete b.z[k]}else{delete b.q[k];if(txt!=='')b.z[k]=1;else delete b.z[k]}autoCart(g);touch(g);return}
- if(g&&t.dataset.got!==undefined){const it=g.items.find(i=>i.id===t.dataset.it);if(!it)return;const txt=t.value.trim();if(txt==='')delete it.got;else it.got=Math.max(0,Math.round(num(txt)));applyGot(g,it);autoCart(g);touch(g);const n=(g.buyers||[]).filter(b=>b.req&&b.req[it.id]!=null).length;toast(txt===''?'已還原客人原本的數量':n?`已調整 ${n} 位客人的數量（依客人順序分配）`:'買到的數量夠，客人數量不用改');return}
+ if(g&&t.dataset.got!==undefined){const it=g.items.find(i=>i.id===t.dataset.it);if(!it)return;const txt=t.value.trim();const before=plain(g),dm=domMap(g);if(txt==='')delete it.got;else it.got=Math.max(0,Math.round(num(txt)));applyGot(g,it);autoCart(g);const cars=[...cutCart(g,it)].sort((a,b)=>a-b),dd=domTxt(domDiff(g,dm));touch(g);const n=(g.buyers||[]).filter(b=>b.req&&b.req[it.id]!=null).length;toast((txt===''?'已還原客人和分車原本的數量':n?`已調整 ${n} 位客人的數量${cars.length?`，沒買到的從第 ${cars.join('、')} 車扣掉`:''}`:'買到的數量夠，客人數量不用改')+dd,undoTo(before,g));return}
  if(g&&t.dataset.sq!==undefined){const it=g.items.find(i=>i.id===t.dataset.it);if(!it)return;it.cq=[Math.max(0,Math.round(num(t.value)))];g.carts=[{done:true}];touch(g);return}
- if(g&&t.dataset.cq!==undefined){const it=g.items.find(i=>i.id===t.dataset.it);if(!it)return;const ci=+t.dataset.ci;it.cq=it.cq||[];while(it.cq.length<(g.carts||[]).length)it.cq.push(0);const txt=t.value.trim(),v=Math.max(0,Math.round(num(txt)));it.cq[ci]=v;it.cz=it.cz||[];while(it.cz.length<=ci)it.cz.push(0);it.cz[ci]=(!v&&txt!=='')?1:0;if(!g.manCart){g.manCart=1;toast('你手動改了分車，之後加客人或改數量就不會自動分車；按「自動分車」可以恢復')}touch(g);return}
+ if(g&&t.dataset.cq!==undefined){const it=g.items.find(i=>i.id===t.dataset.it);if(!it)return;const ci=+t.dataset.ci;it.cq=it.cq||[];while(it.cq.length<(g.carts||[]).length)it.cq.push(0);const txt=t.value.trim(),v=Math.max(0,Math.round(num(txt)));if(it.cut)it.cut[ci]=Math.max(0,num(it.cut[ci])+num(it.cq[ci])-v);it.cq[ci]=v;it.cz=it.cz||[];while(it.cz.length<=ci)it.cz.push(0);it.cz[ci]=(!v&&txt!=='')?1:0;if(!g.manCart){g.manCart=1;toast('你手動改了分車，之後加客人或改數量就不會自動分車；按「自動分車」可以恢復')}touch(g);return}
  if(g&&t.dataset.cf){const c=g.carts[+t.dataset.ci];if(!c)return;c[t.dataset.cf]=t.value.trim()===''?'':num(t.value);touch(g);return}
  if(g&&t.dataset.gf){const k=t.dataset.gf;if(k==='domFee')delete g.domFx;g[k]=k==='limit'?Math.max(1,Math.round(num(t.value))):(t.value.trim()===''?'':num(t.value));touch(g);return}
  if(g&&t.dataset.bf&&t.dataset.c){const b=g.buyers.find(x=>x.cid===t.dataset.c);if(!b)return;const k=t.dataset.bf;b[k]=k==='paid'?num(t.value):t.value;touch(g);return}
