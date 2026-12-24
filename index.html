@@ -1060,7 +1060,10 @@ function applyRemote(p,rem){
  if(!busy){if(loc===undefined||!deq(loc,rem)){locSet(p,rem);return true}return false}
  if(base!==undefined&&deq(base,rem))return false;
  const m=loc===undefined?rem:mergeIn(base,loc,rem);if(!deq(m,loc)){locSet(p,m);if(loc!==undefined&&!deq(m,rem))rederive(p);return true}return false}
-let dirtyT=0;function resync(){clearTimeout(dirtyT);if(!db||!dirty.size)return;for(const p of [...dirty]){if(pending.has(p))continue;if(p.startsWith('groups/')){const g=G.get(p.slice(7));if(g)saveG(g,0);else forget(p)}else if(p==='app/customers')saveC(0);else if(p==='app/settings')saveS(0);else if(p==='app/shiplog')saveL(0);else{dirty.delete(p);keepDirty()}}}
+function resave(p){if(p.startsWith('groups/')){const g=G.get(p.slice(7));if(g)saveG(g,0);else forget(p)}else if(p==='app/customers')saveC(0);else if(p==='app/settings')saveS(0);else if(p==='app/shiplog')saveL(0);else{dirty.delete(p);keepDirty()}}
+let dirtyT=0;function resync(){clearTimeout(dirtyT);if(!db||!dirty.size)return;for(const p of [...dirty]){if(pending.has(p))continue;resave(p)}}
+// 切到背景前：還在等待送出的修改馬上送，不要等手機回到前景才送（不然另一台要很久才看得到）
+function flush(){if(!db)return;for(const p of [...pending.keys()])resave(p)}
 function cache(){try{localStorage.setItem(LK,JSON.stringify({g:[...G.values()],c:CU,s:ST,l:SL}))}catch(e){}}
 function loadCache(){try{const d=JSON.parse(localStorage.getItem(LK)||'null');if(d){G=new Map((d.g||[]).map(x=>[x.id,x]));CU=d.c||{};ST={...plain(DEF),...(d.s||{})};SL=d.l||[];baseFromCache();return true}}catch(e){}return false}
 // 沒有待上傳修改的資料，快取裡的就是上次從雲端拿到的版本，拿來當合併的共同舊版。
@@ -1172,7 +1175,16 @@ async function apkCheck(){if(!IS_APP||!CAP.App)return;try{const i=await CAP.App.
  const d=document.createElement('div');d.className='toast';d.style.bottom='calc(24px + env(safe-area-inset-bottom,0px))';d.innerHTML='<span>App 安裝檔有新版 1.0.'+n+'</span><button class="btn sm" id="apk-go">下載</button><button class="btn sm" id="apk-no" aria-label="這版不要再提醒">略過</button>';document.body.appendChild(d);
  d.querySelector('#apk-go').onclick=()=>{d.remove();const u='https://github.com/'+APK_REPO+'/releases/latest/download/buy-for-me.apk';if(CAP.Browser)CAP.Browser.open({url:u});else location.href=u};
  d.querySelector('#apk-no').onclick=()=>{localStorage.setItem('apk_skip',String(n));d.remove()}}catch(e){}}
-if(IS_APP){window.open=u=>{if(u)location.href=u;return null};setTimeout(apkCheck,5000);
+// 網頁版本檢查：App 會一直開著同一個頁面，手機的網頁快取也可能留著舊版，所以開啟時和離開很久回來時，
+// 比對伺服器上的程式和現在跑的是否一樣，不一樣就提示重新載入（資料不受影響，還沒送出的修改會留著）
+let verAt=0;async function verCheck(){if(Date.now()-verAt<600000||!location.protocol.startsWith('http'))return;verAt=Date.now();
+ try{const me=[...document.scripts].find(x=>!x.src&&x.textContent.length>10000);if(!me)return;
+  const r=await fetch(location.href.split('#')[0],{cache:'no-store'});if(!r.ok)return;
+  const d=new DOMParser().parseFromString(await r.text(),'text/html'),nw=[...d.scripts].find(x=>!x.getAttribute('src')&&x.textContent.length>10000);
+  if(!nw||nw.textContent===me.textContent||$('#ver-go'))return;
+  const b=document.createElement('div');b.className='toast';b.style.bottom='calc(24px + env(safe-area-inset-bottom,0px))';b.innerHTML='<span>帳本有新版本</span><button class="btn sm" id="ver-go">重新載入</button><button class="btn sm" id="ver-no">稍後</button>';document.body.appendChild(b);
+  b.querySelector('#ver-go').onclick=()=>{flush();setTimeout(()=>location.reload(),800)};b.querySelector('#ver-no').onclick=()=>b.remove()}catch(e){}}
+if(IS_APP){window.open=u=>{if(u)location.href=u;return null};setTimeout(apkCheck,5000);setTimeout(verCheck,8000);
  if('serviceWorker' in navigator)navigator.serviceWorker.getRegistrations().then(rs=>rs.forEach(r=>r.unregister())).catch(()=>{})}
 function fbLogin(){return new Promise(resolve=>{
  const cfg=window.FIREBASE_CONFIG;
@@ -1240,11 +1252,13 @@ async function connect(){
  setTimeout(()=>{if(!SYNC.live){setSync('err','雲端暫時連不上，畫面可能不是最新');ready=true;render()}},10000);
  listen();
  // 手機切到背景再回來、網路恢復時：重新連線並把還沒送出的修改合併上傳
- let hidAt=0;
- document.addEventListener('visibilitychange',()=>{if(document.hidden){hidAt=Date.now();return}
-  if(!db)return;const away=Date.now()-hidAt;if(hidAt&&away>15000&&db.kick){db.kick().catch(()=>{})}setTimeout(resync,1500)});
+ // App 也聽系統的「切到背景／回到前景」，有些手機的 WebView 不會送出 visibilitychange
+ let bgAt=0;const toBg=()=>{if(bgAt)return;bgAt=Date.now();flush()},toFg=()=>{if(!bgAt)return;const away=Date.now()-bgAt;bgAt=0;if(!db)return;if(away>15000&&db.kick)db.kick().catch(()=>{});setTimeout(resync,1500);if(away>600000)verCheck()};
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)toBg();else toFg()});
+ window.addEventListener('pagehide',toBg);
+ if(IS_APP&&CAP.App)try{CAP.App.addListener('appStateChange',s=>{if(s&&s.isActive)toFg();else toBg()})}catch(e){}
  window.addEventListener('online',()=>{if(!db)return;if(db.kick)db.kick().catch(()=>{});setTimeout(resync,1500)});
- window.addEventListener('pageshow',e=>{if(e.persisted&&db){if(db.kick)db.kick().catch(()=>{});setTimeout(resync,1500)}});
+ window.addEventListener('pageshow',e=>{if(!e.persisted)return;if(bgAt){toFg();return}if(db){if(db.kick)db.kick().catch(()=>{});setTimeout(resync,1500)}});
 }
 
 
