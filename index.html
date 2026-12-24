@@ -1048,7 +1048,7 @@ const AWAIT=new Map();
 function stale(p,rem){const aw=AWAIT.get(p);if(!aw)return false;
  if(rem!=null&&deq(rem,aw.v)){AWAIT.delete(p);return false}
  const age=Date.now()-aw.at;if(age>=4000){AWAIT.delete(p);return false}
- aw.last=rem==null?null:rem;clearTimeout(aw.t);aw.t=setTimeout(()=>{if(AWAIT.get(p)!==aw)return;AWAIT.delete(p);if(applyRemote(p,aw.last)){cache();render()}},4000-age);return true}
+ aw.last=rem==null?null:rem;clearTimeout(aw.t);aw.t=setTimeout(()=>{if(AWAIT.get(p)!==aw)return;AWAIT.delete(p);if(applyRemote(p,aw.last)){cache();renderBg()}},4000-age);return true}
 // 雲端的版本進來時：這台沒有未送出的修改就直接用雲端的；有的話就合併
 function applyRemote(p,rem){
  if(stale(p,rem))return false;
@@ -1072,7 +1072,7 @@ function baseFromCache(){const ps=[...[...G.keys()].map(id=>'groups/'+id),'app/c
  for(const p of ps)if(!BASE.has(p)&&!dirty.has(p)){const v=locGet(p);if(v!==undefined)BASE.set(p,v)}}
 function chain(path,fn){const p=(chains.get(path)||Promise.resolve()).then(fn);chains.set(path,p.catch(()=>{}));return p}
 const offErr=e=>{const c=e&&e.code||'',m=String(e&&e.message||'');return !navigator.onLine||c==='unavailable'||c==='deadline-exceeded'||/offline|network|離線/i.test(m)};
-let rndT=0;const later=()=>{clearTimeout(rndT);rndT=setTimeout(()=>{cache();render()},0)};
+let rndT=0;const later=()=>{clearTimeout(rndT);rndT=setTimeout(()=>{cache();renderBg()},0)};
 async function push(p){
  const loc=locGet(p);if(loc===undefined)return;
  if(!db.tx){await db.doc(p).set(loc);BASE.set(p,loc);return}
@@ -1236,11 +1236,11 @@ function listen(){
    if(stale(p,null))continue;   // 剛寫進雲端、監聽還沒跟上
    if(BASE.has(p)||!(pending.has(p)||dirty.has(p))){G.delete(id);forget(p);ch=true}}
   if(!fc){ready=true;if(!pending.size&&!dirty.size)setSync('ok',syncTxt());canImport=s.empty;resync();if(!PUBSYNC){PUBSYNC=true;for(const g of G.values())pubQ(g)}}
-  if(ch||!fc)cache();render();
+  if(ch||!fc)cache();renderBg();
  },e=>retry(e,'團'),fb?{includeMetadataChanges:true}:undefined));
  const one=(p,fix)=>subs.push(db.doc(p).onSnapshot(d=>{if(d.metadata&&d.metadata.fromCache&&hadCache)return;
   if(!d.exists){fix();return}let ch=applyRemote(p,d.data());if(p==='app/shiplog'&&Array.isArray(d.data().tags)&&!pending.has(p)){for(const [a,b,w] of d.data().tags)for(let i=a;i<=b&&i<SL.length;i++)if(!SL[i][3])SL[i][3]=w;saveL(0);ch=true}
-  if(ch){cache();render()}},e=>retry(e,p)));
+  if(ch){cache();renderBg()}},e=>retry(e,p)));
  one('app/customers',()=>{if(Object.keys(CU).length&&!pending.has('app/customers'))saveC(0)});
  one('app/shiplog',()=>{if(SL.length&&!pending.has('app/shiplog'))saveL(0)});
  one('app/settings',()=>{});
@@ -1249,7 +1249,7 @@ async function connect(){
  if(window.claude&&claude.use){try{db=await claude.use('db')}catch(e){db=null}}else{db=await fbLogin()}
  if(!db){setSync('','僅存於此瀏覽器');ready=true;render();return}
  setSync('','連線雲端中…');
- setTimeout(()=>{if(!SYNC.live){setSync('err','雲端暫時連不上，畫面可能不是最新');ready=true;render()}},10000);
+ setTimeout(()=>{if(!SYNC.live){setSync('err','雲端暫時連不上，畫面可能不是最新');ready=true;renderBg()}},10000);
  listen();
  // 手機切到背景再回來、網路恢復時：重新連線並把還沒送出的修改合併上傳
  // App 也聽系統的「切到背景／回到前景」，有些手機的 WebView 不會送出 visibilitychange
@@ -1298,14 +1298,25 @@ function fillLists(){
  $('#dl-site').innerHTML=(ST.sites||[]).map(s=>`<option value="${esc(s.url)}">${esc(s.name)}</option>`).join('');
 }
 function route(){const h=location.hash.slice(1);if(h.startsWith('t-'))return['group',h.slice(2)];return[['overview','groups','stock','customers','stats','setup'].includes(h)?h:'overview']}
+// 還沒送出、打到一半的欄位：同步進來要重畫時先等一下，離開欄位再畫，才不會打斷注音輸入或清掉打到一半的字
+const typing=()=>{const a=document.activeElement;return!!a&&$('#main').contains(a)&&(a.tagName==='TEXTAREA'||(a.tagName==='INPUT'&&!/^(checkbox|radio|button|file)$/.test(a.type)))&&a.value!==a.defaultValue};
+let rLate=false,rKey='';
+function renderBg(){if(typing()||(drg&&drg.on)||(pan&&pan.on)){rLate=true;return}render()}
+const rCatch=()=>{if(rLate)setTimeout(()=>{if(rLate)renderBg()},0)};
+document.addEventListener('focusout',rCatch);document.addEventListener('pointerup',rCatch);
+// 這幾格的內容不存在帳本裡（新增品項、還原框…），重畫時要留著已經打好的字
+const KEEP=['ni-name','ni-jpy','ni-cat','sn-cat','src-new','rest'];
 function render(){
- const [v,id]=route();CURG=(v==='group'&&G.get(id)?.cur)||'JPY';
+ rLate=false;const [v,id]=route(),key=location.hash+'|'+ui.gtab+'|'+(ui.stab||'');
+ const keep=key===rKey?KEEP.map(k=>{const e=document.getElementById(k);return e&&(e.tagName==='SELECT'?e.selectedIndex>0:e.value!==e.defaultValue)?[k,e.value]:null}).filter(Boolean):[];rKey=key;
+ CURG=(v==='group'&&G.get(id)?.cur)||'JPY';
  document.querySelectorAll('#tabs a').forEach(a=>{const gg=v==='group'?G.get(id):null,on=a.dataset.v===v||(gg&&a.dataset.v===(isStock(gg)?'stock':'groups'));if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
- const ae=document.activeElement,fid=ae&&ae.id&&$('#main').contains(ae)?ae.id:null,sel=fid&&ae.selectionStart,fval=fid&&ae.tagName==='INPUT'?ae.value:null;
+ const ae=document.activeElement,fid=ae&&ae.id&&$('#main').contains(ae)?ae.id:null,sel=fid&&ae.selectionStart,fval=fid&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA')&&ae.value!==ae.defaultValue?ae.value:null;
  const scr=[...document.querySelectorAll('#main [data-scroll]')].map(e=>[e.dataset.scroll,e.scrollLeft,e.scrollTop]);
  $('#main').innerHTML=!ready&&!G.size?'<p class="mut">載入中…</p>':v==='group'?vGroup(id):R[v]();
  for(const [k,l,t] of scr){const e=document.querySelector(`#main [data-scroll="${k}"]`);if(e){e.scrollLeft=l;e.scrollTop=t}}
- if(fid){const el=document.getElementById(fid);if(el){if(fval!==null&&el.tagName==='INPUT'&&el.type!=='checkbox')el.value=fval;el.focus({preventScroll:true});try{if(sel!=null)el.setSelectionRange(sel,sel)}catch(e){}}}
+ for(const [k,x] of keep){const e=document.getElementById(k);if(e)e.value=x}
+ if(fid){const el=document.getElementById(fid);if(el){if(fval!==null&&el.type!=='checkbox')el.value=fval;el.focus({preventScroll:true});try{if(sel!=null)el.setSelectionRange(sel,sel)}catch(e){}}}
  fillLists();
  document.querySelectorAll('.set textarea.ptx').forEach(growTa);
  mxSticky();msLink();tipify(document);
@@ -1495,8 +1506,8 @@ async function thLink(){const A=thAct(),U=A.filter(g=>!(g.thr&&g.thr.url));const
    const gg=G.get(g.id);if(!gg||(gg.thr&&gg.thr.url))continue;const rows=thRows(gg,r.replies);
    gg.thr={url:p.url,done:[],seen:rows.filter(x=>x.cid&&(gg.buyers||[]).some(b=>b.cid===x.cid)).map(x=>x.id),auto:1};saveG(gg,0)}}
  const old=JSON.stringify(THMISS);THMISS=miss;return old!==JSON.stringify(THMISS)}
-async function thStatus(){if(!thSrc())return;const ch=await thLink().catch(()=>false);const L=thAct().filter(g=>g.thr&&g.thr.url);if(!L.length){if(ch)render();return}
- let j;try{j=await thCall({a:'thstatus',g:L.map(g=>g.id).join(',')})}catch(e){if(ch)render();return}if(!j||!j.status){if(ch)render();return}THST=j.status;const old=JSON.stringify(THNEW);THNEW={};for(const g of L){const n=thCount(g);if(n)THNEW[g.id]=n}if(ch||JSON.stringify(THNEW)!==old)render()}
+async function thStatus(){if(!thSrc())return;const ch=await thLink().catch(()=>false);const L=thAct().filter(g=>g.thr&&g.thr.url);if(!L.length){if(ch)renderBg();return}
+ let j;try{j=await thCall({a:'thstatus',g:L.map(g=>g.id).join(',')})}catch(e){if(ch)renderBg();return}if(!j||!j.status){if(ch)renderBg();return}THST=j.status;const old=JSON.stringify(THNEW);THNEW={};for(const g of L){const n=thCount(g);if(n)THNEW[g.id]=n}if(ch||JSON.stringify(THNEW)!==old)renderBg()}
 function thSrc(){return MS().find(x=>x.url&&x.key)}
 function thWho(){const x=thSrc();if(!x)return '（還沒設定腳本）';const m=String(x.url).match(/\/s\/([^/]+)\/exec/);return '「'+esc(x.name||'第一個信箱')+'」那份腳本'+(m?'（部署 ID 結尾 <b>'+esc(m[1].slice(-6))+'</b>）':'')}
 async function thCall(params){const x=thSrc();if(!x)throw new Error('nosrc');const u=new URL(x.url);u.searchParams.set('k',x.key);for(const [k,v] of Object.entries(params))u.searchParams.set(k,v);
@@ -1690,14 +1701,14 @@ async function mailSync(quiet){
    const r=await fetch(u.toString()),j=await r.json();if(j.error)throw new Error(j.error==='unauthorized'?'密鑰不正確':j.error);return{nm,j}}
   catch(e){return{nm,err:e&&e.message&&e.message!=='Failed to fetch'?e.message:'連不上，請確認網址'}}}));
  const ok=res.filter(r=>r.j),bad=res.filter(r=>r.err),many=srcs.length>1;
- if(!ok.length){mailMsg='同步失敗：'+bad.map(r=>(many?r.nm+' ':'')+r.err).join('；');render();return}
+ if(!ok.length){mailMsg='同步失敗：'+bad.map(r=>(many?r.nm+' ':'')+r.err).join('；');renderBg();return}
  const mails=[],unknown=[],ms=[];let read=0;
  for(const {nm,j} of ok){read+=j.read??(j.mails||[]).length;for(const m of j.mails||[])mails.push({...m,src:nm});for(const u of j.unknown||[])unknown.push({...u,src:nm});for(const m of j.myship||[])ms.push({...m,src:nm})}
  MAILORD=mailGroup(mails);MAILINFO={read,unknown};MYSHIP=myshipGroup(ms);
  const ap=autoPair();let n=0;for(const g of G.values()){const c1=applyMail(g),c2=applyMyship(g);if(c1||c2)n++}
  mailMsg='已同步 '+new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'})+(many?'，'+ok.length+' 個信箱':'')+'，讀到 '+read+' 封信，找到 '+MAILORD.length+' 筆官網訂單'+(ap?'（自動配對 '+ap+' 車）':'')+(MYSHIP.length?'、'+MYSHIP.length+' 筆賣貨便訂單':'')+(unknown.length?'，'+unknown.length+' 封沒辨識':'')+(bad.length?'。'+bad.map(r=>r.nm+' 同步失敗：'+r.err).join('；'):'');
  if(!quiet)toast(n?`已更新 ${n} 團`+(ap?`，自動配對 ${ap} 車`:''):'沒有新的變化');else if(ap)toast(`自動配對了 ${ap} 車的官網訂單`);
- render()}
+ renderBg()}
 function mailChip(c){
  // 狀態膠囊一行，下面一行小字合併：哪個信箱・自動配對・預計時間（用「・」串起來，不再一項一行）
  const meta=[],m=c.mail;
@@ -2196,7 +2207,7 @@ function cuUrlApply(){const u=$('#cu-url');if(!u)return;u.value=normUrl(u.value)
  if(i.src&&ch&&!ch.value.trim()){ch.value=srcList().find(x=>x.toLowerCase()===i.src.toLowerCase())||i.src;cuSyncChips()}
  if(i.nick&&nm&&!nm.disabled&&!nm.value.trim())nm.value=i.nick}
 document.addEventListener('paste',e=>{if(e.target&&e.target.id==='cu-url')setTimeout(cuUrlApply,0)});
-function srcAdd(v){v=String(v||'').trim();if(!v)return;const L=[...srcList()];if(!L.some(x=>x.toLowerCase()===v.toLowerCase())){L.push(v);ST.sources=L;saveS(0)}render();setTimeout(()=>$('#src-new')?.focus(),30)}
+function srcAdd(v){v=String(v||'').trim();if(!v)return;const L=[...srcList()];if(!L.some(x=>x.toLowerCase()===v.toLowerCase())){L.push(v);ST.sources=L;saveS(0)}{const e=$('#src-new');if(e)e.value=''}render();setTimeout(()=>$('#src-new')?.focus(),30)}
 // 客人資料頁和加客人視窗共用的「來源＋個人頁面連結」欄位
 function srcFields(ch,urlv){ch=ch||'';urlv=urlv||'';const ok=/^https?:\/\//.test(urlv);
  return `<div class="f"><span>來源</span><div class="gfc" id="cu-chips" role="group" aria-label="客戶來源">${srcList().map(x=>`<button type="button" class="vc" data-act="cu-src" data-v="${esc(x)}" aria-pressed="${x===ch}">${esc(x)}</button>`).join('')}</div><input class="in" id="cu-ch" value="${esc(ch)}" placeholder="沒有適合的來源，可直接輸入"></div>
@@ -2363,7 +2374,7 @@ document.addEventListener('click',e=>{
  else if(a==='dsplit'&&g){const b=(g.buyers||[]).find(x=>x.cid===t.dataset.c);if(!b)return;b.split=b.split===false?true:false;touch(g,0);toast(b.split?'這位客人會分攤境內運':'這位客人不分攤境內運')}
  else if(a==='gstatus'&&g){g.status=t.dataset.s;const k=DKEY[g.status];if(k&&!g[k])g[k]=today();touch(g,0)}
  else if(a==='add-item'&&g){const n=$('#ni-name').value.trim();if(!n){$('#ni-name').focus();return}
-  (g.items=g.items||[]).push({id:uid('i'),name:n,jpy:num($('#ni-jpy').value),pack:num(ST.pack),ship:shipFor(n,$('#ni-cat').value),dom:0,tax:0,extra:0,price:0,auto:true,cq:[]});touch(g,0);const el=$('#ni-name');if(el)el.focus()}
+  (g.items=g.items||[]).push({id:uid('i'),name:n,jpy:num($('#ni-jpy').value),pack:num(ST.pack),ship:shipFor(n,$('#ni-cat').value),dom:0,tax:0,extra:0,price:0,auto:true,cq:[]});$('#ni-name').value='';$('#ni-jpy').value='';$('#ni-cat').value='auto';touch(g,0);const el=$('#ni-name');if(el)el.focus()}
  else if(a==='paste-order'&&g){show(`${shead('貼上喊單')}<div class="sb"><p class="note xi" style="margin:0">直接貼客人傳來的喊單文字，或直接貼截圖（Ctrl+V，手機可按「選擇截圖」），截圖會先轉成文字放進框裡，可能有錯字要對一下。不同客人之間空一行。品項名稱可以只打一部分、少字或打錯一兩個字，下方會寫出對到哪個商品；對到好幾個時可以直接選。</p><div class="row" id="op-ir"><button class="btn sm" data-act="op-img">📷 選擇截圖</button><input type="file" id="op-f" accept="image/*" multiple hidden><span class="note" id="op-st" style="margin:0" role="status"></span></div><textarea class="in" id="op-t" style="min-height:140px;font-family:inherit;font-size:16px" placeholder="阿緒&#10;麵包吉*1&#10;小八*2&#10;可均分境內：是"></textarea><div id="op-pv"></div></div><footer class="sf"><span class="sp"></span><button class="btn" data-act="close">取消</button><button class="btn pri" data-act="op-ok" disabled>加入</button></footer>`,'paste');opPreview();setTimeout(()=>$('#op-t')?.focus(),30)}
  else if(a==='th-open'&&g){draft={k:'th',gid:g.id,url:(g.thr&&g.thr.url)||'',rows:null,err:'',busy:false};thShow(g);if(draft.url)thLoad(g)}
  else if(a==='th-seen'&&g&&draft&&draft.k==='th'){const ids=(draft.rows||[]).map(r=>r.id);g.thr={...(g.thr||{}),url:draft.url,seen:[...new Set([...((g.thr&&g.thr.seen)||[]),...ids])].slice(-800)};delete THNEW[g.id];hide();touch(g,0);toast('留言都標為已看過了')}
@@ -2413,7 +2424,7 @@ document.addEventListener('click',e=>{
  else if(a==='vchip'){const v=t.dataset.v,cur=splitV(ui.sv||'');ui.sv=(cur.includes(v)?cur.filter(x=>x!==v):[...cur,v]).join(' ');render()}
  else if(a==='add-series'&&g){const sn=(ui.sn||'').trim(),vs=splitV(ui.sv||''),sel=$('#sn-cat').value,jpy=num(ui.sj);if(!sn||!vs.length)return;
   for(const v of vs){const name=sn+' '+v;(g.items=g.items||[]).push({id:uid('i'),series:sn,name,jpy,pack:num(ST.pack),ship:shipFor(name,sel),dom:0,tax:0,extra:0,price:0,auto:true,cq:[]})}
-  ui.sv='';ui.sn='';ui.sj='';touch(g,0);toast(`已建立「${sn}」${vs.length} 款`)}
+  ui.sv='';ui.sn='';ui.sj='';$('#sn-cat').value='auto';touch(g,0);toast(`已建立「${sn}」${vs.length} 款`)}
  else if(a==='add-variant'&&g){const k=t.dataset.k;draft={k};show(`${shead('「'+esc(k)+'」加款式')}<div class="sb"><label class="f">款式（用空白或頓號分開）<input class="in" id="av-v" placeholder="例：古本 栗子"></label>${commonVariants().length?`<div class="vchips">${commonVariants().map(v=>`<button data-act="avchip" data-v="${esc(v)}">${esc(v)}</button>`).join('')}</div>`:''}<p class="note xi" style="margin:0">日幣、運費、包裝、團價會照這個系列的第一款。</p></div><footer class="sf"><span class="sp"></span><button class="btn" data-act="close">取消</button><button class="btn pri" data-act="av-ok">加入</button></footer>`,'variant');setTimeout(()=>$('#av-v')?.focus(),30)}
  else if(a==='avchip'){const el=$('#av-v'),cur=splitV(el.value),v=t.dataset.v;el.value=(cur.includes(v)?cur.filter(x=>x!==v):[...cur,v]).join(' ');t.setAttribute('aria-pressed',String(!cur.includes(v)))}
  else if(a==='av-ok'&&g){const k=draft.k,vs=splitV($('#av-v').value),base=(g.items||[]).find(it=>seriesOf(it)===k);if(!vs.length||!base)return;let at=g.items.lastIndexOf([...g.items].reverse().find(it=>seriesOf(it)===k));
@@ -2518,7 +2529,7 @@ document.addEventListener('click',e=>{
  else if(a==='fw-add'){const L=FW(),id=uid('f');L.push({id,label:'集運 '+(L.length+1),name:'',tel:'',addr:''});if(!ST.fwdDef)ST.fwdDef=id;fwdSync();saveS(0);render();setTimeout(()=>{const e=document.querySelectorAll('[data-fk=label]');e[e.length-1]?.focus()},30)}
  else if(a==='fw-del'){const i=+t.dataset.i,L=FW(),x=L[i];if(!x)return;const wasDef=ST.fwdDef;L.splice(i,1);if(ST.fwdDef===x.id)ST.fwdDef=L[0]?.id||'';fwdSync();saveS(0);render();toast('已刪除「'+(x.label||'集運')+'」',()=>{FW().splice(i,0,x);ST.fwdDef=wasDef;fwdSync();saveS(0);render()})}
  else if(a==='backup')copy(JSON.stringify({app:'daigou-v2',settings:ST,customers:CU,groups:[...G.values()],shiplog:SL}),'完整備份已複製，請貼到記事本或雲端硬碟保存');
- else if(a==='restore'){try{const d=JSON.parse($('#rest').value);if(d.settings){ST={...plain(DEF),...d.settings};saveS(0)}if(d.customers){CU={...CU,...d.customers};saveC(0)}if(Array.isArray(d.shiplog)){SL=d.shiplog;saveL(0)}let n=0;for(const g2 of d.groups||[])if(g2&&g2.id){G.set(g2.id,g2);saveG(g2,0);n++}render();toast('已還原 '+n+' 團')}catch(err){toast('備份格式不正確')}}
+ else if(a==='restore'){try{const d=JSON.parse($('#rest').value);if(d.settings){ST={...plain(DEF),...d.settings};saveS(0)}if(d.customers){CU={...CU,...d.customers};saveC(0)}if(Array.isArray(d.shiplog)){SL=d.shiplog;saveL(0)}let n=0;for(const g2 of d.groups||[])if(g2&&g2.id){G.set(g2.id,g2);saveG(g2,0);n++}$('#rest').value='';render();toast('已還原 '+n+' 團')}catch(err){toast('備份格式不正確')}}
 });
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='th-u'&&draft&&draft.k==='th'){e.preventDefault();const g=curG();if(g)thLoad(g);return}});
 document.addEventListener('keydown',e=>{
@@ -2616,7 +2627,7 @@ let lastG='',nextTab='';window.addEventListener('hashchange',()=>{if(modal)hide(
 try{ui.skipDup=JSON.parse(localStorage.getItem('daigou-skipdup')||'[]')}catch(e){}
 if(loadCache()){ready=true;hadCache=true}render();connect();
 async function fxAuto(){try{const r=await fetch('fx.json?d='+today(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
- if(!j||!j.fx||!j.day||j.day===ST.fxDay)return;ST.fx={...(ST.fx||DEF.fx),...j.fx};ST.fxAt=j.at;ST.fxDay=j.day;const c=ST.cur||'JPY';if(num(ST.fx[c]))ST.rate=num(ST.fx[c]);saveS(0);render()}catch(e){}}
+ if(!j||!j.fx||!j.day||j.day===ST.fxDay)return;ST.fx={...(ST.fx||DEF.fx),...j.fx};ST.fxAt=j.at;ST.fxDay=j.day;const c=ST.cur||'JPY';if(num(ST.fx[c]))ST.rate=num(ST.fx[c]);saveS(0);renderBg()}catch(e){}}
 let fxTry=0;const fxTimer=setInterval(()=>{if(++fxTry>80){clearInterval(fxTimer);return}if(ready&&autoOK()){clearInterval(fxTimer);fxAuto()}},1500);
 let thTry=0;const thTimer=setInterval(()=>{if(++thTry>80){clearInterval(thTimer);return}if(ready&&autoOK()&&thSrc()){clearInterval(thTimer);thStatus();setInterval(thStatus,10*60*1000)}},1500);
 let mailTry=0;const mailTimer=setInterval(()=>{if(++mailTry>80){clearInterval(mailTimer);return}if(ready&&autoOK()&&mailOn()){clearInterval(mailTimer);mailSync(true)}},1500);
