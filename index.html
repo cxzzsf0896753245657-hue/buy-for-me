@@ -2249,7 +2249,14 @@ function custModal(cid){
  draft={cid,orig:CU[cid]?plain(CU[cid]):null};
 }
 function mergeCust(cid,other){
- for(const g2 of G.values()){const ob=(g2.buyers||[]).find(b=>b.cid===other);if(!ob)continue;const mb=g2.buyers.find(b=>b.cid===cid);if(mb){mb.q=mb.q||{};for(const k in ob.q||{})mb.q[k]=num(mb.q[k])+num(ob.q[k]);mb.paid=num(mb.paid)+num(ob.paid);mb.note=[mb.note,ob.note].filter(Boolean).join(' ');g2.buyers=g2.buyers.filter(b=>b!==ob)}else ob.cid=cid;saveG(g2,0)}
+ for(const g2 of G.values()){const ob=(g2.buyers||[]).find(b=>b.cid===other);if(!ob)continue;const mb=g2.buyers.find(b=>b.cid===cid);if(mb){mb.q=mb.q||{};
+  // 原本要的數量（實際買到用）、標 0 的品項、賣貨便訂單也一起併過來
+  for(const k of new Set([...Object.keys(mb.req||{}),...Object.keys(ob.req||{})])){const w=b=>b.req&&b.req[k]!=null?num(b.req[k]):num((b.q||{})[k]);(mb.req=mb.req||{})[k]=w(mb)+w(ob)}
+  for(const f of ['z','zg'])if(ob[f])mb[f]={...ob[f],...(mb[f]||{})};if(ob.ms&&ob.ms.no&&msFree(mb))for(const f of ['ms','pickAuto','paidAuto'])if(ob[f])mb[f]=ob[f];if(ob.msManual)mb.msManual=true;
+  for(const k in ob.q||{})mb.q[k]=num(mb.q[k])+num(ob.q[k]);mb.paid=num(mb.paid)+num(ob.paid);mb.note=[mb.note,ob.note].filter(Boolean).join(' ');g2.buyers=g2.buyers.filter(b=>b!==ob);for(const f of ['z','zg'])if(mb[f])for(const k in mb.q)if(num(mb.q[k]))delete mb[f][k]}else ob.cid=cid;
+  for(const f of ['msSpec','msEdit'])if(g2[f]&&g2[f][other]!==undefined){if(!mb)g2[f][cid]=g2[f][other];delete g2[f][other]}
+  if(Array.isArray(g2.bOrder))g2.bOrder=mb?g2.bOrder.filter(x=>x!==other):g2.bOrder.map(x=>x===other?cid:x);
+  saveG(g2,0)}
  const k=CU[cid],o=CU[other];if(k&&o){if(!k.contact)k.contact=o.contact;if(!k.url)k.url=o.url;if(!k.channel)k.channel=o.channel;if(o.note&&!String(k.note).includes(o.note))k.note=[k.note,o.note].filter(Boolean).join(' ')}
  delete CU[other];saveC(0);
 }
