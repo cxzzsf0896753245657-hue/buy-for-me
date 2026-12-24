@@ -766,7 +766,7 @@ a{color:var(--blu)}
 .err{color:var(--red);font-size:14px;font-weight:600;margin:0}
 @media(max-width:700px){.ov{padding:0}.sheet{border-radius:0;min-height:100%}}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 12px 10px 18px;border-radius:12px;display:flex;gap:12px;align-items:center;z-index:60;font-size:15px;max-width:calc(100% - 32px)}
-.toast[hidden]{display:none}
+.toast[hidden]{display:none}.toast{width:max-content;box-sizing:border-box}.toast button{white-space:nowrap;flex:none}
 .toast button{background:none;border:1px solid color-mix(in srgb,var(--bg) 40%,transparent);color:var(--bg);border-radius:8px;min-height:36px;padding:0 12px;cursor:pointer;font-weight:700}
 @media(max-width:759px){.toast{bottom:96px}}
 #sheet textarea.ptx,.set textarea.ptx{overflow:hidden;resize:none}
@@ -1537,7 +1537,7 @@ function thShow(g){const d=draft,inGrp=r=>!!(r.cid&&(g.buyers||[]).some(b=>b.cid
   if(r.del)return `<li class="thr done seen"><div class="th-hr"><span class="th-h"><b>${esc(r.name)}</b><small>@${esc(r.user)} · 已刪除</small></span><button class="btn sm" data-act="th-undel" data-id="${esc(r.id)}">還原</button></div><details class="th-raw"><summary>原始留言</summary><pre>${esc(r.text)}</pre></details></li>`;
   return `<li class="thr${L?' done':''}${!r.fresh||L?' seen':''}${r.on?' on':''}"><div class="th-hr"><label class="th-h">${L?'<span class="th-nb"></span>':`<input type="checkbox" data-thon="${esc(r.id)}" ${r.on?'checked':''}>`}<b>${esc(r.name)}</b>${r.fresh&&!L?'<span class="th-new">新</span>':''}<small>@${esc(r.user)}${r.time?' · '+esc(String(r.time).slice(5,16).replace('T',' ')):''}</small></label><button class="btn sm" data-act="th-del" data-id="${esc(r.id)}" aria-label="刪除 ${esc(r.name)} 的留言" title="從清單移除，之後讀取也不會再出現；可在「顯示已刪除」裡還原">刪除</button></div>
   <div class="th-m"><span class="th-c">${r.done?'已加入過':c?(inG?'已在這團':'老客人'+(c.channel?'・'+esc(c.channel):'')):'新客人，會建立客人資料（來源 Threads）'}</span>${r.split===false?'<span class="th-c">不均分境內運</span>':''}${r.hidden?'<span class="th-c">已隱藏的留言</span>':''}</div>
-  ${r.items.length?`<ul class="th-i">${r.items.map(x=>`<li><span>${esc(x.it.name)}${x.src?` <small class="mut">（留言寫「${esc(x.src)}」）</small>`:''}</span><b class="n">× ${x.q}</b></li>`).join('')}</ul>`:'<p class="th-bad">沒有認出品項</p>'}
+  ${r.items.length?`<ul class="th-i">${r.items.map(x=>`<li><span>${esc(x.it.name)}${x.src&&!imNorm(x.it.name).includes(imNorm(x.src))?` <small class="mut">（留言寫「${esc(x.src)}」）</small>`:''}</span><b class="n">× ${x.q}</b></li>`).join('')}</ul>`:'<p class="th-bad">沒有認出品項</p>'}
   ${r.bad.length?`<p class="th-bad">${r.bad.map(esc).join('<br>')}</p>`:''}
   <details class="th-raw"><summary>原始留言</summary><pre>${esc(r.text)}</pre></details></li>`};
  show(`${shead('從 Threads 帶入')}<div class="sb bo">
