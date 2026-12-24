@@ -1037,6 +1037,10 @@ function locGet(p){if(p.startsWith('groups/')){const g=G.get(p.slice(7));return 
  if(p==='app/customers')return{m:plain(CU)};if(p==='app/settings')return plain(ST);if(p==='app/shiplog')return{v:plain(SL)}}
 function locSet(p,d){if(p.startsWith('groups/')){const id=p.slice(7);if(d)G.set(id,{...plain(d),id});else G.delete(id)}
  else if(p==='app/customers')CU=(d&&isO(d.m))?plain(d.m):{};else if(p==='app/settings')ST={...plain(DEF),...plain(d||{})};else if(p==='app/shiplog')SL=(d&&Array.isArray(d.v))?plain(d.v):[]}
+// 合併了別台的修改之後：重新自動分車（兩台各自分車的結果合在一起可能對不上需求），並更新公開頁
+function rederive(p){if(!p.startsWith('groups/'))return;const g=G.get(p.slice(7));if(!g)return;
+ const k=()=>skey([g.carts||[],(g.items||[]).map(it=>[it.cq||[],it.cz||[]])]),before=k();
+ try{autoCart(g)}catch(e){return}if(k()!==before)saveG(g,0);else pubQ(g)}
 function forget(p){clearTimeout(pending.get(p)?.t);pending.delete(p);dirty.delete(p);BASE.delete(p);keepDirty()}
 // 雲端的版本進來時：這台沒有未送出的修改就直接用雲端的；有的話就合併
 function applyRemote(p,rem){
@@ -1047,7 +1051,7 @@ function applyRemote(p,rem){
  BASE.set(p,plain(rem));if(busy)keepDirty();
  if(!busy){if(loc===undefined||!deq(loc,rem)){locSet(p,rem);return true}return false}
  if(base!==undefined&&deq(base,rem))return false;
- const m=loc===undefined?rem:mergeIn(base,loc,rem);if(!deq(m,loc)){locSet(p,m);return true}return false}
+ const m=loc===undefined?rem:mergeIn(base,loc,rem);if(!deq(m,loc)){locSet(p,m);if(loc!==undefined&&!deq(m,rem))rederive(p);return true}return false}
 let dirtyT=0;function resync(){clearTimeout(dirtyT);if(!db||!dirty.size)return;for(const p of [...dirty]){if(pending.has(p))continue;if(p.startsWith('groups/')){const g=G.get(p.slice(7));if(g)saveG(g,0);else forget(p)}else if(p==='app/customers')saveC(0);else if(p==='app/settings')saveS(0);else if(p==='app/shiplog')saveL(0);else{dirty.delete(p);keepDirty()}}}
 function cache(){try{localStorage.setItem(LK,JSON.stringify({g:[...G.values()],c:CU,s:ST,l:SL}))}catch(e){}}
 function loadCache(){try{const d=JSON.parse(localStorage.getItem(LK)||'null');if(d){G=new Map((d.g||[]).map(x=>[x.id,x]));CU=d.c||{};ST={...plain(DEF),...(d.s||{})};SL=d.l||[];baseFromCache();return true}}catch(e){}return false}
@@ -1068,7 +1072,8 @@ async function push(p){
   out=mergeIn(base,loc,rem);if(deq(out,rem))return undefined;DIAG.merged=(DIAG.merged||0)+1;return out});
  if(out===null){locSet(p,null);forget(p);later();toast('這一團已在別台裝置刪除');return}
  BASE.set(p,plain(out));const cur=locGet(p);
- if(cur!==undefined&&!deq(cur,out)){locSet(p,deq(cur,loc)?out:merge3(loc,cur,out));later()}}
+ if(cur!==undefined&&!deq(cur,out)){locSet(p,deq(cur,loc)?out:merge3(loc,cur,out));later()}
+ if(!deq(out,loc))rederive(p)}
 function save(path,getObj,delay){
  cache();dirty.add(path);keepDirty();if(!db)return;
  clearTimeout(pending.get(path)?.t);
