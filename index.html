@@ -1116,15 +1116,17 @@ const pubLink=()=>PUB?location.origin+location.pathname.replace(/[^/]*$/,'')+'vi
 function pubDoc(g){
  const s=gs(g),st=g.status||'收單中',C=g.carts||[],live=st==='收單中'||!C.length;
  let n,used;
- if(live){const p=cartPlan(g,s);n=Math.max(1,p.n);used=(it,ci)=>{const x=p.plan.get(it.id);if(!x)return 0;const j=ci-x.st;return j<0?0:(x.parts[j]||0)}}
+ // 收單中但已經有車下單或手動分過車：照帳本實際的分車顯示（數量都對得上時），已下單的車不再顯示名額
+ const real=live&&C.length>0&&(g.manCart||C.some(cartLocked))&&(g.items||[]).every(it=>(it.cq||[]).slice(0,C.length).reduce((a,x)=>a+num(x),0)===(s.dem[it.id]||0)),shut=ci=>real&&!!(C[ci]&&(C[ci].done||C[ci].ord));
+ if(live&&!real){const p=cartPlan(g,s);n=Math.max(1,p.n);used=(it,ci)=>{const x=p.plan.get(it.id);if(!x)return 0;const j=ci-x.st;return j<0?0:(x.parts[j]||0)}}
  else{n=C.length;used=(it,ci)=>Math.max(0,Math.round(num((it.cq||[])[ci])))}
  const PR=it=>Math.round(num(s.P[it.id]?.price))||0,carts=[],thr=filled(g.freeOver)&&num(g.freeOver)>0?num(g.freeOver):null;
  for(let ci=0;ci<n;ci++){const rows=[];let tot=0;
   for(const [ser,list] of serMap({items:byName(g.items)})){
-   for(const it of list.filter(x=>!modeOf(x))){const u=used(it,ci);tot+=u;rows.push({t:String(it.name||''),u,c:limOf(g,it),p:PR(it)})}
+   for(const it of list.filter(x=>!modeOf(x))){const u=used(it,ci);tot+=u;rows.push({t:String(it.name||''),u,c:shut(ci)?u:limOf(g,it),p:PR(it)})}
    const modes=[...new Set(list.map(modeOf).filter(Boolean))],pick=modes.filter(m=>list.some(it=>modeOf(it)===m&&used(it,ci)>0));
    for(const m of modes){const inm=list.filter(it=>modeOf(it)===m),u=inm.reduce((a,it)=>a+used(it,ci),0);tot+=u;
-    rows.push({t:String(ser)+' '+m,u,c:modeLim(g,list,m),p:(a=>a.length>1?Math.min(...a)+'～'+Math.max(...a):a[0]||0)([...new Set(inm.map(PR))]),i:inm.length>1?inm.map(it=>variantOf(it)||String(it.name||'')).join('、'):'',x:pick.length&&!pick.includes(m)?1:0})}}
+    rows.push({t:String(ser)+' '+m,u,c:shut(ci)?u:modeLim(g,list,m),p:(a=>a.length>1?Math.min(...a)+'～'+Math.max(...a):a[0]||0)([...new Set(inm.map(PR))]),i:inm.length>1?inm.map(it=>variantOf(it)||String(it.name||'')).join('、'):'',x:pick.length&&!pick.includes(m)?1:0})}}
   // 免運：這車的官網金額有沒有到門檻（只放有沒有到和還差多少）
   let jy=0;for(const it of g.items||[])jy+=used(it,ci)*num(it.jpy);
   const fo=thr!==null&&tot>0?jy>=thr:null;
