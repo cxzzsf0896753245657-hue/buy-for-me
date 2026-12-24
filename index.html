@@ -1047,7 +1047,11 @@ function applyRemote(p,rem){
  const m=loc===undefined?rem:mergeIn(base,loc,rem);if(!deq(m,loc)){locSet(p,m);return true}return false}
 let dirtyT=0;function resync(){clearTimeout(dirtyT);if(!db||!dirty.size)return;for(const p of [...dirty]){if(pending.has(p))continue;if(p.startsWith('groups/')){const g=G.get(p.slice(7));if(g)saveG(g,0);else forget(p)}else if(p==='app/customers')saveC(0);else if(p==='app/settings')saveS(0);else if(p==='app/shiplog')saveL(0);else{dirty.delete(p);keepDirty()}}}
 function cache(){try{localStorage.setItem(LK,JSON.stringify({g:[...G.values()],c:CU,s:ST,l:SL}))}catch(e){}}
-function loadCache(){try{const d=JSON.parse(localStorage.getItem(LK)||'null');if(d){G=new Map((d.g||[]).map(x=>[x.id,x]));CU=d.c||{};ST={...plain(DEF),...(d.s||{})};SL=d.l||[];return true}}catch(e){}return false}
+function loadCache(){try{const d=JSON.parse(localStorage.getItem(LK)||'null');if(d){G=new Map((d.g||[]).map(x=>[x.id,x]));CU=d.c||{};ST={...plain(DEF),...(d.s||{})};SL=d.l||[];baseFromCache();return true}}catch(e){}return false}
+// 沒有待上傳修改的資料，快取裡的就是上次從雲端拿到的版本，拿來當合併的共同舊版。
+// 不這樣做的話，打開 App 後雲端資料還沒回來前改的東西，會被當成舊資料、被雲端的值蓋掉
+function baseFromCache(){const ps=[...[...G.keys()].map(id=>'groups/'+id),'app/customers','app/settings','app/shiplog'];
+ for(const p of ps)if(!BASE.has(p)&&!dirty.has(p)){const v=locGet(p);if(v!==undefined)BASE.set(p,v)}}
 function chain(path,fn){const p=(chains.get(path)||Promise.resolve()).then(fn);chains.set(path,p.catch(()=>{}));return p}
 const offErr=e=>{const c=e&&e.code||'',m=String(e&&e.message||'');return !navigator.onLine||c==='unavailable'||c==='deadline-exceeded'||/offline|network|離線/i.test(m)};
 let rndT=0;const later=()=>{clearTimeout(rndT);rndT=setTimeout(()=>{cache();render()},0)};
