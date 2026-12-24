@@ -1195,7 +1195,11 @@ function fbLogin(){return new Promise(resolve=>{
  let done=false;
  $('#lg-skip').onclick=()=>{if(done)return;done=true;$('#login').hidden=true;resolve(null)};
  auth.onAuthStateChanged(u=>{
-  if(u){PUB={fs,uid:u.uid};DIAG.user=u.email||u.displayName||u.uid;DIAG.uid=u.uid;DIAG.provider=((u.providerData||[])[0]||{}).providerId||'';$('#login').hidden=true;document.body.style.overflow='';if(!done){done=true;const b='users/'+u.uid+'/';resolve(fbWrap(fs,b))}}
+  if(u){const UK=LK+'-uid',was=localStorage.getItem(UK);
+   // 換成另一個帳號登入：上一個帳號留在這台的資料和還沒送出的修改，不要合併進這個帳號
+   if(was&&was!==u.uid){for(const x of pending.values())clearTimeout(x.t);pending.clear();dirty.clear();BASE.clear();keepDirty();G=new Map();CU={};ST=plain(DEF);SL=[];hadCache=false;try{localStorage.removeItem(LK)}catch(e){}render()}
+   try{localStorage.setItem(UK,u.uid)}catch(e){}
+   PUB={fs,uid:u.uid};DIAG.user=u.email||u.displayName||u.uid;DIAG.uid=u.uid;DIAG.provider=((u.providerData||[])[0]||{}).providerId||'';$('#login').hidden=true;document.body.style.overflow='';if(!done){done=true;const b='users/'+u.uid+'/';resolve(fbWrap(fs,b))}}
   else{if(done){location.reload();return}setSync('','請先登入');$('#login').hidden=false;setTimeout(()=>$('#lg-e')?.focus(),30)}})
 })}
 let hadCache=false,subs=[],subT=0,liveSince=0;
