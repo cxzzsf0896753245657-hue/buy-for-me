@@ -1568,22 +1568,35 @@ function itemMatch(its,text,strict){const k=imNorm(text);if(!k)return{};
  if(!S.length)return{};if(S[0].v===100)return{it:S[0].it,exact:true};
  const top=S.filter(x=>x.v>=S[0].v-4);if(top.length===1)return{it:S[0].it};
  return{amb:S.filter(x=>x.v>=S[0].v-12).slice(0,6).map(x=>x.it)}}
+// 喊單的數量寫法：*2、x2、+2、全形數字、2隻、兩個…都認；看不懂的行要標出來，不能默默漏掉或當成 1 件
+const PQ_U='(?:隻|個|件|入|盒|組|套|張|包|份|條|支|本|款|顆|枚|片)',PQ_S=new RegExp('^(.*?)[\\s\\u3000]*[*＊xX×ｘＸ✕✖+＋][\\s\\u3000]*([\\d０-９]+)[\\s\\u3000]*'+PQ_U+'?$'),PQ_N=new RegExp('^(.*[^\\d０-９])([\\d０-９]{1,2})[\\s\\u3000]*'+PQ_U+'?$'),PQ_C=new RegExp('^(.*?)[\\s\\u3000]*([一二兩三四五六七八九十])[\\s\\u3000]*'+PQ_U+'$');
+const pqNum=t=>{const i='一二三四五六七八九十'.indexOf(t);return t==='兩'?2:i>=0?i+1:+String(t).normalize('NFKC')};
 function parseOrders(g,text){
  const its=g.items||[],nz=t=>String(t).replace(/[\s　]+/g,'').toLowerCase();
  const find=(t,strict)=>itemMatch(its,t,strict);
+ const itemish=t=>/[+＋*＊×][\s\u3000]*[\d０-９]|各[\s\u3000]*[\d０-９]|[\d０-９][\s\u3000]*(?:隻|個|件|張)/.test(t);
  const out=[];let cur=null,gap=true,ln=-1;
- for(const raw of String(text).split(/\n/)){const l=raw.trim();ln++;
+ // 一行寫好幾個品項（小八*2、兔兔*1）：每一段都有數量時拆開來看
+ const cut=l=>{for(const re of [/[、,，;；/／]+/,/[\s\u3000]+/]){const p=l.split(re).map(x=>x.trim()).filter(Boolean);if(p.length>1&&p.every(x=>{const m=x.match(PQ_S);return m&&m[1].trim()}))return p}return[l]};
+ const rows=[];String(text).split(/\n/).forEach((r,i)=>{const t=r.trim(),l=/^(.*(?:[\d０-９]|[一二兩三四五六七八九十])\s*[^\s，,。!！~～]?)[\s，,。.!！~～]*(?:謝謝|感謝|麻煩|辛苦)[^\d０-９]*$/.exec(t);for(const x of cut(l?l[1].trim():t))rows.push([x,i])});
+ for(const [l,li] of rows){ln=li;
   if(!l){gap=true;continue}
   if(/可均分/.test(l)){const v=l.split(/[:：]/).slice(1).join('');if(cur&&v){if(/否|不/.test(v))cur.split=false;else if(/是|可|好|ok|OK|Ok|[YyＹ]/.test(v))cur.split=true}continue}
   if(/境內|^【|^範例|^\[|喊單格式|^※|^📍/.test(l))continue;
-  const m=l.match(/^(.*?)[\s\u3000]*[*＊xX×][\s\u3000]*(\d+)\s*(隻|個|件|入|盒|組|套)?$/);
-  if(m&&m[1].trim()){if(!cur){cur={name:'',items:[],bad:[]};out.push(cur)}
-   gap=false;const f=find(m[1]);if(f.it)cur.items.push({it:f.it,q:+m[2],src:f.exact?'':m[1].trim()});else if(f.amb){cur.amb=cur.amb||[];cur.amb.push({ln,txt:m[1].trim(),q:+m[2],c:f.amb});cur.bad.push(l+'（符合多個品項）')}else cur.bad.push(l+'（找不到品項）');continue}
+  const m=l.match(PQ_S),plus=m&&/[+＋][\s\u3000]*[\d０-９]+[^+＋]*$/.test(l);
+  if(m&&m[1].trim()&&!(plus&&!cur&&!(f=>f.it||f.amb)(find(m[1])))){if(!cur){cur={name:'',items:[],bad:[]};out.push(cur)}
+   gap=false;const f=find(m[1]);if(f.it)cur.items.push({it:f.it,q:pqNum(m[2]),src:f.exact?'':m[1].trim()});else if(f.amb){cur.amb=cur.amb||[];cur.amb.push({ln,txt:m[1].trim(),q:pqNum(m[2]),c:f.amb});cur.bad.push(l+'（符合多個品項）')}else cur.bad.push(l+'（找不到品項）');continue}
   const m2=l.match(/^(.*?)[\s\u3000]+(\d+)\s*(隻|個|件|入|盒|組|套)?$/);
   if(m2&&cur&&!gap){const f2=find(m2[1]);if(f2.it){cur.items.push({it:f2.it,q:+m2[2],src:f2.exact?'':m2[1].trim()});continue}}
-  const f=find(l,true);gap=false;
+  if(cur&&!gap){const f0=find(l,true);   // 沒有乘號：「小八2隻」「小八兩個」
+   if(!(f0.it&&imNorm(f0.it.name).includes(imNorm(l)))){const m3=l.match(PQ_N)||l.match(PQ_C),f3=m3&&find(m3[1],true);
+    if(f3&&f3.it){cur.items.push({it:f3.it,q:pqNum(m3[2]),src:f3.exact?'':m3[1].trim()});continue}
+    if(f0.it&&/[\d０-９]/.test(l)){cur.bad.push(l+'（看不出數量，沒有加入）');continue}}}
+  const f=find(l,true),st=gap;gap=false;
   if(f.it&&cur&&!(findCust(l)&&nz(f.it.name)!==nz(l))){cur.items.push({it:f.it,q:1,src:f.exact?'':l});continue}
-  cur={name:l.replace(/^(暱稱|名稱|ID)[:：\s]*/,'').trim(),items:[],bad:[]};out.push(cur)}
+  cur={name:l.replace(/^(暱稱|名稱|ID)[:：\s]*/,'').trim(),items:[],bad:[],st};out.push(cur)}
+ // 接在品項後面、像是有寫數量卻對不到品項的行：算在前一位客人底下提醒
+ for(let i=out.length-1;i>0;i--){const c=out[i];if(!c.st&&/[\d０-９]/.test(c.name)&&itemish(c.name)){if(!c.items.length&&!c.bad.length)out[i-1].bad.push(c.name+'（看不懂，沒有加入）')}}
  return out.filter(c=>c.items.length||c.bad.length)
 }
 let opBusy=false,ocrLib=null;
