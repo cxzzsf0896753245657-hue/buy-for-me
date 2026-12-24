@@ -1027,9 +1027,9 @@ function mergeArr(b,l,r){
  const flat=a=>a.every(x=>typeof x==='string'||Array.isArray(x));
  if(flat(l)&&flat(r)){const kb=new Set(b.map(skey)),kr=new Set(r.map(skey)),out=l.filter(x=>!(kb.has(skey(x))&&!kr.has(skey(x)))),ko=new Set(out.map(skey));
   for(const x of r){const k=skey(x);if(!kb.has(k)&&!ko.has(k)){out.push(x);ko.add(k)}}return out}
- // 只有一邊在後面加了東西（例如另一台新增一車，或每車數量多一格）：前面的逐格合併，新加的照留
- if(b.length===l.length&&r.length>b.length)return[...l.map((x,i)=>merge3(b[i],x,r[i])),...r.slice(b.length)];
- if(b.length===r.length&&l.length>b.length)return l.map((x,i)=>i<b.length?merge3(b[i],x,r[i]):x);
+ // 在後面加了東西（例如另一台新增一車，或每車數量多一格）：前面的逐格合併，新加的照留
+ // 兩邊都有加（各加一車）也一樣逐格合併，才不會丟掉另一台在前面幾車填的訂單編號、運費
+ if(l.length>=b.length&&r.length>=b.length)return Array.from({length:Math.max(l.length,r.length)},(_,i)=>i>=l.length?r[i]:i>=r.length?l[i]:merge3(b[i],l[i],r[i]));
  return l}
 // 不知道共同舊版時（例如舊版留下來沒送出的修改）：同一欄以雲端為準，只把這台新增的東西補進去，避免舊資料蓋掉新資料
 const mergeIn=(base,loc,rem)=>base===undefined?merge3(undefined,rem,loc):merge3(base,loc,rem);
