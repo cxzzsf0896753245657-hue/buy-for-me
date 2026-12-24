@@ -1579,7 +1579,9 @@ function parseOrders(g,text){
  const itemish=t=>/[+＋*＊×][\s\u3000]*[\d０-９]|各[\s\u3000]*[\d０-９]|[\d０-９][\s\u3000]*(?:隻|個|件|張)/.test(t);
  const out=[];let cur=null,gap=true,ln=-1;
  // 一行寫好幾個品項（小八*2、兔兔*1）：每一段都有數量時拆開來看
- const cut=l=>{for(const re of [/[、,，;；/／]+/,/[\s\u3000]+/]){const p=l.split(re).map(x=>x.trim()).filter(Boolean);if(p.length>1&&p.every(x=>{const m=x.match(PQ_S);return m&&m[1].trim()}))return p}return[l]};
+ const cut=l=>{if(!l||find(l,true).exact)return[l];{const a=l.match(/^(.+?)[\s，,（(]*(可均分.*)$/);if(a&&PQ_S.test(a[1]))return[a[1],a[2]]}
+  {const p=l.split(/[、,，;；/／]+/).map(x=>x.trim()).filter(Boolean);if(p.length>1&&p.every(x=>find(x,true).it))return p}
+  for(const re of [/[、,，;；/／]+/,/[\s\u3000]+/]){const p=l.split(re).map(x=>x.trim()).filter(Boolean);if(p.length>1&&p.every(x=>{const m=x.match(PQ_S);return m&&m[1].trim()}))return p}return[l]};
  const rows=[];String(text).split(/\n/).forEach((r,i)=>{const t=r.trim(),l=/^(.*(?:[\d０-９]|[一二兩三四五六七八九十])\s*[^\s，,。!！~～]?)[\s，,。.!！~～]*(?:謝謝|感謝|麻煩|辛苦)[^\d０-９]*$/.exec(t);for(const x of cut(l?l[1].trim():t))rows.push([x,i])});
  for(const [l,li] of rows){ln=li;
   if(!l){gap=true;continue}
