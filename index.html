@@ -1843,11 +1843,11 @@ function msExport(g){
  <footer class="sf"><span class="sp"></span><button class="btn" data-act="close">取消</button><button class="btn pri" data-act="mx-ok">下載上架檔</button></footer>`,'msx');
  draft={gid:g.id,rows}}
 // 用賣貨便官方範本檔當底（myship-template.b64.txt＝官方 .xlsm 的 base64，artifact 不能直接放 .xlsm）：所有格式、按鈕、巨集、說明頁原封不動，只把商品填進「單規格商品匯入」第 7 列起
-// 官方範例那列「襯衫」會被換掉（不換的話上傳會多出一個襯衫商品）；填寫說明頁裡的範例保留
+// 單規格、雙規格兩頁的官方範例「襯衫」都會拿掉（留著的話上傳會多出一個襯衫商品）；填寫說明頁裡的範例保留
 function loadZip(){if(window.JSZip)return Promise.resolve();return new Promise((ok,no)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js';sc.onload=()=>ok();sc.onerror=()=>no(new Error('載不到產生檔案的工具，請確認網路'));document.head.appendChild(sc)})}
 async function msTplFile(name,desc,rows){
  await loadZip();const r=await fetch('myship-template.b64.txt',{cache:'no-cache'});if(!r.ok)throw new Error('讀不到賣貨便範本檔');
- const zip=await JSZip.loadAsync((await r.text()).trim(),{base64:true}),SP='xl/worksheets/sheet1.xml',SS='xl/sharedStrings.xml';
+ const zip=await JSZip.loadAsync((await r.text()).trim(),{base64:true}),SP='xl/worksheets/sheet1.xml',SP2='xl/worksheets/sheet2.xml',SS='xl/sharedStrings.xml';
  let sh=await zip.file(SP).async('string'),ss=await zip.file(SS).async('string');
  const x=t=>String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
  let uniq=+(ss.match(/uniqueCount="(\d+)"/)||[0,0])[1],cnt=+(ss.match(/ count="(\d+)"/)||[0,0])[1];const add=[];
@@ -1867,6 +1867,9 @@ async function msTplFile(name,desc,rows){
  // 規格欄加寬到放得下最長的規格，不讓 Excel 自動折行（折了之後規格和數量、價格就對不齊）
  {const w=t=>[...String(t)].reduce((a,c)=>a+(/[^\x00-\xff]/.test(c)?2:1.05),0),mx=Math.max(0,...rows.map(r=>w(r.spec))),cw=Math.max(17.140625,Math.ceil(mx*1.1)+3);
   sh=sh.replace(/<col min="4" max="4" width="[\d.]+"/,`<col min="4" max="4" width="${cw}"`)}
+ // 「雙規格商品匯入」用不到：範本第 7 列起的範例襯衫整列刪掉，不然會跟著一起上架；標題列、欄位格式和下拉選單保留
+ {let s2=await zip.file(SP2).async('string');const i=s2.indexOf('<row r="7"'),j=s2.indexOf('</sheetData>');if(j<0)throw new Error('範本檔格式不對');
+  if(i>=0)s2=s2.slice(0,i)+s2.slice(j);zip.file(SP2,s2.replace(/<dimension ref="A1:O\d+"\/>/,'<dimension ref="A1:O6"/>'))}
  zip.file(SP,sh);zip.file(SS,ss);
  const b64=await zip.generateAsync({type:'base64',compression:'DEFLATE'});return{b64,names}}
 async function saveB64(b64,name,mime){if(IS_APP&&CAP.Filesystem&&CAP.Share){const r=await CAP.Filesystem.writeFile({path:name,data:b64,directory:'CACHE'});
