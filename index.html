@@ -77,7 +77,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 body{padding-bottom:84px}
 }
 </style>
-<header class="top">
+<script>try{if(localStorage.getItem('daigou-nav')==='off')document.documentElement.classList.add('nav-off')}catch(e){}</script>
+<button class="navb" id="navb" type="button" aria-controls="nav" aria-expanded="true" aria-label="收起左側選單" title="收起左側選單"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+<header class="top" id="nav">
  <div class="bar">
   <div class="brand"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><rect x="3" y="4" width="22" height="20" rx="3" fill="var(--ink)"/><rect x="7" y="9" width="14" height="2.4" rx="1.2" fill="var(--yel)"/><rect x="7" y="14" width="10" height="2" rx="1" fill="var(--bg)"/><rect x="7" y="18" width="7" height="2" rx="1" fill="var(--bg)"/></svg><span>代購帳本</span></div>
   <button class="fab" data-act="new-group" title="開新團"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg><span>開新團</span></button>
@@ -661,6 +663,19 @@ a{color:var(--blu)}
  .sync{order:9;padding:8px 12px 0;border-top:1px solid var(--line);margin-top:6px}
  .sync span{display:inline}
 }
+/* 左側工具列可以收起來：收起後只留左上角的選單鈕，滑鼠移上去會暫時滑出來，按一下就固定展開 */
+.navb{display:none}
+@media(min-width:760px){
+ .navb{position:fixed;left:10px;top:12px;z-index:31;width:40px;height:40px;padding:0;border:0;border-radius:10px;background:transparent;color:var(--mut);display:grid;place-items:center;cursor:pointer}
+ .navb:hover{background:var(--pan);color:var(--ink)}
+ .nav-off body{padding-left:0}
+ .nav-off .wrap{padding-left:max(60px,2.4vw)}
+ .nav-off .top{transform:translateX(-101%);visibility:hidden;transition:transform .16s ease-in,visibility 0s .16s}
+ .nav-off.nav-peek .top{transform:none;visibility:visible;box-shadow:0 8px 28px rgba(0,0,0,.2);transition:transform .16s ease-out}
+ .nav-off:has(#sync.err) .navb::after{content:"";position:absolute;right:5px;top:5px;width:9px;height:9px;border-radius:50%;background:var(--red)}
+}
+@media(min-width:760px) and (max-width:1099px){.top{padding-top:60px;overflow-y:auto;overscroll-behavior:contain}html:not(.nav-off) .navb{left:24px}html:not(.nav-off) .navb:not(:hover){background:var(--bg)}}
+@media(min-width:1100px){.brand{padding:1px 8px 13px 46px}}
 @media(max-width:759px){
  .top{border-bottom:1px solid var(--line)}
  .top .tabs{border-top:1px solid var(--line);box-shadow:none}
@@ -1331,6 +1346,16 @@ function msLink(){const a=$('#ms-store');if(!a)return;if(msOk(ST.msUrl)){a.href=
 function msUrlForm(){show(`${shead('賣貨便賣場網址')}<div class="sb"><p class="note xi" style="margin:0">到賣貨便打開你的賣場「${esc(ST.msShop||'AF@日本帶回現貨/官方購入')}」，複製網址列的網址貼在這裡。之後點左側的「賣貨便」就會直接打開。</p><label class="f">賣場網址<input class="in" id="ms-url" type="url" inputmode="url" placeholder="https://myship.7-11.com.tw/…" value="${esc(ST.msUrl||'')}"></label><p class="err" id="ms-url-err" hidden>網址要以 https:// 開頭</p></div><footer class="sf"><span class="sp"></span><button class="btn" data-act="close">取消</button><button class="btn pri" data-act="ms-url-save">儲存</button></footer>`);setTimeout(()=>{const e=$('#ms-url');if(e)e.focus()},50)}
 function mxSticky(){const t=document.querySelector('#main .grid.mx');if(!t||!t.rows[0])return;const c=t.rows[0].cells,a=c[0].offsetWidth,b=c[1]?c[1].offsetWidth:0;t.style.setProperty('--mx1',a+'px');t.style.setProperty('--mx2',a+b+'px')}
 addEventListener('resize',()=>mxSticky());
+// 左側工具列收起／展開：只記在這台裝置，不會同步到別台
+{const H=document.documentElement,b=$('#navb'),nav=$('#nav');let tm=0;
+ const off=()=>H.classList.contains('nav-off'),peek=on=>{clearTimeout(tm);H.classList.toggle('nav-peek',on&&off())};
+ const lab=()=>{const t=off()?'展開左側選單':'收起左側選單';b.title=t;b.setAttribute('aria-label',t);b.setAttribute('aria-expanded',String(!off()))};
+ b.addEventListener('click',()=>{const o=!off();peek(false);H.classList.toggle('nav-off',o);try{localStorage.setItem('daigou-nav',o?'off':'on')}catch(e){}lab();dispatchEvent(new Event('resize'))});
+ const inn=e=>{if(e.pointerType==='mouse'&&off()){clearTimeout(tm);tm=setTimeout(()=>peek(true),120)}},out=e=>{if(e.pointerType!=='mouse')return;clearTimeout(tm);tm=setTimeout(()=>peek(false),200)};
+ for(const x of [b,nav]){x.addEventListener('pointerenter',inn);x.addEventListener('pointerleave',out)}
+ nav.addEventListener('click',e=>{if(e.target.closest('a,button'))peek(false)});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')peek(false)});
+ lab()}
 // 滑鼠滾輪在寬表格裡改成左右捲動；捲到頭再讓頁面上下捲
 document.addEventListener('wheel',e=>{if(e.ctrlKey||e.shiftKey||Math.abs(e.deltaX)>=Math.abs(e.deltaY))return;const w=e.target.closest&&e.target.closest('#main .tw');if(!w||!w.querySelector('.grid')||w.scrollWidth<=w.clientWidth+1)return;
  // 左邊固定的欄（品項、團價、需求）照常上下捲；右邊的資料格才把滾輪改成左右捲
