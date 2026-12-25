@@ -192,13 +192,13 @@ function who(g){const W=Array.isArray(g.buyers)?g.buyers.filter(x=>x&&Array.isAr
  const IP=new Map((g.items||[]).map(it=>[String(it.t),it.p])),ipr=t=>{const p=IP.get(t);return p===undefined||p===''||p===0?'':typeof p==='number'?'$'+p.toLocaleString():'$'+esc(p)};
  const cols=W.map(x=>{const m=new Map();for(const o of x.o){const k=String(o.t),e=m.get(k)||m.set(k,{q:0,c:new Map()}).get(k),c=num(o.c);e.q+=num(o.q);e.c.set(c,(e.c.get(c)||0)+num(o.q))}
   for(const o of x.o)if(o.z){const e=m.get(String(o.t));if(e)e.z=1}
-  return{n:String(x.n),m,tot:x.o.reduce((a,o)=>a+num(o.q),0),self:!!x.self,r:x.r,d:x.d}});
- const head=cols.map((c,j)=>`<th class="cc wh" data-w="${j}" title="${esc(c.n)}"><span>${esc(c.n)}</span></th>`).join('');
+  return{n:String(x.n),no:num(x.no),m,tot:x.o.reduce((a,o)=>a+num(o.q),0),self:!!x.self,r:x.r,d:x.d}});
+ const head=cols.map((c,j)=>`<th class="cc wh" data-w="${j}" title="${esc(c.n)}"><span>${esc(c.n)}</span>${c.no?`<small>第 ${c.no} 筆</small>`:''}</th>`).join('');
  const body=its.map(t=>`<tr><th class="it">${esc(t)}${ipr(t)?`<span class="wpr">${ipr(t)}</span>`:''}</th>${cols.map((c,j)=>{const e=c.m.get(t);if(!e)return `<td class="cc wv" data-w="${j}"></td>`;if(!e.q&&e.z)return `<td class="cc wv zero" data-w="${j}"><b>0</b></td>`;return `<td class="cc wv on" data-w="${j}"><b>${e.q}</b><small>${(L=>L.length>1?L.map(([k,q])=>car(k)+'×'+q).join('・'):car(L[0][0]))([...e.c].sort((a,b)=>(a[0]||1e9)-(b[0]||1e9)))}</small></td>`}).join('')}</tr>`).join('');
  const hasAmt=cols.some(c=>c.r!==undefined);
  const amt=hasAmt?`<tr class="wa"><th class="it">應付金額</th>${cols.map((c,j)=>`<td class="cc" data-w="${j}">${c.self?'<b>自留</b>':c.r!==undefined?`<b>NT$${num(c.r).toLocaleString()}</b>${num(c.d)>0?`<small>含二補 NT$${num(c.d).toLocaleString()}</small>`:''}`:''}</td>`).join('')}</tr>`:'';
  const foot=`<tr class="wt"><th class="it">合計</th>${cols.map((c,j)=>`<td class="cc" data-w="${j}"><b>${c.tot}</b></td>`).join('')}</tr>`;
- return `<div class="whd"><h3>參團名單<small>${W.length} 人</small></h3><input type="search" id="wq" placeholder="找自己的暱稱…" aria-label="搜尋暱稱" value="${esc(wq)}"></div>
+ return `<div class="whd"><h3>參團名單<small>${new Set(W.map(x=>String(x.n))).size} 人</small></h3><input type="search" id="wq" placeholder="找自己的暱稱…" aria-label="搜尋暱稱" value="${esc(wq)}"></div>
  <div class="mx"><table class="slots who"><thead><tr><th class="it">品項</th>${head}</tr>${amt}</thead><tbody>${body}${foot}</tbody></table><p class="none" hidden>沒有符合的暱稱</p></div>`}
 // 搜尋暱稱：只留下符合的客人那幾欄
 function whoFilter(){const q=wq.trim().toLowerCase(),t=document.querySelector('table.who');if(!t)return;
