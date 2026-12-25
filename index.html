@@ -823,9 +823,9 @@ a{color:var(--blu)}
 .grid:is(.items,.mx) tr.var:not(.bad)>td.bi{background:var(--sgb2)}
 .grid:is(.items,.mx) tbody tr.var:not(.bad):hover>td:not(.bp):not(.bc){background:var(--sgb2)}
 .grid:is(.items,.mx) tr.ser:not(.bad)>td:not(.bp):not(.bc):not(.bi){background:var(--bg)}
-.grid.items tr.ser td.st{text-align:left;white-space:nowrap}
+.grid.items tr.ser td.st{text-align:left;white-space:normal}
 .grid.items tr.ser td.st .cell.sn{text-align:left!important}
-@supports (field-sizing:content){.grid.items tr.ser td.st .cell.sn{width:auto;field-sizing:content;min-width:3em;max-width:12em}}
+@supports (field-sizing:content){.grid.items tr.ser td.st .cell.sn{width:auto;field-sizing:content;min-width:3em;max-width:min(12em,calc(100% - 42px))}}
 .grid:is(.items,.mx) tr.ser>td{border-top:2px solid color-mix(in srgb,var(--blu) 30%,var(--line))}
 .grid.items td.st .cell.nm,.grid.items tr.ser td.st .cell.sn{font-size:15px;font-weight:700;color:var(--ink)}
 .grid.items tr.var td.st .cell.nm{font-size:13px;font-weight:400;color:var(--mut)}
@@ -880,7 +880,8 @@ a{color:var(--blu)}
 .cs .cso small .in-g{color:var(--blu)}
 @media(max-width:640px){.tools{gap:8px 6px}.tools .tsep{display:none}.tools .btn[class]{padding:0 10px}}
 @media(max-width:700px){.sf.stk .bo-sum:not(:empty){flex:1 0 100%}}
-@media(max-width:520px){.grid.items tr.ser .cnt{display:none}.grid.items tr.ser .addv{margin-left:2px;padding:2px 6px;font-size:12px}.tbl.hot :is(th,td):nth-child(5),.tbl.hot :is(th,td):nth-child(3){display:none}}
+@media(max-width:1365px){.grid.items tr.ser .cnt{display:none}}
+@media(max-width:520px){.grid.items tr.ser .addv{margin-left:2px;padding:2px 6px;font-size:12px}.tbl.hot :is(th,td):nth-child(5),.tbl.hot :is(th,td):nth-child(3){display:none}}
 /* 手機的清單：客人名字和批次、來源、賣貨便狀態排成一行，不會擠成直的 */
 @media(max-width:640px){.stack td:first-child{flex-wrap:wrap;justify-content:flex-start;align-items:center;gap:2px 8px}.stack td[data-l="狀態"]{flex-wrap:wrap;justify-content:flex-end;gap:4px}.stack td[data-l="狀態"]::before{margin-inline-end:auto}.stack td[data-l="公開"]{width:auto}}
 
