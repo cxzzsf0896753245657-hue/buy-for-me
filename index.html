@@ -2055,31 +2055,52 @@ function myshipGroup(list){const by=new Map();
 // 賣貨便訂單信的商品名稱算不算這團：上架時的商品名稱，或團名裡的編號（例如 1219）有出現就算
 // 賣場上的商品名稱常被改過（例如改成「1219 手遊系列」），只比整個名稱會一筆都配不到
 function msCodes(g){const c=new Set();for(const t of [g.name,...(g.msName||[])])for(const m of String(t||'').matchAll(/\d{3,}/g))c.add(m[0]);return [...c]}
-function msNameOk(g,n){const names=(g.msName||[]).map(msNorm).filter(Boolean);if(!names.length&&!msCodes(g).length)return true;if(names.some(x=>n.includes(x)))return true;return msCodes(g).some(c=>new RegExp('(^|\\D)'+c+'(\\D|$)').test(n))}
+const msStrong=(g,n)=>(g.msName||[]).map(msNorm).some(x=>x&&n.includes(x))||msCodes(g).some(c=>new RegExp('(^|\\D)'+c+'(\\D|$)').test(n));
+// 自己手動開的賣場，名稱裡常常沒有編號（團名「【0828】人魚預約」、賣場「人魚系列預購下單」）：改看有沒有共同的關鍵字，常見的「預購、新品、系列…」不算
+const MSGEN=/預購|預約|下單|訂單|新品|系列|現貨|限定|補貨|商品|官方|日本|第 ?\d+ ?批|\d+/g;
+function msWords(v){const o=new Set();for(const r of msNorm(v).toLowerCase().replace(MSGEN,' ').match(/[\u3040-\u30ff\u3400-\u9fff]{2,}|[a-z]{3,}/g)||[])if(/^[a-z]/.test(r))o.add(r);else for(let i=0;i<r.length-1;i++)o.add(r.slice(i,i+2));return o}
+function msAlike(g,n){const a=msWords(n);return [g.name,...(g.msName||[])].some(x=>[...msWords(x)].some(w=>a.has(w)))}
+// 有別的團的編號或上架名稱對得上，就一定是那一團的
+function msNameOk(g,n){if(msStrong(g,n))return true;if([...G.values()].some(h=>h!==g&&msStrong(h,n)))return false;return !(g.msName||[]).some(x=>msNorm(x))&&!msCodes(g).length||msAlike(g,n)}
+// 商品名稱裡有沒有這位客人的暱稱（要整個詞一樣，暱稱中間有空格也認得）
+function msNick(n,cid){const k=msSpecNorm(cname(cid)).replace(/ /g,'').toLowerCase(),t=n.split(' ').map(x=>msSpecNorm(x).toLowerCase());if(!k)return false;
+ for(let i=0;i<t.length;i++)for(let j=i,w='';j<t.length&&w.length<k.length;j++){w+=t[j];if(w===k)return true}return false}
+const msNear=(it,x)=>it.sub!=null&&Math.abs(it.sub-x.rev)<=Math.max(5,x.rev*0.02);
 function msLinked(){const m=new Set();for(const g of G.values())for(const b of g.buyers||[])if(b.ms&&b.ms.no)m.add(b.ms.no+'|'+(b.ms.i||0));return m}
 // 有分批的團，這個商品名稱的訂單可以配給哪些人：沒上架過的人不會有訂單；名稱寫了「第 n 批」就只配那一批
 function msCan(g,n){if(!bats(g).length)return()=>true;const spec=g.msSpec||{},bo=g.msBo||{},own=/第 ?\d+ ?批/.test(msNorm(g.name)),h=own?0:num((n.match(/第 ?(\d+) ?批/)||[])[1]);
  return x=>{const k=num(bo[bk(x.b)])||batOf(x.b);return (k>0||!!spec[bk(x.b)])&&(!h||!k||k===h)}}
 // 還沒配到有效訂單的客人：沒配過，或原本那張已經取消（取消後重新下單的新訂單要能配上）
 const msFree=b=>!(b.ms&&b.ms.no)||b.ms.st==='cancel';
-function applyMyship(g){if(!MYSHIP.length)return false;let ch=false;const s0=gs(g),revOf=new Map(s0.B.map(x=>[x.b,x.rev]));
- for(const b of g.buyers||[]){if(!b.ms||!b.ms.no)continue;const o=MYSHIP.find(x=>x.no===b.ms.no);if(o&&(o.st!==b.ms.st||o.at!==b.ms.at)){b.ms={...b.ms,st:o.st,at:o.at,...(o.pickAt?{pickAt:o.pickAt}:{}),...(o.unpAt?{unpAt:o.unpAt}:{})};ch=true}
-  // 取件追蹤：賣貨便來信說買家取貨了，交貨狀態自動改成「已取」（只改還是未交或已寄的人）
-  if(b.ms.st==='picked'&&(b.pick||'未交')!=='已取'&&!b.pickAuto){b.pick='已取';b.pickAuto=b.ms.pickAt||b.ms.at||new Date().toISOString();ch=true}
-  // 取貨付款：買家取貨就代表付了錢，自動標成已收全額（只做一次，之後手動改不會被蓋掉）
-  if(b.ms.st==='picked'&&!b.paidAuto&&b.cid!==SELF){const r=revOf.get(b)||0;if(num(b.paid)<r)b.paid=r;b.paidAuto=b.ms.pickAt||b.ms.at||new Date().toISOString();ch=true}}
- const linked=msLinked(),skip=new Set(g.msSkip||[]),s=gs(g),spec=g.msSpec||{},names=(g.msName||[]).map(msNorm);
- for(const o of MYSHIP){if(o.st==='cancel')continue;
-  (o.items||[]).forEach((it,i)=>{const key=o.no+'|'+i;if(linked.has(key)||skip.has(key))return;const n=msNorm(it.name);
-   if(!msNameOk(g,n))return;
-   const can=msCan(g,n),free=s.B.filter(x=>x.b.cid!==SELF&&x.qty&&msFree(x.b)&&can(x));
+// 取件追蹤：買家取貨了，交貨自動改成「已取」；取貨付款＝已經付錢，自動標成已收全額。各只做一次，之後手動改不會被蓋掉
+function msMark(g){let ch=false,rev=null;
+ for(const b of g.buyers||[]){if(!b.ms||!b.ms.no||b.ms.st!=='picked')continue;const at=b.ms.pickAt||b.ms.at||new Date().toISOString();
+  if((b.pick||'未交')!=='已取'&&!b.pickAuto){b.pick='已取';b.pickAuto=at;ch=true}
+  if(!b.paidAuto&&b.cid!==SELF){rev=rev||new Map(gs(g).B.map(x=>[x.b,x.rev]));const r=rev.get(b)||0;if(num(b.paid)<r)b.paid=r;b.paidAuto=at;ch=true}}
+ return ch}
+const msSet=(b,o,i)=>{const it=o.items[i];b.ms={no:o.no,i,st:o.st,at:o.at,amt:it.sub,date:o.date,pay:o.pay||'',...(o.pickAt?{pickAt:o.pickAt}:{}),...(o.unpAt?{unpAt:o.unpAt}:{})}};
+// 還沒配到、也沒取消的訂單品項
+function msOpen(){const L=msLinked(),out=[];for(const o of MYSHIP)if(o.st!=='cancel')(o.items||[]).forEach((it,i)=>{const key=o.no+'|'+i;if(!L.has(key))out.push({o,it,i,key,n:msNorm(it.name)})});return out}
+function applyMyship(g){if(!MYSHIP.length)return false;let ch=false;
+ for(const b of g.buyers||[]){if(!b.ms||!b.ms.no)continue;const o=MYSHIP.find(x=>x.no===b.ms.no);if(o&&(o.st!==b.ms.st||o.at!==b.ms.at)){b.ms={...b.ms,st:o.st,at:o.at,...(o.pickAt?{pickAt:o.pickAt}:{}),...(o.unpAt?{unpAt:o.unpAt}:{})};ch=true}}
+ const skip=new Set(g.msSkip||[]),spec=g.msSpec||{},open=msOpen().filter(u=>!skip.has(u.key)&&msNameOk(g,u.n)),gc=new Map(),B=h=>{if(!gc.has(h))gc.set(h,gs(h).B);return gc.get(h)};
+ const free=(h,n)=>{const can=msCan(h,n);return B(h).filter(x=>x.b.cid!==SELF&&x.qty&&msFree(x.b)&&can(x))};
+ const like=(h,u)=>free(h,u.n).filter(x=>msNick(u.n,x.b.cid)&&msNear(u.it,x));
+ for(const u of open){const n=u.n;let hit;
+  if(msStrong(g,n)){
    // 規格名稱對到好幾個時用最長的那個（「阿緒 小八+兔兔」也含有「阿緒 小八」）。最長的那筆已經配過單，就不能拿來配給比較短的
-   const sm=s.B.filter(x=>x.b.cid!==SELF&&can(x)).map(x=>[x,msNorm(spec[bk(x.b)])]).filter(([,p])=>p&&n.includes(p)),ml=Math.max(0,...sm.map(x=>x[1].length));
-   let hit=sm.filter(x=>x[1].length===ml).map(x=>x[0]).filter(x=>x.qty&&msFree(x.b));
-   if(!hit.length&&sm.length&&bats(g).length)return;   // 規格認得出是誰、但那筆已經配過單：分批的團不猜成同一位客人的另一批
-   if(hit.length!==1){const tok=n.split(' ').map(msSpecNorm);hit=free.filter(x=>tok.includes(msSpecNorm(cname(x.b.cid)).replace(/ /g,''))&&it.sub!=null&&Math.abs(it.sub-x.rev)<=Math.max(5,x.rev*0.02))}
-   if(hit.length!==1)return;
-   hit[0].b.ms={no:o.no,i,st:o.st,at:o.at,amt:it.sub,date:o.date,pay:o.pay||''};linked.add(key);ch=true})}
+   const can=msCan(g,n),sm=B(g).filter(x=>x.b.cid!==SELF&&can(x)).map(x=>[x,msNorm(spec[bk(x.b)])]).filter(([,p])=>p&&n.includes(p)),ml=Math.max(0,...sm.map(x=>x[1].length));
+   hit=sm.filter(x=>x[1].length===ml).map(x=>x[0]).filter(x=>x.qty&&msFree(x.b));
+   if(!hit.length&&sm.length&&bats(g).length)continue;   // 規格認得出是誰、但那筆已經配過單：分批的團不猜成同一位客人的另一批
+   if(hit.length!==1)hit=like(g,u)}
+  else{
+   // 名稱只是像這一團：暱稱、金額都要對，而且所有團裡只有這一位對得上、這一位也只對得上這一張，才自動配；其餘留給手動
+   hit=like(g,u);if(hit.length!==1)continue;
+   if([...G.values()].some(h=>h!==g&&!(h.msSkip||[]).includes(u.key)&&msNameOk(h,n)&&like(h,u).length))continue;
+   if(open.some(v=>v!==u&&!v.done&&msNick(v.n,hit[0].b.cid)&&msNear(v.it,hit[0])))continue}
+  if(hit.length!==1)continue;
+  msSet(hit[0].b,u.o,u.i);u.done=true;ch=true}
+ if(msMark(g))ch=true;
  if(ch)saveG(g,0);return ch}
 function msChip(b){const c=esc(bk(b));
  if(!b.ms||!b.ms.no)return b.msManual?`<small class="mut msl" style="display:block"><span class="mchip ordered" title="手動標記">已下單</span> <button class="lk" style="padding:0;font-size:inherit" data-act="ms-unmark" data-c="${c}" aria-label="取消已下單標記">×</button></small>`:`<small style="display:block"><button class="lk" style="padding:0;font-size:12px" data-act="ms-mark" data-c="${c}">＋已下單</button></small>`;
@@ -2135,15 +2156,18 @@ function boFilter(){const L=$('#bo-l');if(!L||!draft)return;const k=String(draft
 function boNext(el,back){const L=[...document.querySelectorAll('#bo-l [data-boq]')].filter(x=>!x.closest('li').hidden),i=L.indexOf(el),n=L[back?i-1:i+1];if(n){n.focus();n.select()}else if(!back)$('#bo-ok')?.focus()}
 function msPanel(g,s){
  if(!mailOn())return '';
- const linked=msLinked(),skip=new Set(g.msSkip||[]),free=s.B.filter(x=>x.b.cid!==SELF&&x.qty&&msFree(x.b)),un=[],names=(g.msName||[]).map(msNorm);
- for(const o of MYSHIP){if(o.st==='cancel')continue;(o.items||[]).forEach((it,i)=>{const key=o.no+'|'+i,n=msNorm(it.name);if(!msNameOk(g,n))return;if(!linked.has(key)&&!skip.has(key))un.push({o,it,i})})}
- const done=nCid(s.B.filter(x=>!msFree(x.b)).map(x=>x.b));
+ const all=msOpen(),skip=new Set(g.msSkip||[]),free=s.B.filter(x=>x.b.cid!==SELF&&x.qty&&msFree(x.b)),un=[],off=[],etc=[];
+ for(const u of all){if(skip.has(u.key))off.push(u);else if(msNameOk(g,u.n))un.push(u);else if(![...G.values()].some(h=>msStrong(h,u.n)||msAlike(h,u.n)))etc.push(u)}
+ const done=nCid(s.B.filter(x=>!msFree(x.b)).map(x=>x.b));let k=-1;
+ const card=u=>{k++;const can=msCan(g,u.n),near=free.filter(x=>msNear(u.it,x)&&can(x)),best=near.length===1?bk(near[0].b):'';
+   return `<div class="opc"><b>${esc(u.it.name)}</b><small class="mut" style="display:block">${esc(String(u.o.date).slice(0,10))} · ${u.it.sub!=null?nd(u.it.sub):''}${u.o.src&&MS().length>1?' · '+esc(u.o.src):''}</small>
+   ${free.length?`<div class="row" style="flex-wrap:nowrap;gap:6px;margin-top:4px"><select class="in" id="msl-${k}" aria-label="配對到哪位客人"><option value="">選客人</option>${free.map(x=>`<option value="${esc(bk(x.b))}" ${bk(x.b)===best?'selected':''}>${esc(bName(g,x.b))}${batOf(x.b)?' '+batL(batOf(x.b)):''} ${nd(x.rev)}${near.includes(x)?' ✓金額相同':''}</option>`).join('')}</select><button class="btn sm" data-act="ms-link" data-o="${esc(u.o.no)}" data-i="${u.i}" data-k="${k}">配對</button></div>`:''}</div>`};
+ const fold=(t,L)=>L.length?`<details style="margin-top:8px"><summary class="note" style="cursor:pointer">${t} ${L.length}</summary>${L.map(card).join('')}</details>`:'';
  return `<section class="card"><h2>賣貨便訂單${mailBtn()}</h2>
  ${MYSHIP.length&&!/失敗/.test(mailMsg)?`<p class="note" style="margin:0 0 6px">已配對 ${done} 位</p>`:mailLine()}
- ${un.length?`<h3 class="subh" style="font-size:13px;margin:10px 0 4px">未配對 ${un.length}</h3>`+un.slice(0,12).map((u,k)=>{
-   const can=msCan(g,msNorm(u.it.name)),near=free.filter(x=>u.it.sub!=null&&Math.abs(u.it.sub-x.rev)<=Math.max(5,x.rev*0.02)&&can(x)),best=near.length===1?bk(near[0].b):'';
-   return `<div class="opc"><b>${esc(u.it.name)}</b><small class="mut" style="display:block">${esc(String(u.o.date).slice(0,10))} · ${u.it.sub!=null?nd(u.it.sub):''}${u.o.src&&MS().length>1?' · '+esc(u.o.src):''}</small>
-   ${free.length?`<div class="row" style="flex-wrap:nowrap;gap:6px;margin-top:4px"><select class="in" id="msl-${k}" aria-label="配對到哪位客人"><option value="">選客人</option>${free.map(x=>`<option value="${esc(bk(x.b))}" ${bk(x.b)===best?'selected':''}>${esc(bName(g,x.b))}${batOf(x.b)?' '+batL(batOf(x.b)):''} ${nd(x.rev)}${near.includes(x)?' ✓金額相同':''}</option>`).join('')}</select><button class="btn sm" data-act="ms-link" data-o="${esc(u.o.no)}" data-i="${u.i}" data-k="${k}">配對</button></div>`:''}</div>`}).join(''):''}
+ ${off.length?`<div class="row" style="justify-content:space-between;margin:6px 0"><span class="note" style="margin:0" title="${esc(off.map(u=>u.it.name).join('\n'))}">按 × 取消的 ${off.length}</span><button class="btn sm" data-act="ms-redo">重新配對</button></div>`:''}
+ ${un.length?`<h3 class="subh" style="font-size:13px;margin:10px 0 4px">未配對 ${un.length}</h3>`+un.slice(0,12).map(card).join('')+fold('其餘',un.slice(12)):''}
+ ${fold('其他賣場商品',etc)}
  </section>`}
 function tCarts(g,s){
  if(isStock(g))return tStockQty(g,s);
@@ -2782,7 +2806,8 @@ document.addEventListener('click',e=>{
    return saveB64(b64,'賣貨便上架_'+String(g2.name).replace(/[\\/:*?"<>|]/g,'')+(nb?'_第'+nb+'批':'')+'.xlsm','application/vnd.ms-excel.sheet.macroEnabled.12').then(()=>{hide();toast((IS_APP?'已產生上架檔，':'已下載上架檔，')+rows.length+' 個規格'+(nb&&!bats(G.get(g2.id)||g2).includes(nb)?'。上傳、通知完再標成已處理':''))})}).catch(e=>{t.disabled=false;toast(e.message)})}
  else if(a==='ms-link'&&g){const sel=$('#msl-'+t.dataset.k),b=sel&&sel.value&&findB(g,sel.value);if(!b){toast('請先選客人');return}
   const o=MYSHIP.find(x=>x.no===t.dataset.o),i=+t.dataset.i,it=o&&o.items[i];if(!it)return;
-  b.ms={no:o.no,i,st:o.st,at:o.at,amt:it.sub,date:o.date,pay:o.pay||''};g.msSkip=(g.msSkip||[]).filter(k=>k!==o.no+'|'+i);saveG(g,0);render();toast('已配對給 '+bName(g,b))}
+  msSet(b,o,i);msMark(g);g.msSkip=(g.msSkip||[]).filter(k=>k!==o.no+'|'+i);saveG(g,0);render();toast('已配對給 '+bName(g,b))}
+ else if(a==='ms-redo'&&g){const before=plain(g),n=()=>(g.buyers||[]).filter(b=>!msFree(b)).length,n0=n(),L=new Set(msOpen().map(u=>u.key));g.msSkip=(g.msSkip||[]).filter(k=>!L.has(k));if(!applyMyship(g))saveG(g,0);render();const d=n()-n0;toast(d?`已配對 ${d} 位`:'分不出是誰，請手動選',undoTo(before,g))}
  else if((a==='ms-mark'||a==='ms-unmark')&&g){const b=findB(g,t.dataset.c);if(!b)return;if(a==='ms-mark')b.msManual=true;else delete b.msManual;saveG(g,0);render()}
  else if(a==='ms-view'&&g)msView(g,t.dataset.c);
  else if(a==='copy-txt')copy(t.dataset.v,'已複製');
