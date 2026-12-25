@@ -1494,6 +1494,8 @@ function tItems(g,s){
 let THNEW={},THST={};
 function thSeenSet(g){return new Set([...((g.thr&&g.thr.done)||[]),...((g.thr&&g.thr.seen)||[]),...((g.thr&&g.thr.del)||[])])}
 const thDelSet=g=>new Set((g.thr&&g.thr.del)||[]);
+// 設定這團的 Threads 貼文連結：有連結就拿掉「已刪除連結」的標記
+const thWith=(g,url,more)=>{const t={...(g.thr||{}),url:url||'',...(more||{})};if(t.url)delete t.unlink;return t};
 function thCount(g){const v=THST[g.id];if(!v||!g.thr)return 0;const S=thSeenSet(g);return (v.ids||[]).filter(i=>!S.has(i)).length}
 let THMISS={},THP={at:0,posts:null};
 function thAct(){return [...G.values()].filter(g=>!isStock(g)&&['收單中','已下單'].includes(g.status||'收單中'))}
@@ -1502,7 +1504,8 @@ function thMatch(g,posts,used){const nz=t=>String(t||'').replace(/[\s　]+/g,'')
  const M=posts.filter(p=>!used.has(p.url)&&keys.some(k=>k&&nz(p.text).includes(k)));if(!M.length)return null;
  const t0=g.date?new Date(String(g.date).slice(0,10)).getTime()-3*86400000:0;M.sort((a,b)=>String(a.time).localeCompare(String(b.time)));
  return M.find(p=>!t0||isNaN(t0)||new Date(p.time).getTime()>=t0)||M[M.length-1]}
-async function thLink(){const A=thAct(),U=A.filter(g=>!(g.thr&&g.thr.url));const miss={};
+async function thLink(){const A=thAct(),U=A.filter(g=>!(g.thr&&(g.thr.url||g.thr.unlink)));   // 自己刪掉連結的團不再自動找貼文
+const miss={};
  if(U.length){if(Date.now()-THP.at>30*60*1000){THP.at=Date.now();let j;try{j=await thCall({a:'thposts'})}catch(e){j=null}THP.posts=j&&Array.isArray(j.posts)?j.posts:null}
   if(!THP.posts)return false;
   const used=new Set([...G.values()].map(g=>g.thr&&g.thr.url).filter(Boolean));
@@ -1541,7 +1544,7 @@ function thShow(g){const d=draft,inGrp=r=>!!(r.cid&&(g.buyers||[]).some(b=>b.cid
   ${r.bad.length?`<p class="th-bad">${r.bad.map(esc).join('<br>')}</p>`:''}
   <details class="th-raw"><summary>原始留言</summary><pre>${esc(r.text)}</pre></details></li>`};
  show(`${shead('從 Threads 帶入')}<div class="sb bo">
- <div class="row" style="flex-wrap:nowrap;gap:8px"><input class="in" id="th-u" style="flex:1;min-width:0" inputmode="url" placeholder="貼上 Threads 開團貼文的網址" value="${esc(d.url)}" aria-label="Threads 貼文網址"><button class="btn pri" data-act="th-load" ${d.busy?'disabled':''}>${d.busy?'讀取中…':'讀取留言'}</button></div>
+ <div class="row" style="flex-wrap:nowrap;gap:8px"><input class="in" id="th-u" style="flex:1;min-width:0" inputmode="url" placeholder="貼上 Threads 開團貼文的網址" value="${esc(d.url)}" aria-label="Threads 貼文網址"><button class="btn pri" data-act="th-load" ${d.busy?'disabled':''}>${d.busy?'讀取中…':'讀取留言'}</button>${d.url||(g.thr&&g.thr.url)?`<button class="btn" data-act="th-unlink" ${d.busy?'disabled':''} title="拿掉這團記住的貼文連結，不再讀這篇的留言、也不再提醒新留言；已加進團的客人和數量不會動">刪除連結</button>`:''}</div>
  ${msg?`<p class="th-bad" style="margin:0">${msg}</p>`:''}${help}
  ${d.rows?(R.length||nDel?`<div class="row" style="gap:8px;align-items:center"><span class="note" style="margin:0">讀到 ${d.rows.length-nDel} 則留言${nDel?`（另有 ${nDel} 則已刪除）`:''}，沒看過的排在最前面，灰底是看過或已在團內的。Threads 不提供按讚資料，請勾選你要加進團的留言。</span><span class="sp"></span>${nDel?`<button class="btn sm" data-act="th-showdel">${d.showDel?'隱藏已刪除':'顯示已刪除 '+nDel+' 則'}</button>`:''}<button class="btn sm" data-act="th-all">全選還沒加的</button></div><ul class="th-l" id="th-l">${R.map(row).join('')}</ul>`:'<p class="mut" style="margin:0">這篇貼文還沒有別人的留言。</p>'):''}
  </div><footer class="sf stk"><span class="bo-sum" role="status">${sel?'已勾選 '+sel+' 則':''}</span><span class="sp"></span><button class="btn" data-act="close">取消</button>${(d.rows||[]).some(r=>r.fresh&&!r.done&&!r.del)?'<button class="btn" data-act="th-seen">全部標為已看過</button>':''}<button class="btn pri" data-act="th-ok" ${sel?'':'disabled'}>加入勾選的留言</button></footer>`,'bo');
@@ -2421,10 +2424,14 @@ document.addEventListener('click',e=>{
   (g.items=g.items||[]).push({id:uid('i'),name:n,jpy:num($('#ni-jpy').value),pack:num(ST.pack),ship:shipFor(n,$('#ni-cat').value),dom:0,tax:0,extra:0,price:0,auto:true,cq:[]});$('#ni-name').value='';$('#ni-jpy').value='';$('#ni-cat').value='auto';touch(g,0);const el=$('#ni-name');if(el)el.focus()}
  else if(a==='paste-order'&&g){show(`${shead('貼上喊單')}<div class="sb"><p class="note xi" style="margin:0">直接貼客人傳來的喊單文字，或直接貼截圖（Ctrl+V，手機可按「選擇截圖」），截圖會先轉成文字放進框裡，可能有錯字要對一下。不同客人之間空一行。品項名稱可以只打一部分、少字或打錯一兩個字，下方會寫出對到哪個商品；對到好幾個時可以直接選。</p><div class="row" id="op-ir"><button class="btn sm" data-act="op-img">📷 選擇截圖</button><input type="file" id="op-f" accept="image/*" multiple hidden><span class="note" id="op-st" style="margin:0" role="status"></span></div><textarea class="in" id="op-t" style="min-height:140px;font-family:inherit;font-size:16px" placeholder="阿緒&#10;麵包吉*1&#10;小八*2&#10;可均分境內：是"></textarea><div id="op-pv"></div></div><footer class="sf"><span class="sp"></span><button class="btn" data-act="close">取消</button><button class="btn pri" data-act="op-ok" disabled>加入</button></footer>`,'paste');opPreview();setTimeout(()=>$('#op-t')?.focus(),30)}
  else if(a==='th-open'&&g){draft={k:'th',gid:g.id,url:(g.thr&&g.thr.url)||'',rows:null,err:'',busy:false};thShow(g);if(draft.url)thLoad(g)}
- else if(a==='th-seen'&&g&&draft&&draft.k==='th'){const ids=(draft.rows||[]).map(r=>r.id);g.thr={...(g.thr||{}),url:draft.url,seen:[...new Set([...((g.thr&&g.thr.seen)||[]),...ids])].slice(-800)};delete THNEW[g.id];hide();touch(g,0);toast('留言都標為已看過了')}
+ else if(a==='th-seen'&&g&&draft&&draft.k==='th'){const ids=(draft.rows||[]).map(r=>r.id);g.thr=thWith(g,draft.url,{seen:[...new Set([...((g.thr&&g.thr.seen)||[]),...ids])].slice(-800)});delete THNEW[g.id];hide();touch(g,0);toast('留言都標為已看過了')}
  else if(a==='th-load'&&g&&draft&&draft.k==='th'){thLoad(g)}
+ else if(a==='th-unlink'&&g&&draft&&draft.k==='th'){const d=draft;d.url='';d.rows=null;d.err='';d.detail='';
+  if(!(g.thr&&g.thr.url)){thShow(g);setTimeout(()=>$('#th-u')?.focus(),30);return}   // 只是清掉剛貼上的網址
+  const before=plain(g);g.thr={...g.thr,url:'',unlink:1};delete g.thr.auto;delete THNEW[g.id];delete THST[g.id];touch(g,0);thShow(g);const un=undoTo(before,g);
+  toast('已刪除這團的 Threads 連結',()=>{un();const x=G.get(g.id);if(x&&draft&&draft.k==='th'&&draft.gid===x.id){draft.url=(x.thr&&x.thr.url)||'';thShow(x)}})}
  else if((a==='th-del'||a==='th-undel')&&g&&draft&&draft.k==='th'){const id=t.dataset.id,r=(draft.rows||[]).find(x=>x.id===id);if(!r)return;const on=a==='th-del',cur=(g.thr&&g.thr.del)||[];
-  r.del=on;if(on)r.on=false;g.thr={...(g.thr||{}),url:draft.url,del:on?[...new Set([...cur,id])].slice(-800):cur.filter(x=>x!==id)};
+  r.del=on;if(on)r.on=false;g.thr=thWith(g,draft.url,{del:on?[...new Set([...cur,id])].slice(-800):cur.filter(x=>x!==id)});
   const n=thCount(g);if(n)THNEW[g.id]=n;else delete THNEW[g.id];touch(g,0);thShow(g)}
  else if(a==='th-showdel'&&g&&draft&&draft.k==='th'){draft.showDel=!draft.showDel;thShow(g)}
  else if(a==='th-all'&&g&&draft&&draft.k==='th'){for(const r of draft.rows||[])if(!r.done&&!r.del&&r.items.length&&!(r.cid&&(g.buyers||[]).some(b=>b.cid===r.cid)))r.on=true;thShow(g)}
@@ -2435,7 +2442,7 @@ document.addEventListener('click',e=>{
    else if(cid!==SELF&&CU[cid]){const c=CU[cid];let ch=false;if(!String(c.channel||'').trim()){c.channel='Threads';ch=true}if(!String(c.url||'').trim()&&!/^https?:\/\//.test(c.contact||'')){c.url='https://www.threads.com/@'+r.user;ch=true}if(ch)saveC(0)}
    let b=(g.buyers=g.buyers||[]).find(x=>x.cid===cid);if(!b){b={cid,q:{},paid:0,pick:'未交',note:''};g.buyers.push(b)}b.q=b.q||{};if(r.split!==undefined)b.split=r.split;
    for(const x of r.items){b.q[x.it.id]=num(b.q[x.it.id])+x.q;if(b.z)delete b.z[x.it.id];q+=x.q}n++}
-  g.thr={url:d.url,done:[...new Set([...((g.thr&&g.thr.done)||[]),...R.map(r=>r.id)])].slice(-800),seen:[...new Set([...((g.thr&&g.thr.seen)||[]),...(d.rows||[]).map(r=>r.id)])].slice(-800)};delete THNEW[g.id];
+  g.thr=thWith(g,d.url,{done:[...new Set([...((g.thr&&g.thr.done)||[]),...R.map(r=>r.id)])].slice(-800),seen:[...new Set([...((g.thr&&g.thr.seen)||[]),...(d.rows||[]).map(r=>r.id)])].slice(-800)});delete g.thr.auto;delete THNEW[g.id];
   hide();autoCart(g);touch(g,0);toast(`已從 Threads 加入 ${n} 則留言、${q} 件${nc?'，新建 '+nc+' 位客人':''}`,undoTo(before,g))}
  else if(a==='op-img'){$('#op-f')?.click()}
  else if(a==='op-ok'&&g){const P=parseOrders(g,$('#op-t').value).filter(c=>c.name&&c.items.length);let n=0,q=0;for(const c of P){let cid=findCust(c.name);if(!cid){cid=uid('c');CU[cid]={name:c.name,channel:'',contact:'',note:''};saveC(0)}else if(cid===SELF&&!CU[SELF]){CU[SELF]={name:'自己',channel:'',contact:'',note:'自留／現貨'};saveC(0)}
