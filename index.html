@@ -1809,12 +1809,14 @@ const msCls=st=>st==='cancel'||st==='unpicked'?'cancel':st==='picked'?'shipped':
 const md=v=>{const d=new Date(v);return isNaN(d)?'':(d.getMonth()+1)+'/'+d.getDate()};
 // 賣貨便會把 &()=;'"<>\ 換掉，上架前先拿掉
 const msNorm=v=>String(v||'').replace(/[&()=;'"<>\\]/g,'').replace(/\s+/g,' ').trim();
+// 規格另外不能有半形逗號和「-」（官方範本的驗證會擋），換成看起來接近的字；商品名稱沒有這個限制
+const msSpecNorm=v=>msNorm(v).replace(/-/g,'_').replace(/,/g,'、');
 const msLen=v=>[...v].length;
 function msSpecs(g){
  const s=gs(g),its=new Map((g.items||[]).map(it=>[it.id,it])),used=new Set(),rows=[],warn=[];
  for(const x of s.B){const b=x.b;if(b.cid===SELF||!x.qty)continue;
-  const nick=msNorm(cname(b.cid)).replace(/ /g,'')||'客人',parts=[];
-  for(const k in b.q||{}){const q=num(b.q[k]),it=its.get(k);if(!q||!it)continue;parts.push(msNorm(variantOf(it)||it.name).replace(/ /g,'')+(q>1?'x'+q:''))}
+  const nick=msSpecNorm(cname(b.cid)).replace(/ /g,'')||'客人',parts=[];
+  for(const k in b.q||{}){const q=num(b.q[k]),it=its.get(k);if(!q||!it)continue;parts.push(msSpecNorm(variantOf(it)||it.name).replace(/ /g,'')+(q>1?'x'+q:''))}
   let sp=nick+' '+parts.join('+');
   if(msLen(sp)>25)sp=nick+' '+x.qty+'件';
   if(msLen(sp)>25)sp=[...nick].slice(0,25-msLen(' '+x.qty+'件')).join('')+' '+x.qty+'件';
@@ -1826,13 +1828,13 @@ function msSpecs(g){
 function msExport(g){
  const {rows,warn}=msSpecs(g);if(!rows.length){toast(warn[0]||'這團還沒有要上架的客人');return}
  // 上次手動改過的規格／價格：自動算出來的沒變，就沿用手動的
- for(const r of rows){const e=g.msEdit&&g.msEdit[r.cid];r.as=r.spec;r.ap=r.price;if(e&&e.as===r.spec&&e.ap===r.price){if(e.spec)r.spec=e.spec;if(e.price)r.price=e.price}}
+ for(const r of rows){const e=g.msEdit&&g.msEdit[r.cid];r.as=r.spec;r.ap=r.price;if(e&&msSpecNorm(e.as)===r.spec&&e.ap===r.price){if(e.spec)r.spec=msSpecNorm(e.spec);if(e.price)r.price=e.price}}
  const nm=(g.msName&&g.msName[0])||[...msNorm(/預購|下單/.test(g.name)?g.name:g.name+' 預購下單')].slice(0,60).join(''),parts=Math.ceil(rows.length/50);
  const shop=ST.msShop||'AF@日本帶回現貨/官方購入';
  show(`${shead('賣貨便上架檔')}<div class="sb"><label class="f">要上傳到的賣場<input class="in" id="mx-shop" value="${esc(shop)}"></label>
  <label class="f">商品名稱<input class="in" id="mx-name" value="${esc(String(nm).replace(/ \d+$/,''))}" maxlength="60"></label>
  <label class="f">商品描述<textarea class="in" id="mx-desc" rows="3" maxlength="2000">${esc(g.msDesc??'已包含國際運費+二補')}</textarea></label>
- <p class="note xi" style="margin:0">檔案是「批次新增商品」格式，會把一個商品加進上面這個賣場，不會另開賣場。共 ${rows.length} 個規格：一位客人一個規格，數量 1，價格是他的應付金額。${parts>1?`超過 50 個規格，會分成 ${parts} 個商品。`:''}名稱和描述裡的 &amp;()=;'"&lt;&gt;\\ 會自動拿掉。</p>
+ <p class="note xi" style="margin:0">檔案是「批次新增商品」格式，會在上面這個賣場加${parts>1?'':'一個'}商品，不會另開賣場。共 ${rows.length} 個規格選項：一位客人一個選項，數量 1，價格是他的應付金額。${parts>1?`超過 50 個規格，會分成 ${parts} 個商品。`:''}名稱和描述裡的 &amp;()=;'"&lt;&gt;\\ 會自動拿掉，規格裡的 - 和 , 會換成 _ 和 、（賣貨便不收）。</p>
  ${warn.length?`<p class="err">${warn.map(esc).join('<br>')}</p>`:''}
  <p class="note xi" style="margin:0">規格和價格都可以直接改（規格最多 25 個字、不能重複；價格 1～20,000）。改過的格子會標黃色，下次打開會記得。</p>
  <div class="tw" style="max-height:38vh"><table class="tbl msx"><thead><tr><th>客人</th><th>規格</th><th class="r">價格</th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td class="mut" style="white-space:nowrap">${esc(cname(r.cid))}</td><td><input class="in mxs${r.spec!==r.as?' ed':''}" id="mxs-${i}" data-mxi="${i}" value="${esc(r.spec)}" aria-label="${esc(cname(r.cid))} 的規格"></td><td class="r"><input class="in mxp${r.price!==r.ap?' ed':''}" id="mxp-${i}" data-mxi="${i}" inputmode="numeric" value="${r.price}" aria-label="${esc(cname(r.cid))} 的價格"></td></tr>`).join('')}</tbody></table></div>
@@ -1851,10 +1853,11 @@ async function msTplFile(name,desc,rows){
  let uniq=+(ss.match(/uniqueCount="(\d+)"/)||[0,0])[1],cnt=+(ss.match(/ count="(\d+)"/)||[0,0])[1];const add=[];
  const str=t=>{add.push(`<si><t xml:space="preserve">${x(t)}</t></si>`);cnt++;return uniq++};
  const ST={A:38,B:39,C:39,D:39,E:39,F:39,G:39,H:39,I:38,J:38,K:39,L:40}; // 規格、數量、價格「一個規格一行」：要用範本裡有自動換行的樣式 39，不然 Excel 會擠成一行顯示
- // 一個規格一列（照使用者的做法）：每位客人各佔一列，每列都寫上同樣的商品名稱、描述、商品狀態
+ // 一個商品多個規格選項：第一列寫商品名稱、描述、商品狀態和第一個規格；下面每個規格各一列，只填規格、數量、價格
+ // 依據官方範本的填寫範例（襯衫 L／M／S）和「驗證」巨集：名稱、圖片、描述都空白的列＝上一個商品的「新增規格」，這種列不能填商品狀態；同一格裡也不能換行寫好幾個規格。每列都寫名稱的話，賣貨便會一列建一個商品
  const names=[],parts=Math.ceil(rows.length/50);let out='',rn=7;
  for(let i=0;i<parts;i++){const L=rows.slice(i*50,i*50+50),suf=parts>1?' '+(i+1):'',n=[...name].slice(0,60-msLen(suf)).join('')+suf;names.push(n);
-  for(const r of L){const v={A:n,C:desc,D:r.spec,E:'1',F:String(r.price),H:'新品'};
+  for(const [k,r] of L.entries()){const v={...(k?{}:{A:n,C:desc,H:'新品'}),D:r.spec,E:'1',F:String(r.price)};
    out+=`<row r="${rn}" spans="1:12" s="41" customFormat="1">`+Object.keys(ST).map(c=>v[c]!=null?`<c r="${c}${rn}" s="${ST[c]}" t="s"><v>${str(v[c])}</v></c>`:`<c r="${c}${rn}" s="${ST[c]}"/>`).join('')+'</row>';rn++}}
  for(let k=0;k<3;k++,rn++)out+=`<row r="${rn}" spans="1:12"><c r="A${rn}" s="35"/><c r="H${rn}" s="36"/><c r="I${rn}" s="35"/></row>`;
  const a=sh.indexOf('<row r="7"'),b=sh.indexOf('</sheetData>');if(a<0||b<0)throw new Error('範本檔格式不對');
@@ -1908,7 +1911,7 @@ function applyMyship(g){if(!MYSHIP.length)return false;let ch=false;const s0=gs(
    if(!msNameOk(g,n))return;
    const free=s.B.filter(x=>x.b.cid!==SELF&&x.qty&&msFree(x.b));
    let hit=free.filter(x=>spec[x.b.cid]&&n.includes(msNorm(spec[x.b.cid])));
-   if(hit.length!==1){const tok=n.split(' ');hit=free.filter(x=>tok.includes(msNorm(cname(x.b.cid)).replace(/ /g,''))&&it.sub!=null&&Math.abs(it.sub-x.rev)<=Math.max(5,x.rev*0.02))}
+   if(hit.length!==1){const tok=n.split(' ').map(msSpecNorm);hit=free.filter(x=>tok.includes(msSpecNorm(cname(x.b.cid)).replace(/ /g,''))&&it.sub!=null&&Math.abs(it.sub-x.rev)<=Math.max(5,x.rev*0.02))}
    if(hit.length!==1)return;
    hit[0].b.ms={no:o.no,i,st:o.st,at:o.at,amt:it.sub,date:o.date,pay:o.pay||''};linked.add(key);ch=true})}
  if(ch)saveG(g,0);return ch}
@@ -2552,7 +2555,7 @@ document.addEventListener('click',e=>{
  else if(a==='ms-export'&&g)msExport(g);
  else if(a==='mx-ok'){const g2=G.get(draft&&draft.gid);if(!g2)return;const name=msNorm($('#mx-name').value)||msNorm(/預購|下單/.test(g2.name)?g2.name:g2.name+' 預購下單'),desc=msNorm($('#mx-desc').value.replace(/\n/g,' ').trim())?$('#mx-desc').value.replace(/[&()=;'"<>\\]/g,'').trim():'',rows=draft.rows;
   if(!desc){toast('請填商品描述');return}
-  let msEd={};{const errs=[],seen=new Set();rows.forEach((r,i)=>{const sp=msNorm($('#mxs-'+i).value).trim(),pr=Math.round(num($('#mxp-'+i).value)),nm=cname(r.cid);
+  let msEd={};{const errs=[],seen=new Set();rows.forEach((r,i)=>{const sp=msSpecNorm($('#mxs-'+i).value).trim(),pr=Math.round(num($('#mxp-'+i).value)),nm=cname(r.cid);
    if(!sp)errs.push(nm+' 的規格是空的');else if(msLen(sp)>25)errs.push(nm+' 的規格超過 25 個字');else if(seen.has(sp))errs.push('規格「'+sp+'」重複了');seen.add(sp);
    if(!(pr>=1&&pr<=20000))errs.push(nm+' 的價格要在 1～20,000 之間');r.spec=sp;r.price=pr});
    const e=$('#mx-err');if(errs.length){e.innerHTML=errs.map(esc).join('<br>');e.hidden=false;return}e.hidden=true;
@@ -2636,9 +2639,9 @@ addEventListener('resize',()=>{if(CSG.inp&&!CSG.el.hidden)csPos()});document.add
 document.addEventListener('input',e=>{
  if(e.target&&e.target.dataset&&e.target.dataset.cust!==undefined&&!CSG.skip){CSG.inp=e.target;csFill()}
  const t=e.target;
- if(t.dataset&&t.dataset.mxi!==undefined&&draft&&draft.rows){const r=draft.rows[+t.dataset.mxi];if(r)t.classList.toggle('ed',t.classList.contains('mxs')?msNorm(t.value).trim()!==r.as:Math.round(num(t.value))!==r.ap);return}
+ if(t.dataset&&t.dataset.mxi!==undefined&&draft&&draft.rows){const r=draft.rows[+t.dataset.mxi];if(r)t.classList.toggle('ed',t.classList.contains('mxs')?msSpecNorm(t.value).trim()!==r.as:Math.round(num(t.value))!==r.ap);return}
  if(/^gf-(rate|card|markup|round)$/.test(t.id)){gfPreview();return}
- if(t.dataset.mxi!==undefined&&draft&&draft.rows){const r=draft.rows[+t.dataset.mxi];if(r)t.classList.toggle('ed',t.classList.contains('mxs')?msNorm(t.value).trim()!==r.as:Math.round(num(t.value))!==r.ap);return}
+ if(t.dataset.mxi!==undefined&&draft&&draft.rows){const r=draft.rows[+t.dataset.mxi];if(r)t.classList.toggle('ed',t.classList.contains('mxs')?msSpecNorm(t.value).trim()!==r.as:Math.round(num(t.value))!==r.ap);return}
  if(t.id==='sl-q'){ui.lq=t.value;const p=t.selectionStart;render();const e=$('#sl-q');if(e){e.focus();e.setSelectionRange(p,p)}return}
  if(t.id==='cu-ch'){cuSyncChips();return}
  if(t.id==='op-t'){opPreview();return}
