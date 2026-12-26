@@ -943,14 +943,22 @@ html.addopen .toast{top:12px;bottom:auto}
 }
 @media(max-width:374px){.qk .btn.sm[class]{font-size:10.5px}}
 .wbr{display:flex;gap:8px;align-items:flex-start}.wbr textarea.in{flex:1;min-width:0;min-height:44px;max-height:160px;resize:vertical}.wbr .btn{flex:none;min-height:44px}
-.wbl{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
-.wbl li{display:grid;grid-template-columns:26px minmax(0,1fr) 92px 84px 72px;gap:6px 10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
-.wbl li.off>:not(.wbc){opacity:.5}.wbl .wbc{width:22px;height:22px;margin:0}
-.wbl .wbn{display:grid;gap:1px;font-size:12.5px;color:var(--mut)}.wbl .wbn .in,.wbl .wbn b{color:var(--ink);font-size:16px;font-variant-numeric:tabular-nums}.wbl .wbn b{min-height:36px;display:flex;align-items:center}
+.wbl{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.wbl li{display:grid;grid-template-columns:112px minmax(0,1fr);gap:14px;padding:10px;border:2px solid var(--line);border-radius:14px;background:var(--bg)}
+.wbl li.on{border-color:var(--ink)}
+.wbh{position:relative;display:block;align-self:start;min-height:28px;cursor:pointer}.wbh img{display:block;width:100%;aspect-ratio:1;object-fit:contain;background:#fff;border-radius:8px}
+.wbh .wbc{width:24px;height:24px;margin:0;accent-color:var(--ink)}.wbh:has(img) .wbc{position:absolute;top:4px;left:4px}
+.wbl li:not(:has(.wbh img)){grid-template-columns:28px minmax(0,1fr)}
+.wbd{display:grid;gap:8px;min-width:0}.wbd .wbm{font-weight:700;font-size:16px}
+.wbj{font-size:12.5px;color:var(--mut);overflow-wrap:anywhere;line-height:1.45;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.wbp{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}.wbp label{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--mut)}.wbp .in{width:84px;min-width:0;font-size:16px;font-variant-numeric:tabular-nums}.wbp label+label .in{width:64px}.wbp b{margin-inline-start:auto;font-size:18px;font-variant-numeric:tabular-nums}
+.wbp .wbv{min-width:64px;justify-content:center}
+.wbvs{display:flex;flex-wrap:wrap;gap:6px}
+.wbv{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:3px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-size:14px;font-weight:600;cursor:pointer}.wbv:has(img){padding-inline-start:4px}.wbv img{width:32px;height:32px;object-fit:contain;background:#fff;border-radius:7px}
+.wbv[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}.wbv i{font-style:normal;font-size:12px;opacity:.75}
 .wbl .in.wbw{background:light-dark(#fff3c4,#4a3e10);border-color:var(--yel)}
-.wbl .vchips,.wbl .wbj{grid-column:2/-1}.wbl .wbj{font-size:12.5px;color:var(--mut);overflow-wrap:anywhere}
-.wbk{display:inline-block;background:light-dark(#fff3c4,#4a3e10);border:1px solid var(--yel);border-radius:5px;padding:0 6px;font-weight:600}
-@media(max-width:620px){.wbl li{grid-template-columns:26px repeat(3,minmax(0,1fr))}.wbl .wbm{grid-column:2/-1}.wbl .wbp{grid-column:2}}
+.wbk{display:inline-block;background:light-dark(#fff3c4,#4a3e10);border:1px solid var(--yel);border-radius:5px;padding:0 6px;font-weight:600;color:var(--ink)}
+@media(max-width:620px){.wbl li{grid-template-columns:84px minmax(0,1fr);gap:10px;padding:8px}.wbp{gap:6px 8px}.wbp .in{width:72px}.wbp label+label .in{width:54px}.wbp .wbv{margin-inline-end:calc(100% - 84px);min-height:34px}.wbp b{font-size:17px}}
 </style>
 <div class="ov" id="ov" hidden><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-t" id="sheet"></div></div>
 <div class="toast" id="toast" hidden><span id="toast-t"></span><button id="toast-u" hidden>復原</button></div>
@@ -1671,12 +1679,33 @@ function tItems(g,s){
 /* ---------- 官網匯入：貼官網連結或整頁文字 → 列出商品 → 確認後才加進團 ----------
    連結：Shopify 網站的公開商品資料可以直接從瀏覽器讀；一定要帶 currency，不然會照訪客的國家換成台幣。
    其他網站瀏覽器讀不到，改成全選複製整頁文字貼上。國際運費照過去同類品項，沒把握的標黃。 */
-const WB_CH=[['くりまんじゅう','栗子'],['栗子饅頭','栗子'],['ハチワレ','小八'],['小八貓','小八'],['モモンガ','小桃'],['小桃鼠','小桃'],['シーサー','獅薩'],['風獅爺','獅薩'],['古本屋','古本'],['うさぎ','兔兔'],['ラッコ','師傅'],['海獺','師傅'],['吉伊卡哇','吉伊'],['ちいかわ','吉伊'],['ポシェットの鎧さん','鎧甲人'],['鎧さん','鎧甲人'],['側背包鎧甲先生','鎧甲人'],['オデ','奧德'],['あのこ','那孩子'],['カブトムシ','甲蟲'],['ゴブリン','哥布林'],['セイレーン','塞壬']];
-const WB_JP=[['吉伊たち','吉伊們'],['おみやげ','伴手禮'],['ジップパーカー','拉鍊外套'],['マスキングテープ','紙膠帶'],['キャンバス','畫布'],['フレーム','相框'],['フレーク','碎片'],['ホログラム','雷射'],['ポケッタブル','可收納'],['ランチサイズ','午餐'],['ほどよいサイズ','中'],['ぷっくり','立體'],['パタパタ','折疊'],['鈴付き','鈴鐺'],['ガーゼ','紗布'],['ビーチ','海灘'],['マップ','地圖'],['耐熱ガラス','耐熱玻璃'],['てぬぐい','手拭巾'],['豆皿','小碟'],['スミクロ','墨黑'],['アッシュ','灰'],['レトロ','復古'],['ﾋﾞｰﾁ','海灘'],['サンタさんの帽子','聖誕帽'],['サンタさんな','聖誕老人'],['サンタさん','聖誕老人'],['クリスマスマーケットな','聖誕市集'],['クリスマスマーケット','聖誕市集'],['クリスマス','聖誕'],['ハンドタオル','手帕'],['タオルハンカチ','手帕'],['バスタオル','浴巾'],['タオル','毛巾'],['ミニマスコット','迷你吊飾'],['マスコット','吊飾娃娃'],['ぬいぐるみ','娃娃'],['アクリルスタンド','壓克力立牌'],['アクリルミニチャーム','壓克力吊飾'],['アクリルチャーム','壓克力吊飾'],['アクリル','壓克力'],['キーホルダー','鑰匙圈'],['キーケース','鑰匙包'],['ソックス','襪子'],['スマホに貼れるサイズの','手機'],['ステッカー','貼紙'],['シート',''],['シール','貼紙'],['クリアファイル','資料夾'],['クリア','透明'],['エコバッグ','環保袋'],['トートバッグ','托特包'],['ショルダーバッグ','側背包'],['リュック','後背包'],['マグカップ','馬克杯'],['プレート','盤子'],['トレーナー','毛衣'],['パーカー','外套'],['Tシャツ','T恤'],['巾着ポーチ','束口袋'],['巾着','束口袋'],['ポーチ','收納包'],['缶バッジ','徽章'],['スノードーム','水晶球'],['マグネット','磁鐵'],['ブランケット','毛毯'],['ヘアクリップ','髮夾'],['クッション','抱枕'],['コースター','杯墊'],['メモ','便條紙'],['御守り','御守'],['お守り','御守'],['切り絵','剪紙'],['アフロ','爆炸頭'],['大仏','大佛'],['紫陽花','繡球花'],['レントゲン','X光'],['ナース','護士'],['ドクター','醫生'],['白雪姫','白雪'],['サーカス','馬戲團'],['恐竜','恐龍'],['ブラック','黑'],['ホワイト','白'],['ネイビー','深藍'],['ブラウン','棕'],['グレー','灰'],['ブルー','藍'],['ピンク','粉'],['イエロー','黃'],['グリーン','綠'],['レッド','紅'],['ふわふわ','毛絨'],['ビッグ','大'],['大きめ','大'],['ダイカット','造型'],['レイヤー','多層'],['ミラー','鏡面'],['セット','組'],['みんな','全員'],['個入り','入'],['ミニ','迷你'],['ツリー','聖誕樹'],['と','&'],['な',''],['の','']];
-const WB_T=['收納冊','毛衣','大學T','外套','T恤','帆布袋','托特包','後背包','背包','水晶球','馬克杯','玻璃杯','杯子','盤子','毛毯','浴巾','毛巾','抱枕','S娃','坐姿','娃包','側背包','側包','單肩包','束口袋','收納包','化妝包','購物袋','環保袋','貼紙','手帕','明信片','卡片','徽章','立牌','磁鐵','資料夾','御守','髮夾','杯墊','螢幕掛','鑰匙包','壓克力吊飾','鑰匙圈','襪','錢包','吊飾'];
+/* 命名：官方品名 →「主題＋品類」的短名，款式另外放。日文字典翻得完就用日文版；翻不完才用官方中文，再收短。 */
+const wbDict=s=>s.trim().split(/\s+/).map(x=>{const i=x.indexOf(':');return[x.slice(0,i).replace(/_/g,' '),x.slice(i+1)]}).sort((a,b)=>b[0].length-a[0].length);
+const WB_CH=wbDict(`くりまんじゅう:栗子 栗子饅頭:栗子 ハチワレ:小八 小八貓:小八 モモンガ:小桃 小桃鼠:小桃 シーサー:獅薩 風獅爺:獅薩 古本屋:古本 うさぎ:兔兔 ラッコ:師傅 海獺:師傅 吉伊卡哇:吉伊 ちいかわ:吉伊 ポシェットの鎧さん:鎧甲人 労働の鎧さん:鎧甲人 ラーメンの鎧さん:鎧甲人 鎧さん:鎧甲人 側背包鎧甲先生:鎧甲人 オデ:奧德 あのこ:那孩子 カブトムシ:小甲蟲 甲蟲:小甲蟲 ゴブリン:哥布林 セイレーン:塞壬 海妖塞壬:塞壬 海妖:塞壬 人魚:人魚 島二郎:島二郎 自分ツッコミくま:自嘲熊 もぐらコロッケ:鼴鼠可樂餅 キメラ:奇美拉 パジャマパーティーズ:睡衣派對 パジャマパーティ:睡衣派對`);
+const WB_JP=wbDict(`アクリルスタンド:壓克力立牌 アクリルミニチャーム:壓克力吊飾 アクリルミニ:壓克力吊飾 アクリルチャーム:壓克力吊飾 アクリルキーホルダー:壓克力吊飾 アクリルカラビナ:壓克力登山扣 アクリル:壓克力 アクスタ:立牌 スタンド:立架
+ミニミニマスコット:迷你吊飾 ミニマスコット:迷你吊飾 マスコットポーチ:娃包 マスコット:吊飾娃娃 ぬいぐるみ:娃娃 ひっかけぬいぐるみ:螢幕掛娃 ぬいぐるみバッジ:娃娃徽章 フィギュア:公仔 キーホルダー:鑰匙圈 キーチェーン:鑰匙圈 キーリング:鑰匙圈 キーケース:鑰匙包 キーカバー:鑰匙套 チャーム:吊飾 ストラップ:吊飾 ネックストラップ:頸掛繩 ショルダーストラップ:手機背帶 スマホリング:手機指環 スマホショルダー:手機背帶 スマホケース:手機殼 スマホスタンド:手機架 スマホポーチ:手機包 スマホグリップ:手機支架
+スマホに貼れるサイズのステッカー:手機貼紙 ボンボンドロップシール:水滴貼紙 ラバーストラップキーホルダー:橡膠吊飾 ともだちたくさん:好多朋友 重ね印:疊印 優しくなった:溫柔的 キャンディ入り:糖果 おかしケース:糖果盒 シール帳:貼紙收納冊 フレークシール:碎片貼紙 フレークステッカー:碎片貼紙 蓄光ステッカー:夜光貼紙 ステッカー:貼紙 シール:貼紙 マスキングテープ:紙膠帶 クリアファイル:資料夾 ファイル:資料夾 メモ帳:便條本 メモ:便條紙 ふせん:便利貼 付箋:便利貼 ノート:筆記本 ポストカード:明信片 カード:卡片 カードホルダー:卡套 カードケース:卡套 パスケース:票卡夾 下敷き:墊板 ボールペン:原子筆 シャープペンシル:自動鉛筆 シャープペン:自動鉛筆 ペンケース:筆袋 ペンポーチ:筆袋 ペン:筆 鉛筆:鉛筆 消しゴム:橡皮擦 はさみ:剪刀 スタンプ:印章 カレンダー:月曆 手帳:手帳 卓上:桌上 しおり:書籤 ブックカバー:書套 レターセット:信紙組 ぽち袋:紅包袋 ポチ袋:紅包袋 ポスター:海報 バインダー:資料板
+缶バッジ:徽章 缶バッチ:徽章 バッジ:徽章 ワッペン:布貼 マグネット:磁鐵 ピンバッジ:別針 ブローチ:胸針 スノードーム:水晶球 オルゴール:音樂盒
+マグカップ:馬克杯 タンブラー:隨行杯 ステンレスボトル:保溫瓶 水筒:水壺 ボトル:水瓶 グラス:玻璃杯 湯のみ:茶杯 湯呑み:茶杯 コップ:杯子 コースター:杯墊 プレート:盤子 お皿:盤子 豆皿:小碟 小皿:小碟 皿:盤 茶碗:飯碗 お茶碗:飯碗 ボウル:碗 丼:丼碗 お箸:筷子 箸置き:筷架 箸:筷子 スプーン:湯匙 フォーク:叉子 ランチボックス:便當盒 お弁当箱:便當盒 弁当箱:便當盒 ランチョンマット:餐墊 ランチマット:餐墊 エプロン:圍裙 ミトン:隔熱手套 ピック:小叉
+ハンドタオル:手帕 タオルハンカチ:手帕 ミニタオル:手帕 ハンカチ:手帕 フェイスタオル:毛巾 バスタオル:浴巾 ミニバスタオル:迷你浴巾 タオル:毛巾 手ぬぐい:手拭巾 てぬぐい:手拭巾 ブランケット:毛毯 ひざ掛け:毯子 クッション:抱枕 抱き枕:抱枕 枕カバー:枕頭套 バスマット:浴室踏墊 マット:地墊 ラグ:地毯 のれん:門簾
+エコバッグ:環保袋 トートバッグ:托特包 トート:托特包 ショルダーバッグ:側背包 サコッシュ:側背包 ボディバッグ:斜背包 リュックサック:後背包 リュック:後背包 巾着バッグ:束口包 バッグ:包 巾着ポーチ:束口袋 巾着:束口袋 ポーチ:收納包 マルチケース:多功能收納包 ミニケース:收納盒 小物入れ:小物盒 小物ケース:小物盒 ケース:收納盒 財布:錢包 ミニ財布:小錢包 コインケース:零錢包 がま口:口金包 お薬手帳:藥手冊 カバー:套 傘:傘 折りたたみ傘:折傘 折りたたみ:折疊 晴雨兼用:晴雨
+トレーナー:大學T スウェット:大學T ジップパーカー:拉鍊外套 パーカー:帽T Tシャツ:T恤 ロンT:長袖T恤 セーター:毛衣 カーディガン:針織外套 パジャマ:睡衣 ルームウェア:家居服 着ぐるみ:連身睡衣 ルームソックス:室內襪 ソックス:襪子 靴下:襪子 ルームシューズ:室內拖 スリッパ:拖鞋 サンダル:涼鞋 手袋:手套 マフラー:圍巾 ネックウォーマー:脖圍 アームカバー:袖套 キャップ:棒球帽 ニット帽:毛帽 帽子:帽子 ハット:帽
+ヘアバンド:髮帶 ヘアクリップ:髮夾 バンスクリップ:鯊魚夾 ヘアピン:髮夾 ヘアゴム:髮圈 シュシュ:髮圈 カチューシャ:髮箍 ヘアブラシ:梳子 ミラー:鏡子 手鏡:手拿鏡 腕時計:手錶 時計:時鐘 ネックレス:項鍊 リング:戒指 ピアス:耳環 イヤリング:夾式耳環 ブレスレット:手鍊
+モバイルバッテリー:行動電源 充電器:充電器 ケーブル:充電線 イヤホンケース:耳機盒 マウスパッド:滑鼠墊 加湿器:加濕器 ライト:燈 ルームライト:夜燈 ウェットシートケース:濕紙巾盒 ウェットシート:濕紙巾 ティッシュケース:面紙套 ティッシュカバー:面紙套 ハンドクリーム:護手霜 リップクリーム:護唇膏 リップ:護唇膏 マスクケース:口罩收納 マスク:口罩 フェイスパック:面膜 フェイスマスク:面膜 入浴剤:入浴劑 バスボール:沐浴球 歯ブラシ:牙刷 絆創膏:OK繃 爪切り:指甲剪 アイマスク:眼罩 ネイルシール:指甲貼 パズル:拼圖 ピース:片 トランプ:撲克牌 ボードゲーム:桌遊 かるた:歌牌 スクイーズ:捏捏樂 レジャーシート:野餐墊 ガチャ:扭蛋 お守り:御守 御守り:御守 御朱印帳:御朱印帳 おみくじ:籤詩 だるま:達摩 招き猫:招財貓
+グミ:軟糖 クッキー:餅乾 キャンディ:糖果 チョコレート:巧克力 チョコ:巧克力 マシュマロ:棉花糖 ラムネ:汽水糖 せんべい:仙貝 カレー:咖哩 ラーメン:拉麵 おモチ:麻糬 おもち:麻糬 お餅:麻糬 もち:麻糬 パン:麵包 ドーナツ:甜甜圈 プリン:布丁 ケーキ:蛋糕 アイス:冰淇淋 いちご:草莓 りんご:蘋果 おかし:零食 お菓子:零食 おにぎり:飯糰 お寿司:壽司 はちみつ:蜂蜜 シュガー:砂糖 ブッシュドノエル:樹幹蛋糕
+サンタさんの帽子:聖誕帽 サンタさん:聖誕老人 サンタ:聖誕老人 クリスマスツリー:聖誕樹 クリスマスマーケット:聖誕市集 クリスマス:聖誕 ツリー:聖誕樹 トナカイ:馴鹿 雪だるま:雪人 ハロウィン:萬聖節 おばけ:幽靈 魔女:魔女 お正月:新年 獅子舞:舞獅 福の神:福神 バレンタイン:情人節 桜:櫻花 紫陽花:繡球花 ひまわり:向日葵 お花:花 花見:賞花 夏まつり:夏祭 お祭り:祭典 浴衣:浴衣 着物:和服 海:海 ビーチ:海灘 人魚:人魚 フラダンス:草裙 フラ:草裙 温泉:溫泉 キャンプ:露營 ピクニック:野餐 遠足:遠足 学校:學校 サーカス:馬戲團 アイドル:偶像 魔法少女:魔法少女 ナース:護士 ドクター:醫生 レントゲン:X光 おくすり:藥丸 お薬:藥 臓器:器官 磁器:瓷器 ウイルス:病毒 バイキン:細菌 白雪姫:白雪 赤ずきん:小紅帽 アリス:愛麗絲 恐竜:恐龍 宇宙:宇宙 惑星:星球 お星さま:星星 星:星星 月:月亮 レトロ:復古 赤ちゃん:寶寶 おめかし:打扮 おすわり:坐姿 おかお:臉型 寝そべり:趴姿 ねそべり:趴姿 ごろん:躺姿 おやすみ:晚安 おかめ:阿多福 大仏:大佛 アフロ:爆炸頭 切り絵:剪紙 おみやげ:伴手禮 鳩:鴿子 マップ:地圖 江ノ電:江之電 トリオ:三人組 みんな:全員 たち:們 なかま:夥伴 仲間:夥伴 おともだち:朋友 ともだち:朋友 たくさん:好多 おうち:家
+ホログラム:雷射 ミラー加工:鏡面 キラキラ:閃亮 きらきら:閃亮 ぷっくり:立體 蓄光:夜光 クリア:透明 ダイカット:造型 刺繍:刺繡 ふわふわ:蓬鬆 もこもこ:毛絨 もちもち:軟Q サガラ:毛巾繡 サガラ刺繍:毛巾繡 ボア:毛絨 ニット:針織 デニム:牛仔 キャンバス:帆布 ラバー:橡膠 レザー:皮革 シリコン:矽膠 木製:木製 ガラス:玻璃 耐熱:耐熱 陶器:陶瓷 メタル:金屬 ガーゼ:紗布 ジャガード:緹花 サテン:緞面 メッシュ:網布 ビーズ:串珠 フリル:荷葉邊 リボン:蝴蝶結 ハート:愛心 チェック:格紋 ボーダー:條紋 ストライプ:條紋 ドット:點點 ロゴ:LOGO ワンポイント:小圖 シンプル:簡約 カラフル:彩色 フレーム:相框 フレーク:碎片 パタパタ:折疊 ポケッタブル:可收納 鈴付き:鈴鐺 付き:附 入り:入 サイズ:尺寸 ミニ:迷你 ビッグ:大 ちょっと大きな:大 大きな:大 大きめ:大 大きい:大 小さい:小 小さな:小 まんまる:圓形 丸型:圓形 スクエア:方形 ハーフ:半 ハーフジップ:半拉鍊 ジップ:拉鍊 ロング:長版 ショート:短版 レディース:女版 メンズ:男版 キッズ:兒童 トラベル:旅行 デイリーユース:日常 防水:防水 保冷:保冷 保温:保溫 ランチサイズ:午餐 ほどよいサイズ:中 個セット:個一組 枚セット:張一組 本セット:支一組 点セット:件組 セット:組 個入り:入 個入:入 枚入り:入 枚入:入 種:種
+巾着袋:束口袋 前髪クリップ:瀏海夾 歯ブラシ:牙刷 ウェア:服 ショルダーポーチ:側背收納包 コンプリートセット:全套 ハッピーバッグ:福袋 サンキューバッグ:感謝袋 お茶:茶 ホルダー:架 配達員:快遞員 Zip_Hoodie:拉鍊連帽外套 Hoodie:帽T Can_Badge:徽章 Slippers:拖鞋 Backpack:背包 Tumbler:隨行杯 Keychain:鑰匙圈 Key_Chain:鑰匙圈 Hair_Clip:髮夾 Cushion:抱枕 Sticker:貼紙 Plush:娃娃 Sox:襪子 Socks:襪子 Track_Jacket:運動外套 Track_Pants:運動長褲 Pants:長褲 Shorts:短褲 Denim:牛仔 Leopard:豹紋 まじかる:魔法 てんし:天使 あくま:惡魔 おでん屋さん:關東煮店 屋さん:店 パン屋さん:麵包店 ラーメン屋さん:拉麵店 クルーソックス:中筒襪 スニーカーソックス:船型襪 スニーカー:球鞋 アイロンワッペン:燙布貼 アイロン:熨燙 マルチ:多用途 ナチュラル:自然 スケジュール帳:行事曆 スケジュール:行程 ジグソーパズル:拼圖 あったか:保暖 ひんやり:涼感 ポケット:口袋 はがき:明信片 おしゃべり:說話 いっぱい:滿滿 サックス:水藍 おでかけ:外出 お出かけ:外出 アルファベット:字母 なかよし:好朋友 ぬくぬく:暖呼呼 ジャンプ:跳躍 ふんわり:輕柔 もっちり:Q彈 デザイン:設計 プチ:小 ランチ:午餐 おさんぽ:散步 お散歩:散步 ゆらゆら:搖搖 長袖:長袖 半袖:短袖 ビッグTシャツ:寬版T恤 毛布:毛毯 トレカケース:卡套 レンチキュラー:立體變圖 インテリア:擺飾 ステンレス:不鏽鋼 ナップサック:束口後背包 カラビナ:登山扣 ビーズ付き:串珠 バンド:帶 ねこ:貓 くま:熊 うし:牛 犬:狗 さかな:魚 お月見:賞月 ブラック:黑 ホワイト:白 ネイビー:深藍 ブラウン:棕 グレー:灰 杢グレー:麻灰 アッシュ:灰 ブルー:藍 ピンク:粉 イエロー:黃 グリーン:綠 レッド:紅 パープル:紫 ベージュ:米 アイボリー:米白 オレンジ:橘 シルバー:銀 ゴールド:金 スミクロ:墨黑 ふつうのお顔:普通表情 からいお顔:好辣表情 レイヤー:多層`);
+const WB_SIZE=/^(?:XXS|XS|S|M|L|XL|XXL|2XL|3XL|F|FREE|ONE|フリー)$/i,wbKana=s=>/[ぁ-んァ-ヶｦ-ﾟ]/.test(s),wbRep=(s,L)=>{if(!L.re){L.m=new Map(L.map(([a,b])=>[a.toLowerCase(),b]));L.re=new RegExp(L.map(x=>x[0].replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|'),'gi')}return s.replace(L.re,m=>'\u0001'+L.m.get(m.toLowerCase())+'\u0001')};   // 一次掃過，翻好的字不會再被翻一次
+// 官方中文常用詞 → 帳本用詞
+const WB_ZH=wbDict(`毛絨玩偶吊飾:吊飾娃娃 毛絨公仔吊飾:吊飾娃娃 毛絨吊飾:吊飾娃娃 毛絨玩偶:娃娃 毛絨公仔:娃娃 玩偶:娃娃 隨機款: 盲盒: 盲抽: 交易型: 鼴鼠炸丸子:鼴鼠可樂餅 臉部:臉型 小包:收納包 收藏系列: 小幫手: 鑰匙扣:鑰匙圈 磁貼:磁鐵 小方巾:手帕 洗臉毛巾:毛巾 片狀貼紙:碎片貼紙 適貼手機尺寸貼紙:手機貼紙 雷射全息:雷射 抽繩束口袋:束口袋 亞克力:壓克力 套裝:組 單肩包:側背包 變成:  毛絨: `.replace(/: /g,':\u0002 ')).map(([a,b])=>[a,b.replace('\u0002','')]);
+// 只翻得出一半的助詞：前後都翻好了才拿掉
+const WB_ALL=[...WB_CH,...WB_JP].sort((a,b)=>b[0].length-a[0].length),WB_ZHC=[...WB_ZH,...WB_CH].sort((a,b)=>b[0].length-a[0].length);
+const wbTr=s=>{let t=wbRep(s,WB_ALL);t=t.replace(/(^|\u0001|[一-龥A-Za-z0-9）)」])\s*(?:なみんなの|な|の|と|で|が|を|は|も)(?=\u0001|\s|$|[一-龥A-Za-z0-9「（(])/g,(m,a)=>a+(/と$/.test(m)?'&':''));t=t.replace(/([^\s()&]+?)\u0001附\u0001/g,'含$1');return t.replace(/\u0001/g,'').replace(/[「」『』]/g,'').replace(/[・·]/g,'&').replace(/\)(?=[^\s)&])/g,') ').replace(/\s+/g,' ').trim()};
+const wbWho=p=>{const L=p.split(/[・·\/／＆&、,，]|\s*と\s*/).map(x=>x.trim()).filter(Boolean),M=L.map(x=>(WB_CH.find(c=>c[0]===x)||[])[1]);if(!L.length||M.some(x=>!x))return'';return M.length<3?M.join(''):M.length===3?'三人組':'全員'};
+const WB_T=['吊飾娃娃','迷你吊飾','公仔','髮帶','髮圈','髮箍','鯊魚夾','拼圖','手機殼','手機貼紙','筆袋','便條','便利貼','筆記本','隨行杯','保溫瓶','飯碗','錢包','零錢包','折傘','拖鞋','手套','圍巾','帽T','睡衣','滑鼠墊','地墊','捏捏樂','扭蛋','糖果盒','收納盒','收納冊','毛衣','大學T','外套','T恤','帆布袋','托特包','後背包','背包','水晶球','馬克杯','玻璃杯','杯子','盤子','毛毯','浴巾','毛巾','抱枕','S娃','坐姿','娃包','側背包','側包','單肩包','束口袋','收納包','化妝包','購物袋','環保袋','貼紙','手帕','明信片','卡片','徽章','立牌','磁鐵','資料夾','御守','髮夾','杯墊','螢幕掛','鑰匙包','壓克力吊飾','鑰匙圈','襪','吊飾','娃娃','包'];
 const WB_CUR={JPY:['[¥￥]','(?:円|yen)'],KRW:['₩','(?:원|won)'],USD:['(?:US)?\\$','USD'],CNY:['[¥￥]','(?:元|RMB)'],HKD:['HK\\$','HKD'],THB:['฿','(?:บาท|THB)'],EUR:['€','EUR'],GBP:['£','GBP'],TWD:['NT\\$','(?:元|TWD)']};
-const WB_LANG=['zh-hant','zh-tw'],WB_NOZH=/(^|\.)yz-store\.com$/,WB_SIZE=/^(?:XXS|XS|S|M|L|XL|XXL|2XL|3XL|F|FREE|ONE|フリー)$/i;
-const wbKana=s=>/[ぁ-んァ-ヶｦ-ﾟ]/.test(s),wbRep=(s,L)=>L.reduce((a,[f,t])=>a.split(f).join(t),s);
+const WB_LANG=['zh-hant','zh-tw'],WB_NOZH=/(^|\.)yz-store\.com$/;
 async function wbGet(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),20000);let r;
  try{r=await fetch(u,{credentials:'omit',referrerPolicy:'no-referrer',signal:c.signal})}catch(e){throw new Error(navigator.onLine===false?'net':'cors')}finally{clearTimeout(t)}
  if(r.status===404)throw new Error('nf');if(!r.ok)throw new Error('deny');
@@ -1692,7 +1721,7 @@ async function wbLink(u,cur){let U;try{U=new URL(u)}catch(e){throw new Error('ba
  {const p0=P[0],v0=(p0.variants||[])[0]||{};let c0=v0.price_currency,pr=v0.price;if(!one){const j=await wbGet(O+'/products/'+encodeURIComponent(p0.handle)+'.json?'+q);const v=((j.product||{}).variants||[])[0]||{};c0=v.price_currency;pr=v.price}
   if(c0&&c0!==cur||num(pr)!==num(v0.price))throw new Error('cur')}
  let zh={};if(!WB_NOZH.test(U.hostname)&&!/^zh/.test(P[0].lang||''))for(const l of WB_LANG){try{for(const p of await load('/'+l)){zh[p.id]=p}break}catch(e){}}
- const rows=P.map(p=>{const z=zh[p.id]||{},zv=Object.fromEntries((z.variants||[]).map(v=>[v.id,v.title])),zt=String(z.title||'');return{jp:String(p.title||''),zh:zt&&zt!==p.title?zt:'',v:(p.variants||[]).map(v=>({n:v.title==='Default Title'?'':String(zv[v.id]&&zv[v.id]!=='Default Title'?zv[v.id]:v.title||''),p:num(v.price)})).filter(v=>v.p>0)}}).filter(x=>x.jp&&x.v.length);
+ const rows=P.map(p=>{const z=zh[p.id]||{},zv=Object.fromEntries((z.variants||[]).map(v=>[v.id,v.title])),zt=String(z.title||'');const im=p.images||[],pic=v=>{const f=v&&(v.featured_image||im.find(i=>i.id===v.image_id));return f&&f.src||''},one=(im[0]||p.image||{}).src||'';return{jp:String(p.title||''),zh:zt&&zt!==p.title?zt:'',img:one,v:(p.variants||[]).map(v=>({img:pic(v),n:v.title==='Default Title'?'':String(zv[v.id]&&zv[v.id]!=='Default Title'?zv[v.id]:v.title||''),p:num(v.price)})).filter(v=>v.p>0)}}).filter(x=>x.jp&&x.v.length);
  if(!rows.length)throw new Error('none');
  // 發售日：先看網址，再看商品標籤
  let kind='',rel='';const h=!one&&seg[ci+1]||'',m=h.match(/(?:^|-)(pre|re|new)?-?(20\d\d)-?(\d\d)-?(\d\d)(?:$|-)/i);
@@ -1719,15 +1748,29 @@ async function wbRead(t,cur){t=String(t||'').trim();if(!t)throw new Error('empty
  const rows=wbText(t,cur);if(!rows.length)throw new Error(cur!=='TWD'&&/NT\$|TWD/.test(t)?'twd':'none');return{rows,url:'',rel:'',kind:'',etaM:0}}
 function wbMsg(e,src){const u=(String(src).match(/https?:\/\/[^\s<>"'，。）)]+/)||[])[0]||'',a=u?`<a href="${esc(u.replace(/^http:/i,'https:'))}" target="_blank" rel="noopener noreferrer">打開官網 ↗</a>，`:'';
  return{empty:'先貼上連結或文字。',bad:'看不懂這個連結。',net:'現在沒有網路。',nf:'找不到這一頁，請確認連結。',deny:'官網現在不給讀。'+a+'全選複製，再貼到這裡。',cors:'這個網站不能直接讀。'+a+'全選複製，再貼到這裡。',page:'連結要是系列頁或商品頁。其他頁面請'+a+'全選複製，再貼到這裡。',none:'沒有找到商品和價格。',twd:'這頁是台幣價格，請切到日文版再複製。',cur:'官網給的價格和這團的幣別不同，沒有帶入。'+a+'全選複製，再貼到這裡。'}[e]||'讀取失敗，請再試一次。'}
-// 官方品名 → 帳本慣用的叫法；改過的系列名稱記在 ST.nmap，下次同一個系列直接用
-function wbName(x){const j=x.jp.replace(/【[^】]*】|\[[^\]]*\]/g,' ').replace(/^[●・\s]+/,'').replace(/\s+/g,' ').trim()||x.jp.replace(/[●【】]/g,'').trim();
- let t=(x.zh?x.zh.replace(/【[^】]*】|\[[^\]]*\]/g,' ').replace(/[与体装着长]/g,c=>({与:'與',体:'體',装:'裝',着:'著',长:'長'}[c])):j).replace(/（/g,'(').replace(/）/g,')').replace(/動畫《[^》]*》\s*|アニメ『[^』]*』\s*/g,'').replace(/Nagano Characters\s*/gi,'').replace(/([^\sA-Za-z])ONE$/,'$1').replace(/\s+/g,' ').trim(),n=0,v='',box='';
- for(let i=0;i<3;i++){const m=t.match(/^(\S+)\s+(\S.*)$/);if(!m||!/^(?:吉伊卡哇|ちいかわ|ナガノキャラクターズ|Nagano|Characters|\S*店限定)/i.test(m[1])||/マスコット|ぬいぐるみ|吊飾|娃娃/.test(m[1])||/^[(]/.test(m[2]))break;t=m[2]}
- {const c=t.match(/全\s*(\d+)\s*種/);if(c)n=+c[1];t=t.replace(/\(\s*全\s*\d+\s*種[^)]*\)/g,' ').replace(/\s+/g,' ').trim()}
- {const b=t.match(/[\s(]*(単品|單品|單抽|BOX|1盒|盒裝)\s*\)?\s*$/i);if(b&&b.index>0){box=/BOX|盒/i.test(b[1])?'BOX':'單抽';t=t.slice(0,b.index).trim()}}
- {const m=t.match(/\(([^()]*)\)\s*$/);if(m&&m.index>0){v=m[1].trim();t=t.slice(0,m.index).trim()}else{const e=t.match(/^(.+)\s(\S+)$/);if(e&&(WB_SIZE.test(e[2])||WB_CH.some(c=>c[0]===e[2]))){t=e[1];v=e[2]}}}
- const D=x.zh?[]:WB_JP,f=a=>wbRep(wbRep(a.replace(/トレーディング|盲抽/g,''),WB_CH),D).replace(/\s+/g,' ').replace(/^[\s&]+|[\s&]+$/g,'');
- return{jp:j,key:t.slice(0,80),b:f(t)||j,v:f(v).replace(/[·・、\/]/g,'&'),box,n}}
+function wbName(x){const B=/【[^】]*】|\[[^\]]*\]|〈[^〉]*〉/g,strip=s=>s.replace(/[ｦ-ﾟ]+/g,m=>m.normalize('NFKC')).replace(/（/g,'(').replace(/）/g,')').replace(/\u3000/g,' '),jp=x.jp.replace(B,' ').replace(/^[●・\s]+/,'').replace(/\s+/g,' ').trim()||x.jp.replace(/[●【】]/g,'').trim();
+ let j=strip(jp),z=x.zh?strip(x.zh.replace(B,' ')).replace(/[与体装着长岛]/g,c=>({与:'與',体:'體',装:'裝',着:'著',长:'長',岛:'島'}[c])).replace(/\s+/g,' ').trim():'',n=0,box='',v='',xm=/クリスマスマーケット/.test(j);
+ const brand=s=>{s=s.replace(/^映画ちいかわ\s+|^電影《[^》]*》\s*|動畫《[^》]*》\s*|アニメ『[^』]*』\s*/g,'').replace(/^Nagano Characters\s*/i,'');for(let i=0;i<4;i++){const m=s.match(/^(\S+)\s+(\S.*)$/);if(!m||!/^(?:吉伊卡哇|ちいかわ|映画ちいかわ|電影《|ナガノキャラクターズ|長野市場|ナガノマーケット|\S*店限定$)/.test(m[1])||/^[(]/.test(m[2]))break;s=m[2]}return s};
+ // 尾巴：全N種、單抽／BOX、尺寸、括號裡的款式
+ const cut=s=>{let q='',w='';s=s.replace(/\bComplete\s+(?=Box\b)/i,'');const c=s.match(/全\s*(\d+)\s*種/);if(c)n=n||+c[1];s=s.replace(/\(\s*全\s*\d+\s*種[^)]*\)/g,' ').replace(/\s+/g,' ').trim();
+  const b=s.match(/[\s(]*(単品|單品|單抽|1?BOX|1盒|1整盒|盒裝)\s*(?:\(?\d+\s*(?:個|入|個入|個入り)?\)?)?\s*\)?\s*$/i);if(b&&b.index>0){box=/BOX|盒/i.test(b[1])?'BOX':'單抽';s=s.slice(0,b.index).trim()}
+  s=s.replace(/([^\sA-Za-z])ONE$/,'$1');const e=s.match(/^(.+)\s(\S+)$/);if(e&&WB_SIZE.test(e[2])){q=e[2];s=e[1]}
+  const m=s.match(/^(.*\S)\s*\(([^()]*)\)(\s+\S+)?$/);if(m){w=m[2].trim();s=m[1]+(m[3]||'')}else{const k=s.match(/^(.+)\s(\S+)$/);if(k&&wbWho(k[2])){w=wbWho(k[2]);s=k[1]}}return[s,w,q]};
+ let [jb,jv,q]=cut(brand(j)),[zb,zv]=z?cut(brand(z)):['',''],th='';
+ // (ナースなちいかわ)：主題放前面，角色當款式
+ {const m=jv.match(/^(.{1,12}?)な(.+)$/),w=m&&wbWho(m[2]);if(w){const t=wbTr(m[1]);if(!wbKana(t)){th=t;v=w}}}
+ if(!v)v=jv?wbWho(jv)||(/^みんな$/.test(jv)?'全員':''):'';if(!v&&jv){const a=wbTr(jv);v=!wbKana(a)?a:zv?wbTr(zv).replace(/[·・]/g,'&'):a}v=v.replace(/[!！]?(?:編|篇)$/,'');
+ // (セイレーン/からいお顔)：角色不是常見款時放前面
+ {const m=jv.match(/^([^\/・]+)\/(.+)$/),w=m&&wbWho(m[1]);if(w&&!wbWho(m[2])){if(/塞壬|島二郎|哥布林|奧德/.test(w)){th=w;v=v.replace(/^[^\/]*\//,'')}else v=v.replace('/',' ')}}
+ // 口號：到「！」「。」「…」為止都不是品名；「Xになっちゃった」的 X 是主題
+ const slog=s=>{const m=s.match(/([^\s!！。…]{2,8}?)に?なっちゃった/);if(m&&!th){const t=wbTr(m[1]);if(!wbKana(t))th=t;s=s.replace(/^.*?なっちゃった/,'')}const r=s.replace(/^(?:\S*?(?:[！!。…]|・・+)+\s*)+/,'').trim();return r.length>1?r:s};
+ const noise=s=>s.replace(/^GPSBOX\s*/i,'').replace(/[「」『』]/g,'').replace(/トレーディング|シリーズ|コレクション|お助け|\s*vol\.?\s*\d+|デスクトップから見守る|どっしり/gi,'').replace(/\s+/g,' ').trim();
+ const J=noise(slog(jb.replace(/^GPSBOX\s*/i,'')));let b=wbTr(J).replace(/^[\s&]+|[\s&]+$/g,''),src='jp';
+ if(zb&&(!b||wbKana(b))){src='zh';let t=noise(slog(zb.replace(/^GPSBOX\s*/i,''))).replace(/系列(?=\s|$)/g,'');if(/オデ/.test(jb)&&!/奧德/.test(t))t=t.replace(/(^|[^玩人木布])偶/,'$1奧德');b=wbRep(t,WB_ZHC).replace(/\u0001/g,'').replace(/\s+/g,' ').trim()||b;if(wbKana(b))b=wbTr(b)}
+ b=b.replace(/(\d+)件(?:套|組)$/,'$1個一組').replace(/(\d+)(個|張|支)一組$/,'($1$2一組)');
+ if(th&&!b.includes(th))b=th+b;else if(xm&&!/聖誕/.test(b))b='聖誕'+b;
+ const full=(z?wbRep(noise(zb),WB_ZHC).replace(/\u0001/g,''):wbTr(noise(jb))).replace(/\s+/g,' ').trim();
+ return{jp,full,key:(jb+(th?'|'+th:'')).slice(0,80),b:b||jp,v,q,box,n,src}}
 function wbHist(){const fb=num(fallbackCat().s),L=SL.map(r=>[String(r[0]||''),num(r[1])]);
  // 還在收單、運費又等於預設值的，多半還沒調過，不拿來參考
  for(const g of groups().reverse())for(const it of g.items||[]){const v=num(it.ship);if(!((g.status||'收單中')==='收單中'&&v===fb))L.push([String(it.name||''),v])}
@@ -1737,48 +1780,57 @@ function wbShip0(name,H){const e=suggestShip(name);if(e&&!e.kw)return{s:e.ship,o
  const t=WB_T.find(w=>name.includes(w));if(t){const v=H.filter(x=>x[0].includes(t)).slice(-12).map(x=>x[1]).sort((a,b)=>a-b);if(v.length){const m=v[v.length>>1],ok=v.length>=3&&v.filter(x=>Math.abs(x-m)<=10).length/v.length>=.6;return{s:r5(m*shipModel().factor),ok,why:`過去 ${v.length} 件「${t}」`}}}
  if(e)return{s:e.ship,ok:true,why:e.src};const c=fallbackCat();return{s:num(c.s),ok:false,why:'沒有類似的紀錄'}}
 function wbBuild(rows,g){const M=new Map(),H=wbHist(),NM=ST.nmap||{},has=new Set((g.items||[]).map(i=>imNorm(i.name)));
- for(const x of rows){const w=wbName(x),pre=/予約|預售|預購/.test(x.jp),eta=(x.jp.match(/(20\d\d年\d{1,2}月[上中下]?旬?)以降/)||[])[1]||'',k=(pre?'P|':'')+w.key;
-  if(!M.has(k))M.set(k,{key:w.key,b:w.b,jp:w.jp,pre,eta,vs:[]});const S=M.get(k);
-  for(const o of x.v){const on=o.n.replace(/\(.*?\)|（.*?）/g,'').trim(),bx=/^(単品|單品|單抽)$/.test(on)?'單抽':/^(BOX|1BOX|盒裝)$/i.test(on)?'BOX':'',q=bx||w.box,cnt=w.n||num((o.n.match(/(\d+)\s*(?:個|入|pcs)/)||[])[1]);
-   S.vs.push({n:[w.v,q,bx?'':WB_SIZE.test(on)?on:wbRep(wbRep(on,WB_CH),x.zh?[]:WB_JP)].filter(Boolean).join(' '),p:o.p,k:q==='BOX'&&cnt?cnt:1,on:true})}}
- const S=[...M.values()];for(const s of S){const seen=new Set();s.vs=s.vs.filter(v=>{const k=v.n+'|'+v.p;return seen.has(k)?false:seen.add(k)});
-  if(s.vs.length===1){s.b=[s.b,s.vs[0].n].filter(Boolean).join(' ');s.vs[0].n='';s.key=s.jp.slice(0,80)}
-  s.sug=s.b;if(typeof NM[s.key]==='string'&&NM[s.key])s.b=NM[s.key],s.learn=true;
-  const h=wbShip(s.b,H);s.s=h.s;s.sw=!h.ok;s.why=h.why;s.nw=wbKana(s.b);
-  for(const v of s.vs)if(has.has(imNorm([s.b,v.n].join('')))){v.has=true;v.on=false}
-  s.on=(S.length===1||/吊飾|娃/.test(s.b))&&s.vs.some(v=>v.on)}
- for(const s of S)if(s.pre&&S.some(o=>o!==s&&!o.pre&&o.b===s.b)){s.b+=' 預約';s.sug+=' 預約';s.learn=false;s.dupPre=true;if(s.on)s.on=false}
+ for(const x of rows){const w=wbName(x),pre=/予約|預售|預購|受注/.test(x.jp),eta=(x.jp.match(/(20\d\d年\d{1,2}月[上中下]?旬?)以降/)||[])[1]||'',k=(pre?'P|':'')+w.key;
+  if(!M.has(k))M.set(k,{key:w.key,b:w.b,full:w.full,jp:w.jp,img:x.img||'',pre,eta,vs:[]});const S=M.get(k);
+  for(const o of x.v){const on=o.n.replace(/\(.*?\)|（.*?）/g,'').trim(),bx=/^(単品|單品|單抽)$/.test(on)?'單抽':/^(1?BOX|盒裝)$/i.test(on)?'BOX':'',q=bx||w.box,cnt=num((o.n.match(/(\d+)\s*(?:個|入|pcs)/)||[])[1])||w.n;
+   S.vs.push({n:[w.v,w.q,q,bx?'':on.split(/\s*\/\s*/).map(t=>WB_SIZE.test(t)?t:wbTr(t)).join(' ')].filter(Boolean).join(' '),p:o.p,k:q==='BOX'&&cnt?cnt:1,img:o.img||(x.v.length>1?'':x.img)||'',on:true})}}
+ const S=[...M.values()],cnt=f=>S.reduce((m,s)=>{const k=f(s);m[k]=(m[k]||0)+1;return m},{});
+ for(const s of S){const seen=new Set();s.vs=s.vs.filter(v=>{const k=v.n+'|'+v.p;return seen.has(k)?false:seen.add(k)});
+  // 整組款式都帶同一個字（例如「好多朋友 單抽／好多朋友 BOX」）就不重複寫
+  if(s.vs.length>1){const f=s.vs[0].n.split(' ');while(f.length>1&&s.vs.every(v=>v.n.startsWith(f[0]+' '))){for(const v of s.vs)v.n=v.n.slice(f[0].length+1);f.shift()}}
+  if(s.vs.some(v=>v.n==='BOX'))for(const v of s.vs)if(!v.n)v.n='單抽';
+  if(s.vs.length===1){s.b=[s.b,s.vs[0].n].filter(Boolean).join(' ');s.vs[0].n='';s.key=s.jp.slice(0,80)}}
+ // 收短之後撞名的，改用完整的官方中文名
+ {const c=cnt(s=>(s.pre?'P|':'')+s.b);for(const s of S)if(c[(s.pre?'P|':'')+s.b]>1&&s.full)s.b=s.full;const u={};for(const s of S){const k=(s.pre?'P|':'')+s.b;u[k]=(u[k]||0)+1;if(u[k]>1)s.b+=' '+u[k]}}
+ for(const s of S){s.sug=s.b;if(typeof NM[s.key]==='string'&&NM[s.key]){s.b=NM[s.key];s.learn=true}
+  const h=wbShip(s.b,H);s.s=h.s;s.sw=!h.ok;s.why=h.why;s.nw=!s.learn&&(wbKana(s.b)||s.b.length>18);s.split=same(s.vs,v=>v.p)===null;
+  for(const v of s.vs){v.s=num(s.s)*v.k;if(has.has(imNorm([s.b,v.n].join('')))){v.has=true;v.on=false}}
+  s.on=S.length<=12&&s.vs.some(v=>v.on)}
+ for(const s of S)if(s.pre&&S.some(o=>o!==s&&!o.pre&&o.b===s.b)){s.b+=' 預約';s.sug+=' 預約';s.learn=false;s.dupPre=true;s.on=false}
  return S}
-const wbPr=(g,s,v)=>ic(g,{jpy:v.p,ship:num(s.s)*v.k,pack:num(ST.pack),auto:true}).price;
-function wbRow(g,s,i){const p0=same(s.vs,v=>v.p),c0=p0===null?null:same(s.vs,v=>wbPr(g,s,v));
- return `<li class="${s.on?'':'off'}" id="wb-${i}"><input type="checkbox" class="wbc" data-wbc="${i}" ${s.on?'checked':''} aria-label="選「${esc(s.b)}」"><input class="in wbm${s.nw?' wbw':''}" data-wbi="${i}" data-wbf="b" value="${esc(s.b)}" aria-label="名稱"><label class="wbn wbp">${CN()}<input class="in" data-wbi="${i}" data-wbf="p" inputmode="decimal" value="${p0??''}" placeholder="不同"></label><label class="wbn" title="${esc(s.why)}">國際運費<input class="in${s.sw?' wbw':''}" data-wbi="${i}" data-wbf="s" inputmode="decimal" value="${num(s.s)}"></label><span class="wbn">團價<b data-wbt="${i}">${c0===null?'—':nd(c0)}</b></span>
- ${s.vs.length>1||s.vs[0].n||s.vs[0].has?`<div class="vchips">${s.vs.map((v,j)=>`<button data-act="wb-v" data-i="${i}" data-j="${j}" aria-pressed="${!!v.on}">${esc(v.n||'這款')}${c0===null?`<span data-wbvp="${i}-${j}"> ${nd(wbPr(g,s,v))}</span>`:''}${v.has?'（已有）':''}</button>`).join('')}</div>`:''}
- <span class="wbj">${s.pre?`<span class="wbk">預約${s.eta?'・'+esc(s.eta)+'出貨':''}</span> `:''}${esc(s.jp)}</span></li>`}
+const wbPr=(g,s,v)=>ic(g,{jpy:v.p,ship:num(v.s),pack:num(ST.pack),auto:true}).price;
+const wbImg=(u,w)=>/^https:\/\//.test(u||'')?`<img src="${esc(u+(u.includes('?')?'&':'?')+'width='+w)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:'';
+// 一列＝一個系列：照片（點了就勾選）、名稱、價格；款式同價放成一排，單抽和 BOX 不同價就各自一行
+function wbRow(g,s,i){const ln=(v,j,lab)=>`<div class="wbp"${j===''?'':` data-wbln="${j}"`}>${lab}<label>¥<input class="in" data-wbi="${i}" data-wbj="${j}" data-wbf="p" inputmode="decimal" value="${num(v.p)}" aria-label="${CN()}"></label><label title="${esc(s.why)}">運<input class="in${s.sw?' wbw':''}" data-wbi="${i}" data-wbj="${j}" data-wbf="s" inputmode="decimal" value="${num(v.s)}" aria-label="國際運費"></label><b data-wbt="${i}-${j}">${nd(wbPr(g,s,v))}</b></div>`,
+  ch=(v,j)=>`<button class="wbv" data-act="wb-v" data-i="${i}" data-j="${j}" aria-pressed="${!!(s.on&&v.on)}">${!s.split&&s.vs.length>1?wbImg(v.img,80):''}<span>${esc(v.n||'這款')}</span>${v.has?'<i>已有</i>':''}</button>`;
+ return `<li class="${s.on?'on':''}" id="wb-${i}"><label class="wbh"><input type="checkbox" class="wbc" data-wbc="${i}" ${s.on?'checked':''} aria-label="選「${esc(s.b)}」">${wbImg(s.img,240)}</label><div class="wbd"><input class="in wbm${s.nw?' wbw':''}" data-wbi="${i}" data-wbf="b" value="${esc(s.b)}" aria-label="名稱"><span class="wbj">${s.pre?`<span class="wbk">預約${s.eta?'・'+esc(s.eta)+'出貨':''}</span> `:''}${esc(s.jp)}</span>
+ ${s.split?s.vs.map((v,j)=>ln(v,j,ch(v,j))).join(''):ln(s.vs[0],'','')+(s.vs.length>1||s.vs[0].has?`<div class="wbvs">${s.vs.map(ch).join('')}</div>`:'')}</div></li>`}
 function wbShow(g){const d=draft;if(!d||d.k!=='wb')return;const top=$('#wb-l')?.parentElement?.scrollTop||0;
- show(`${shead('官網匯入')}<div class="sb bo">${d.S?`<div class="row" style="gap:8px;align-items:center"><button class="btn sm" data-act="wb-again">← 重貼</button><span class="note" style="margin:0">${d.S.reduce((a,s)=>a+s.vs.length,0)} 款${d.more?'（只讀前 500 件）':''}</span><span class="sp"></span><button class="btn sm" data-act="wb-all">全選</button><button class="btn sm" data-act="wb-none">全不選</button></div><ul class="wbl" id="wb-l">${d.S.map((s,i)=>wbRow(g,s,i)).join('')}</ul>`
+ show(`${shead('官網匯入')}<div class="sb bo">${d.S?`<div class="row" style="gap:8px;align-items:center"><button class="btn sm" data-act="wb-again">← 重貼</button><span class="note" style="margin:0">${d.cnt?`${d.cnt} 件商品・`:''}${d.S.reduce((a,s)=>a+s.vs.length,0)} 款${d.more?'（只讀前 500 件）':''}</span><span class="sp"></span><button class="btn sm" data-act="wb-all">全選</button><button class="btn sm" data-act="wb-none">全不選</button></div><ul class="wbl" id="wb-l">${d.S.map((s,i)=>wbRow(g,s,i)).join('')}</ul>`
  :`<textarea class="in" id="wb-t" style="min-height:150px;font-family:inherit;font-size:16px" placeholder="貼官網系列或商品連結&#10;或到官網全選複製，把整頁文字貼到這裡" aria-label="官網連結或整頁文字" ${d.busy?'disabled':''}>${esc(d.src)}</textarea>${d.err?`<p class="th-bad" style="margin:0 0 8px" role="alert">${wbMsg(d.err,d.src)}</p>`:''}`}</div>
  <footer class="sf stk"><span class="bo-sum" id="wb-sum" role="status"></span><span class="sp"></span><button class="btn" data-act="close">取消</button>${d.S?'<button class="btn pri" id="wb-ok" data-act="wb-ok">確認加入</button>':`<button class="btn pri" data-act="wb-read" ${d.busy?'disabled':''}>${d.busy?'讀取中…':'讀取'}</button>`}</footer>`,'bo');
  if(d.S){wbSum();const b=$('#wb-l').parentElement;b.scrollTop=top}else if(!d.busy)setTimeout(()=>$('#wb-t')?.focus(),30)}
 // 點款式：這組還沒勾 → 勾起來、只選點的那款；已勾 → 切換那款，全取消就整組不勾
-function wbPick(s,j,li){if(!s.on){s.on=true;s.vs.forEach((v,i)=>v.on=i===j)}else s.vs[j].on=!s.vs[j].on;if(!s.vs.some(v=>v.on)){s.on=false;s.vs.forEach(v=>v.on=!v.has)}
- li.classList.toggle('off',!s.on);li.querySelector('.wbc').checked=s.on;li.querySelectorAll('.vchips button').forEach((b,i)=>b.setAttribute('aria-pressed',String(!!s.vs[i].on)));wbSum()}
+function wbPick(s,j,li){if(!s.on){s.on=true;s.vs.forEach((v,i)=>v.on=i===j)}else s.vs[j].on=!s.vs[j].on;if(!s.vs.some(v=>v.on))s.on=false;wbMark(s,li);wbSum()}
+function wbMark(s,li){li.classList.toggle('on',s.on);li.querySelector('.wbc').checked=s.on;li.querySelectorAll('.wbv').forEach((b,i)=>b.setAttribute('aria-pressed',String(!!(s.on&&s.vs[i].on))))}
 function wbSum(){const d=draft,el=$('#wb-sum');if(!el||!d||!d.S)return;const on=d.S.filter(s=>s.on),n=on.reduce((a,s)=>a+s.vs.filter(v=>v.on).length,0),w=on.filter(s=>(s.sw||s.nw)&&s.vs.some(v=>v.on)).length;
  el.innerHTML=(n?`已選 ${n} 款`:'')+(w?` <span class="wbk">${w} 組黃色要看</span>`:'');const b=$('#wb-ok');b.disabled=!n}
 async function wbLoad(g){const d=draft;if(!d||d.k!=='wb'||d.busy)return;d.src=String($('#wb-t')?.value||'');d.err='';d.busy=true;wbShow(g);let r=null;
  try{r=await wbRead(d.src,g.cur||'JPY')}catch(e){d.err=e.message||'x'}
  d.busy=false;if(draft!==d)return;const gg=G.get(d.gid);if(!gg){hide();toast('這一團已在別台裝置刪除');return}
- if(r){d.url=r.url;d.more=r.more;d.S=wbBuild(r.rows,gg)}wbShow(gg)}
-function wbInput(t){const f=t.dataset&&t.dataset.wbf,d=draft;if(t.dataset&&t.dataset.wbc!==undefined){if(d&&d.S){const s=d.S[+t.dataset.wbc];s.on=t.checked;if(s.on&&!s.vs.some(v=>v.on)){s.vs.forEach(v=>v.on=true);t.closest('li').querySelectorAll('.vchips button').forEach(b=>b.setAttribute('aria-pressed','true'))}t.closest('li').classList.toggle('off',!s.on);wbSum()}return true}
- if(!f)return false;const g=curG();if(!d||!d.S||!g)return true;const i=+t.dataset.wbi,s=d.S[i];
- if(f==='b'){s.b=t.value;s.nw=false}else if(f==='s'){s.s=num(t.value);s.sw=false}else for(const v of s.vs)v.p=num(t.value);
- t.classList.remove('wbw');if(f!=='b'){const c=same(s.vs,v=>wbPr(g,s,v)),b=document.querySelector(`[data-wbt="${i}"]`);if(b)b.textContent=c===null?'—':nd(c);s.vs.forEach((v,j)=>{const e=document.querySelector(`[data-wbvp="${i}-${j}"]`);if(e)e.textContent=' '+nd(wbPr(g,s,v))})}
+ if(r){d.url=r.url;d.more=r.more;d.cnt=r.url?r.rows.length:0;d.S=wbBuild(r.rows,gg)}wbShow(gg)}
+function wbInput(t){const f=t.dataset&&t.dataset.wbf,d=draft;if(t.dataset&&t.dataset.wbc!==undefined){if(d&&d.S){const s=d.S[+t.dataset.wbc];s.on=t.checked;if(s.on&&!s.vs.some(v=>v.on)){const n=s.vs.filter(v=>!v.has);(n.length?n:s.vs).forEach(v=>v.on=true)}wbMark(s,t.closest('li'));wbSum()}return true}
+ if(!f)return false;const g=curG();if(!d||!d.S||!g)return true;const i=+t.dataset.wbi,s=d.S[i],j=t.dataset.wbj,L=j?[s.vs[+j]]:s.vs;
+ if(f==='b'){s.b=t.value;s.nw=false}else if(f==='s'){for(const v of L)v.s=num(t.value);s.sw=false}else for(const v of L)v.p=num(t.value);
+ if(f==='s')t.closest('li').querySelectorAll('[data-wbf=s]').forEach(x=>x.classList.remove('wbw'));else t.classList.remove('wbw');
+ if(f!=='b')document.querySelector(`[data-wbt="${i}-${j}"]`).textContent=nd(wbPr(g,s,L[0]));
  wbSum();return true}
 function wbAdd(g){const d=draft;if(!d||d.k!=='wb'||!d.S)return;const on=d.S.filter(s=>s.on&&s.vs.some(v=>v.on)),bad=on.find(s=>!String(s.b).trim()||s.vs.some(v=>v.on&&!(v.p>0)));
  if(bad){const li=$('#wb-'+d.S.indexOf(bad));li.scrollIntoView({block:'center'});li.querySelector(String(bad.b).trim()?'[data-wbf=p]':'[data-wbf=b]').focus();return}
  const before=plain(g),names=new Set((g.items||[]).map(i=>i.name));let n=0,dup=0,nm=false;g.items=g.items||[];
  for(const s of on){const b=String(s.b).trim().replace(/\s+/g,' '),multi=s.vs.length>1;
   for(const v of s.vs){if(!v.on)continue;const name=[b,v.n].filter(Boolean).join(' ');if(names.has(name)){dup++;continue}names.add(name);
-   g.items.push({id:uid('i'),...(multi&&v.n?{series:b}:{}),name,jpy:v.p,pack:num(ST.pack),ship:num(s.s)*v.k,dom:0,tax:0,extra:0,price:0,auto:true,cq:[]});n++}
+   g.items.push({id:uid('i'),...(multi&&v.n?{series:b}:{}),name,jpy:v.p,pack:num(ST.pack),ship:num(v.s),dom:0,tax:0,extra:0,price:0,auto:true,cq:[]});n++}
   if(!s.dupPre&&(b!==s.sug||s.learn)){const N=ST.nmap||(ST.nmap={});if(N[s.key]!==b){delete N[s.key];N[s.key]=b;nm=true}}}
  if(nm){const now=new Set(on.map(s=>s.key)),K=Object.keys(ST.nmap).filter(k=>!now.has(k));for(const k of K.slice(0,Math.max(0,K.length-500)))delete ST.nmap[k];saveS(0)}
  if(d.url&&!g.site)g.site=d.url;
@@ -2580,7 +2632,7 @@ function saveGroup(){
  const wasNew=draft.isNew,wb=draft.wb;G.set(g.id,g);saveG(g,0);hide();if(wasNew)ui.gtab='items';
  if(location.hash!=='#t-'+g.id)location.hash='t-'+g.id;else render();
  toast('已儲存'+siteMsg);
- if(wasNew&&wb)addEventListener('hashchange',()=>{const x=G.get(g.id);if(!x||modal)return;draft={k:'wb',gid:g.id,src:'',busy:false,err:'',url:wb.url,more:wb.more,S:wb.cur===(x.cur||'JPY')?wbBuild(wb.rows,x):null};if(!draft.S)draft.src=wb.src;wbShow(x);if(!draft.S)wbLoad(x)},{once:true});   // 換頁會關視窗，等換好再開
+ if(wasNew&&wb)addEventListener('hashchange',()=>{const x=G.get(g.id);if(!x||modal)return;draft={k:'wb',gid:g.id,src:'',busy:false,err:'',url:wb.url,more:wb.more,cnt:wb.url?wb.rows.length:0,S:wb.cur===(x.cur||'JPY')?wbBuild(wb.rows,x):null};if(!draft.S)draft.src=wb.src;wbShow(x);if(!draft.S)wbLoad(x)},{once:true});   // 換頁會關視窗，等換好再開
 }
 const srcList=()=>Array.isArray(ST.sources)?ST.sources:DEF.sources;
 function normUrl(v){v=String(v||'').trim();if(!v)return'';if(/^https?:\/\//i.test(v))return v;if(/^(www\.)?[\w-]+(\.[\w-]+)+(\/|$)/.test(v))return 'https://'+v;return v}
@@ -2836,7 +2888,7 @@ document.addEventListener('click',e=>{
  else if(a==='wb-open'&&g){draft={k:'wb',gid:g.id,src:'',S:null,busy:false,err:'',url:''};wbShow(g)}
  else if(a==='wb-read'&&g)wbLoad(g)
  else if(a==='wb-again'&&g&&draft&&draft.k==='wb'){draft.S=null;draft.err='';wbShow(g)}
- else if((a==='wb-all'||a==='wb-none')&&g&&draft&&draft.S){for(const x of draft.S)x.on=a==='wb-all';wbShow(g)}
+ else if((a==='wb-all'||a==='wb-none')&&g&&draft&&draft.S){for(const x of draft.S){x.on=a==='wb-all';if(x.on&&!x.vs.some(v=>v.on)){const n=x.vs.filter(v=>!v.has);n.forEach(v=>v.on=true);x.on=n.length>0}}wbShow(g)}
  else if(a==='wb-v'&&g&&draft&&draft.S){wbPick(draft.S[+t.dataset.i],+t.dataset.j,t.closest('li'))}
  else if(a==='wb-ok'){if(g)wbAdd(g);else{hide();toast('這一團已在別台裝置刪除')}}
  else if(a==='gf-wb'&&draft&&draft.isNew)wbForm()
