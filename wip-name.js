@@ -37,7 +37,7 @@ function wbName(x){const B=/【[^】]*】|\[[^\]]*\]/g,strip=s=>s.replace(/（/g
  {const m=jv.match(/^([^\/・]+)\/(.+)$/),w=m&&wbWho(m[1]);if(w&&!wbWho(m[2])){if(/塞壬|島二郎|哥布林|奧德/.test(w)){th=w;v=v.replace(/^[^\/]*\//,'')}else v=v.replace('/',' ')}}
  // 口號：到「！」「。」「…」為止都不是品名；「Xになっちゃった」的 X 是主題
  const slog=s=>{const m=s.match(/([^\s!！。…]{2,8}?)に?なっちゃった/);if(m&&!th){const t=wbTr(m[1]);if(!wbKana(t))th=t;s=s.replace(/^.*?なっちゃった/,'')}const r=s.replace(/^.*(?:[！!。…]|・・+)\s*/,'').trim();return r.length>1?r:s};
- const noise=s=>s.replace(/^GPSBOX\s*/i,'').replace(/[「」『』]/g,'').replace(/トレーディング|シリーズ|コレクション|お助け|\s*vol\.?\s*\d+|デスクトップから見守る|どっしり|から見守る/gi,' ').replace(/\s+/g,' ').trim();
+ const noise=s=>s.replace(/^GPSBOX\s*/i,'').replace(/[「」『』]/g,'').replace(/トレーディング|シリーズ|コレクション|お助け|\s*vol\.?\s*\d+|デスクトップから見守る|どっしり/gi,'').replace(/\s+/g,' ').trim();
  const J=noise(slog(jb));let b=wbTr(J).replace(/^[\s&]+|[\s&]+$/g,''),src='jp';
  if(zb&&(!b||wbKana(b))){src='zh';let t=noise(slog(zb)).replace(/系列(?=\s|$)/g,'');if(/オデ/.test(jb)&&!/奧德/.test(t))t=t.replace(/(^|[^玩人木布])偶/,'$1奧德');b=wbRep(wbRep(t,WB_ZH),WB_CH).replace(/\u0001/g,'').replace(/\s+/g,' ').trim()||b}
  b=b.replace(/(\d+)(個|張|支)一組$/,'($1$2一組)');
