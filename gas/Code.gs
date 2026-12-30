@@ -1,19 +1,26 @@
 /**
- * 代購帳本：Gmail 官網信件整理
- * 只會「讀」你指定寄件人的信，不會寄信、不會刪信、不會改信。
- * 回傳的資料只有訂單編號、商品、金額、物流單號等，不含姓名、地址、電話。
+ * 代購帳本：Gmail 官網信件整理（第 2 版）
+ * 只會「讀」信，不會寄信、不會刪信、不會改信。
+ * 不用再填官網的寄件地址：日文的下單、發送、延遲、取消通知信都會自動找出來。
+ * 這裡只負責找信和去掉個人資料；怎麼看懂信寫在帳本網站（mail.js），以後遇到新寫法只要更新網站，不用再重貼這份腳本。
+ * 交給帳本的是信裡跟訂單有關的幾行字（編號、商品、金額、物流），姓名、地址、電話、信箱和登入連結都會先拿掉。
  */
 
-// ★ 1. 密鑰不寫在程式碼裡：到 Apps Script「專案設定 → 指令碼屬性」新增 TOKEN，值填帳本「設定 → 信件追蹤」裡的密鑰
+// ★ 密鑰不寫在程式碼裡：到 Apps Script「專案設定 → 指令碼屬性」新增 TOKEN，值填帳本「設定 → 信件追蹤」裡的密鑰
 const TOKEN = PropertiesService.getScriptProperties().getProperty('TOKEN') || '';
 
-// ★ 2. 要追蹤的官網寄件地址，之後有新的官網就加在這裡
-const SENDERS = ['support@chiikawamarket.jp', 'chiikawa_pocket_goodsstore_support@applibot.co.jp', 'order@chiikawamogumogu.shop']; // ちいかわマーケット、ちいかわぽけっとグッズストア、ちいかわもぐもぐ本舗
+const VERSION = 2;
 
-// ★ 3. 賣貨便的通知信（訂單成立、取消、取貨），用來回寫買家有沒有下單
+// 賣貨便的通知信（訂單成立、取消、取貨），用來回寫買家有沒有下單
 const MYSHIP_SENDERS = ['no-reply@sp88.com'];
 
-const MAX_THREADS = 200;
+const MAX_THREADS = 300;
+
+// 一般信件：標題或內文有訂單、發送用語。促銷分類裡的信：標題要更像訂單信才看
+const FIND = '{subject:発送 subject:出荷 subject:注文 subject:配送 subject:受注 subject:お届け subject:購入 subject:キャンセル "発送いたしました" "発送しました" "発送されました" "出荷いたしました" "出荷しました" "出荷されました" "追跡番号" "送り状番号" "伝票番号"}';
+const FIND_PROMO = '{subject:注文番号 subject:受注番号 subject:発送しました subject:発送完了 subject:出荷完了 subject:発送のご案内 subject:発送のお知らせ subject:ご注文ありがとうございます subject:ご注文内容}';
+// 批發商電子報很多，標題常寫「発送」「出荷」，先排除可以快一點（就算沒排除也不會被當成訂單）
+const SKIP = '-in:sent -in:draft -from:sp88.com -from:auto_reply@superdelivery.com';
 
 function doGet(e) {
   const p = (e && e.parameter) || {};
@@ -24,133 +31,114 @@ function doGet(e) {
   if (p.a === 'thstatus') return out(threadsStatus(p.g || ''));
   if (p.a === 'thposts') return out(threadsPosts());
   const days = Math.min(Math.max(parseInt(p.days, 10) || 90, 1), 365);
-  const q = '(' + SENDERS.map(function (s) { return 'from:' + s; }).join(' OR ') + ') newer_than:' + days + 'd';
-  const mails = [], unknown = [];
-  let read = 0;
-  GmailApp.search(q, 0, MAX_THREADS).forEach(function (th) {
-    th.getMessages().forEach(function (m) {
-      read++;
-      const r = parseBody(m.getSubject(), m.getPlainBody(), m.getDate(), function () { return m.getBody(); });
-      if (r) { r.id = m.getId(); mails.push(r); }
-      else unknown.push({ date: m.getDate().toISOString().slice(0, 10), subject: m.getSubject() });
-    });
-  });
+  const shop = findShopMails(days);
   const myship = [];
   const q2 = '(' + MYSHIP_SENDERS.map(function (s) { return 'from:' + s; }).join(' OR ') + ') subject:賣貨便 newer_than:' + days + 'd';
-  GmailApp.search(q2, 0, MAX_THREADS).forEach(function (th) {
+  GmailApp.search(q2, 0, 200).forEach(function (th) {
     th.getMessages().forEach(function (m) {
       const r = parseMyship(m.getSubject(), m.getPlainBody(), m.getDate(), m.getBody());
       if (r) { r.id = m.getId(); myship.push(r); }
     });
   });
-  return out({ updated: new Date().toISOString(), read: read, mails: mails, unknown: unknown.slice(0, 30), myship: myship });
+  return out({ v: VERSION, updated: new Date().toISOString(), read: shop.read, raw: shop.raw, rest: shop.rest, myship: myship });
+}
+
+/** 找出像訂單的信。raw：可以交給帳本看的；rest：標題像但內容沒有編號的，只給標題 */
+function findShopMails(days) {
+  const seen = {}, raw = [], rest = [];
+  let read = 0;
+  [FIND + ' -category:promotions', FIND_PROMO + ' category:promotions'].forEach(function (f) {
+    const ths = [];
+    for (let i = 0; i < MAX_THREADS; i += 100) {
+      const part = GmailApp.search(f + ' ' + SKIP + ' newer_than:' + days + 'd', i, 100);
+      Array.prototype.push.apply(ths, part);
+      if (part.length < 100) break;
+    }
+    if (!ths.length) return;
+    GmailApp.getMessagesForThreads(ths).forEach(function (ms) {
+      ms.forEach(function (m) {
+        const id = m.getId();
+        if (seen[id] || m.isDraft()) return;
+        seen[id] = 1; read++;
+        const from = splitFrom(m.getFrom()), subject = m.getSubject();
+        const r = slimMail(subject, m.getPlainBody(), function () { return m.getBody(); });
+        const o = { id: id, date: m.getDate().toISOString(), from: from.addr, name: from.name, subject: subject };
+        if (r) { o.text = r; raw.push(o); }
+        else if (/発送|出荷|注文/.test(subject)) rest.push(o);
+      });
+    });
+  });
+  return { read: read, raw: raw, rest: rest.slice(0, 60) };
+}
+
+function splitFrom(s) {
+  const m = String(s || '').match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>/);
+  return m ? { name: m[1].trim(), addr: m[2].trim().toLowerCase() } : { name: '', addr: String(s || '').trim().toLowerCase() };
+}
+
+// 看得到編號才算訂單信：「注文番号」「追跡番号」這類字後面真的有號碼
+const HAS_NO = /(?:注文|受注|受付|追跡|送り状|伝票|オーダー|問い?合わ?せ)(?:伝票)?\s?(?:番号|コード|ID|No\.?)[\s\u3000)）\]］】:：は#＃]*[A-Za-z0-9][A-Za-z0-9\-]{3,}|注文\s*[#＃]\s*\d{3,}/i;
+const HAS_CODE = /[A-Z]{3,}-\d{5,}/;
+const hasNo = function (x) { return HAS_NO.test(x) || HAS_CODE.test(x); };
+// 登入碼、密碼信一律不看
+const SECRET = /認証|確認コード|ワンタイム|パスワード|ログイン|驗證碼|验证码|您的代碼|verification|one-time|passcode/i;
+const CARRIER_URL = /kuronekoyamato|sagawa-exp|japanpost|fukutsu|seino|e-service\.seino|dhl\.com|fedex\.com/i;
+
+/** 只留跟訂單有關的行，拿掉個人資料。不像訂單信回傳 '' */
+function slimMail(subject, plain, html) {
+  subject = String(subject || '');
+  if (SECRET.test(subject)) return '';
+  let t = slimText(plain);
+  const enough = function (x) { return hasNo(x) && /(?:[×xX✕]\s*\d|数量|個数|点数|商品名)/.test(x); };
+  if (!enough(t) && typeof html === 'function' && (hasNo(subject + '\n' + t) || t.length < 200)) {
+    const h = slimText(stripHtml(html())); // 有些官網的純文字版沒有商品，改讀網頁版
+    if (hasNo(h) || h.length > t.length) t = h;
+  }
+  return hasNo(subject) || hasNo(t) ? (t || ' ').slice(0, 12000) : '';
+}
+
+function slimText(text) {
+  const NUM = /[¥￥\\]\s*[\d,]+|[\d,]+\s*[（(]?円|[×xX✕]\s*\d+|\d\s*(?:点|個|枚|冊|本|セット)|数量|個数|点数|単価|価格|金額|合計|小計|商品名|品名|商品コード|内訳/;
+  const KEY = /注文|受注|受付番号|日時|発送|出荷|配送|予定|追跡|送り状|伝票|問い?合わ?せ番号|キャンセル|取り?消|遅延|遅れ|入荷|購入|ヤマト|佐川|日本郵便|ゆうパック|西濃|福山|sagawa|yamato|japan post|dhl|fedex|kuronekoyamato|japanpost|fukutsu/i;
+  const LABEL = /番号|送り状|追跡|伝票/;
+  const PRIVATE = /〒|\bTEL\b|電話|住所|お名前|様\s*$|届け先|注文者|@|クレジット|Mastercard|VISA|JCB|下4桁|で終わる|(?:都|道|府|県)\s?.{1,8}[市区郡町村]|(?:^|[^\d-])\d{3}-\d{4}(?![\d-])/i;
+  const L = String(text || '').replace(/\r/g, '').split('\n').map(function (s) {
+    return s.replace(/https?:\/\/[^\s<>"'）)]+/g, function (u) { return CARRIER_URL.test(u) ? u : ''; })
+      .replace(/[\s\u3000\u00a0\u00ad\u034f\u200b-\u200f\u2060\ufeff]+/g, ' ').trim()
+      .replace(/^(?!.{0,6}(?:お客|皆|神|王)様).{1,30}?\s?様\s?(?=この度|いつも|ご注文|お世話)/, ''); // 「○○ 様 ご注文の商品を…」只留後半
+  }).filter(function (s) { return s && /[^\s\-–—=_*＊━─|/+()（）]/.test(s); });
+  const isNo = function (s) { return /^[A-Za-z]{0,3}[\d\- ]{8,}[A-Za-z]{0,2}$/.test(s); };
+  return L.filter(function (s, i) {
+    const labelled = LABEL.test(s) && /\d{4}/.test(s);
+    if (PRIVATE.test(s) && !labelled) return false;
+    if (/(?:^|[^\d-])0\d{1,3}-\d{2,4}-\d{4}(?![\d-])/.test(s) && !labelled) return false; // 電話
+    if (isNo(s)) return i > 0 && LABEL.test(L[i - 1]); // 單獨一行的號碼：上一行是「追跡番号」之類才留
+    if (NUM.test(s) || KEY.test(s)) return true;
+    for (let k = 1; k <= 3; k++) { // 價格、數量前面幾行多半是商品名稱；中間隔著地址或標題就不算
+      const n = L[i + k];
+      if (!n || PRIVATE.test(n)) return false;
+      if (NUM.test(n)) return true;
+      if (KEY.test(n)) return false;
+    }
+    return false;
+  }).join('\n');
 }
 
 function out(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }
 
-/** 把 HTML 信件轉成一行一行的純文字（純文字版讀不到商品時的備用） */
+/** 把 HTML 信件轉成一行一行的純文字；物流公司的連結留在文字後面 */
 function stripHtml(html) {
   return String(html || '')
-    .replace(/<(style|script)[\s\S]*?<\/\1>/gi, '')
+    .replace(/<(style|script|head)\b[\s\S]*?<\/\1>/gi, '')
+    .replace(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, function (a, u, t) { return CARRIER_URL.test(u) ? t + '\n' + u.replace(/&amp;/g, '&') + '\n' : t; })
     .replace(/<(br|\/p|\/div|\/tr|\/td|\/th|\/h\d|\/li)[^>]*>/gi, '\n')
     .replace(/<[^>]+>/g, '')
     .replace(/&nbsp;/g, ' ').replace(/&yen;|&#165;/g, '¥').replace(/&times;|&#215;/g, '×')
     .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'")
+    .replace(/&#(\d+);/g, function (a, n) { return String.fromCodePoint(+n); })
     .replace(/\n\s*\n+/g, '\n');
-}
-
-function cleanName(raw) {
-  raw = String(raw || '').trim();
-  return raw.replace(/【[^】]*】/g, '').replace(/\s+/g, ' ').trim() || raw;
-}
-
-/** 從信件文字裡抓商品。支援兩種格式：
- *  (1) 純文字版「商品コード ... / 商品名 ... / 販売単価 ... / 個数 ...」
- *  (2) 新版「商品名 × 數量」下一行「¥單價」 */
-function extractItems(body) {
-  var lines = body.split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
-  var items = [], cur = null, m, i;
-  lines.forEach(function (l) {
-    if ((m = l.match(/^商品コード\s*[.．…・]+\s*(.+)$/))) {
-      cur = { code: m[1].trim(), name: '', price: null, qty: 1 };
-      items.push(cur);
-    } else if (cur && (m = l.match(/^商品名\s*[.．…・]+\s*(.+)$/))) {
-      cur.name = cleanName(m[1]);
-    } else if (cur && (m = l.match(/^販売単価\s*[.．…・]+\s*([\d,]+)円/))) {
-      cur.price = parseInt(m[1].replace(/,/g, ''), 10);
-    } else if (cur && (m = l.match(/^個数\s*[.．…・]+\s*(\d+)/))) {
-      cur.qty = parseInt(m[1], 10);
-    }
-  });
-  if (items.length) return items;
-  for (i = 0; i < lines.length; i++) {
-    m = lines[i].match(/^(.{6,}?)[\s\u3000]*[×xX✕][\s\u3000]*(\d+)(?:[\s\u3000]*[¥￥][\s\u3000]*([\d,]+))?$/);
-    if (!m) continue;
-    var price = m[3] ? parseInt(m[3].replace(/,/g, ''), 10) : null;
-    if (price === null && lines[i + 1]) {
-      var pm = lines[i + 1].match(/^[¥￥][\s\u3000]*([\d,]+)/);
-      if (pm) price = parseInt(pm[1].replace(/,/g, ''), 10);
-    }
-    items.push({ code: '', name: cleanName(m[1]), price: price, qty: parseInt(m[2], 10) });
-  }
-  return items;
-}
-
-/** 解析一封信；不是訂單相關的信回傳 null。html 是 HTML 版本（可省略） */
-function parseBody(subject, body, date, html) {
-  subject = String(subject || '');
-  body = String(body || '').replace(/\r/g, '');
-  var type = 'other';
-  if (/発送についてのご案内|発送完了|出荷完了|発送のお知らせ|出荷のお知らせ|発送しました|商品を発送|発送されました|発送について|配送について|配送情報/.test(subject)) type = 'shipped'; // 後面幾個是 Shopify 系（もぐもぐ本舗）常見的出貨信標題
-  else if (/ご注文内容の確認|ご注文ありがとうございます|ご注文確認|注文確認/.test(subject)) type = 'ordered';
-  else if (/キャンセル/.test(subject)) type = 'cancel';
-  else if (/遅延|遅れ|予定日.*変更|発送.*変更/.test(subject)) type = 'delay';
-  if (type === 'other' && /注文/.test(subject) && /[A-Z]{3,}-\d{5,}/.test(subject + body)) type = 'ordered';
-  if (type === 'other') return null;
-
-  var items = extractItems(body);
-  var text = body;
-  if (!items.length && typeof html === 'function') html = html(); // 只有純文字找不到品項時才讀 HTML 版本
-  if (!items.length && html) {
-    var t2 = stripHtml(html), it2 = extractItems(t2);
-    if (it2.length || body.length < 80) { items = it2; text = t2; }
-  }
-  var pick = function (re) { var m = text.match(re) || body.match(re); return m ? m[1] : ''; };
-  var no = (subject.match(/[A-Z]{3,}-\d{5,}/) || [])[0]
-    || pick(/受注(?:番号|コード)\]?\s*[:：]?\s*([A-Za-z0-9][A-Za-z0-9\-]+)/)
-    || pick(/ご注文番号\s*[:：]?\s*([A-Za-z0-9][A-Za-z0-9\-]+)/)
-    || (subject.match(/注文番号\s*[:：]\s*#?([A-Za-z0-9\-]+)/) || [])[1] // ぽけっと：「（注文番号: 80805）」、もぐもぐ本舗：「注文番号：#155537」
-    || pick(/注文番号\s*[:：]\s*#?([A-Za-z0-9][A-Za-z0-9\-]+)/)
-    || pick(/注文\s*#(\d{4,})/);
-
-  var num = function (s) { return s ? parseInt(String(s).replace(/,/g, ''), 10) : null; };
-  var od = text.match(/\[(?:注文日時|日時)\]\s*(\d{4})年(\d{1,2})月(\d{1,2})日\s*(\d{1,2}:\d{2})?/);
-  var orderDate = od ? od[1] + '-' + ('0' + od[2]).slice(-2) + '-' + ('0' + od[3]).slice(-2) + (od[4] ? 'T' + od[4] : '') : '';
-  var tracking = pick(/送り状番号\s*[:：]\s*([0-9\-]+)/) || pick(/(?:追跡番号|お問い合わせ番号)\s*[:：]?\s*([0-9\-]{8,})/);
-  var trackUrl = (text.match(/https?:\/\/[^\s<>"]*(?:kuronekoyamato|sagawa-exp|japanpost)[^\s<>"]*/) || [])[0] || '';
-  var br = text.match(/【([^】]*(?:発送|入荷)[^】]*)】/);
-  var eta = br ? br[1].split('、')[0] : '';
-  var money = function (label) {
-    return num(pick(new RegExp(label + '\\s*[:：]?\\s*[¥￥]?\\s*([\\d,]+)\\s*円?')));
-  };
-
-  return {
-    type: type,
-    date: (date instanceof Date ? date : new Date(date)).toISOString(),
-    subject: subject,
-    orderNo: no,
-    orderDate: orderDate,
-    items: items,
-    subtotal: money('小計'),
-    shipping: money('送料') ?? money('配送'),
-    total: num(pick(/(?:^|\n)[\s\[【■]*(?:ご請求)?合計(?:金額)?[\]】]?\s*[:：]?\s*[¥￥]?\s*([\d,]+)\s*円?/)) ?? money('合計'), // 只認行首的「合計」，避免抓到「税金合計」
-    carrier: pick(/配送会社\s*(\S+)/),
-    tracking: tracking,
-    trackUrl: trackUrl,
-    eta: eta
-  };
 }
 
 /** 把 HTML 表格拆成一列一列的儲存格文字 */
@@ -190,21 +178,10 @@ function parseMyship(subject, body, date, html) {
   return r;
 }
 
-/** 列出官網最近寄來的每一封信的日期和標題，用來檢查有哪些標題沒被認出來 */
-function listSubjects() {
-  var q = '(' + SENDERS.map(function (s) { return 'from:' + s; }).join(' OR ') + ') newer_than:180d';
-  GmailApp.search(q, 0, 100).forEach(function (th) {
-    th.getMessages().forEach(function (m) {
-      var ok = parseBody(m.getSubject(), m.getPlainBody(), m.getDate(), m.getBody());
-      Logger.log(m.getDate().toISOString().slice(0, 10) + '  ' + (ok ? '[' + ok.type + '] ' : '[略過] ') + m.getSubject());
-    });
-  });
-}
-
-/** 在 Apps Script 編輯器裡選這個函式按「執行」，可以在「執行記錄」看到解析結果，確認有抓到信 */
+/** 在 Apps Script 編輯器裡選這個函式按「執行」，可以在「執行記錄」看到找到哪些信 */
 function testRun() {
-  var r = JSON.parse(doGet({ parameter: { k: TOKEN, days: '30' } }).getContent());
-  Logger.log(r.error ? r.error : ('共 ' + r.mails.length + ' 封\n' + JSON.stringify(r.mails.slice(0, 3), null, 1)));
+  var r = findShopMails(30);
+  Logger.log('讀了 ' + r.read + ' 封，像訂單的有 ' + r.raw.length + ' 封\n' + r.raw.map(function (m) { return m.date.slice(0, 10) + '  ' + m.name + '  ' + m.subject; }).join('\n'));
 }
 /* ───────── Threads 開團留言 ─────────
  * 只「讀」你自己貼文底下的回覆（帳號、留言文字、時間），不會發文、不會回覆、不會按讚。

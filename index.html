@@ -789,7 +789,7 @@ a{color:var(--blu)}
 .cell.zero{background:color-mix(in srgb,#c0392b 10%,transparent)!important;color:#c0392b!important;font-weight:700;border-color:color-mix(in srgb,#c0392b 40%,transparent)!important}
 .cell.over{background:color-mix(in srgb,#c0392b 14%,transparent)!important;color:#c0392b!important;font-weight:700}
 .limt{display:grid;gap:6px;margin-top:10px}.limh,.limr{display:grid;grid-template-columns:minmax(0,1fr) 6.5em 7.5em;gap:8px;align-items:center}.limh{font-size:12px;font-weight:700;color:var(--mut)}.limr .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.mchip{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;background:color-mix(in srgb,var(--yel) 55%,var(--bg));color:var(--ink)}.mchip.shipped{background:color-mix(in srgb,var(--grn) 22%,var(--bg));color:var(--grn)}.mchip.mbtn{border:0;cursor:pointer;font-family:inherit}.mchip.mbtn:hover{filter:brightness(.95);text-decoration:underline}
+.mchip{display:inline-block;white-space:nowrap;flex:none;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;background:color-mix(in srgb,var(--yel) 55%,var(--bg));color:var(--ink)}.mchip.shipped{background:color-mix(in srgb,var(--grn) 22%,var(--bg));color:var(--grn)}.mchip.mbtn{border:0;cursor:pointer;font-family:inherit}.mchip.mbtn:hover{filter:brightness(.95);text-decoration:underline}
 .mst{display:flex;flex-direction:column;align-items:center;gap:3px}.mmeta{font-size:11px;line-height:1.3;color:var(--mut)}.mst>*{max-width:100%}.mst .mmeta{word-break:keep-all;overflow-wrap:anywhere;text-align:center}.mst .mmeta.neg{color:var(--red);font-weight:700}.mst .mmeta.src{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mst .mlk{margin-top:0;font-size:12px;letter-spacing:-.02em;text-align:center}
 .tools .tsep{width:1px;align-self:stretch;background:var(--line);margin:2px 4px}
 .ibw{position:relative;display:inline-flex;vertical-align:middle;margin-inline-start:6px;font-size:13px;font-weight:400;letter-spacing:0;text-transform:none}
@@ -969,6 +969,7 @@ html.addopen .toast{top:12px;bottom:auto}
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 <script src="firebase-config.js"></script>
+<script src="mail.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -998,7 +999,7 @@ const DEF={rate:0.21,card:0.015,markup:0.1,taxr:0,shopee:0.075,flow:0.075,round:
 const LK='daigou-v2';
 
 let SL=[],G=new Map(),CU={},ST=plain(DEF),db=null,ready=false,canImport=false,importing='',offerUpload=false,holdLocal=false,firstSnap=true;
-let MAILORD=[],mailMsg='',MAILINFO={read:0,unknown:[]},MYSHIP=[];
+let MAILORD=[],mailMsg='',MAILINFO={read:0,unknown:[],old:[]},MAILRAW=[],MAILPEND=[],MYSHIP=[];
 let ui={gtab:'items',gst:'進行中',gq:'',yr:'',cq:'',wk:'',lw:'',lq:''},modal=null,draft=null,undoFn=null,toastT=0;
 
 /* ---------- 計算 ---------- */
@@ -1523,8 +1524,8 @@ function importBanner(){return offerUpload?`<section class="card" role="status" 
 
 /* ---------- 總覽 ---------- */
 // 總覽用：最近 45 天內、還沒配對到車的官網訂單（更早的多半是開始用帳本以前的單，不提醒）
-function mailUnpaired(){if(!mailOn()||!MAILORD.length)return null;const used=new Set();for(const g of G.values())for(const c of g.carts||[])if(c.ord)used.add(c.ord);
- const lim=Date.now()-45*864e5,un=MAILORD.filter(o=>o.st!=='cancel'&&!used.has(o.no)&&(Date.parse(o.date)||Date.now())>=lim);if(!un.length)return null;
+function mailUnpaired(){if(!mailOn()||!MAILORD.length&&!MAILPEND.length)return null;const used=new Set();for(const g of G.values())for(const c of g.carts||[])if(c.ord)used.add(c.ord);
+ const lim=Date.now()-45*864e5,un=[...MAILORD.filter(o=>o.st!=='cancel'&&!used.has(o.no)),...MAILPEND].filter(o=>!mailHid(o)&&(Date.parse(o.date)||Date.now())>=lim);if(!un.length)return null;
  const gs2=groups().filter(g=>isOpen(g)&&!isStock(g)&&(g.carts||[]).some((c,ci)=>!c.ord&&cartSig(g,ci).n)).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
  return {n:un.length,g:gs2[0]||null}}
 function vOverview(){
@@ -2037,14 +2038,21 @@ function tStockQty(g,s){
  </tbody></table></div>`;
 }
 const MSTX={ordered:'已下單',shipped:'已發送',cancel:'已取消'};
+const GASV=2; // gas/Code.gs 的版本；改了腳本要一起加，設定頁才會提醒換新版
+const mShop=a=>window.MAIL?MAIL.shopKey(a):'';
+// 使用者按 × 說不是代購的單：o 是單張（訂單編號或信件 id），s 是整家官網
+const mailHid=o=>{const h=ST.mailHide||{};return(h.o||[]).includes(o.no||o.id)||!!o.from&&(h.s||[]).includes(mShop(o.from))};
 function mailGroup(mails){
+ // 兩家官網剛好用到同一個編號時不能混成一張：後面那家的編號加上網站名
+ const own=new Map();for(const m of mails)if(m.orderNo&&m.type==='ordered'&&m.from){const L=own.get(m.orderNo)||[],k=mShop(m.from);if(!L.includes(k))own.set(m.orderNo,[...L,k])}
+ mails=mails.map(m=>{const L=own.get(m.orderNo),i=L&&L.length>1&&m.from?L.indexOf(mShop(m.from)):0;return i>0?{...m,orderNo:m.orderNo+'@'+L[i]}:m});
  const by=new Map();
  for(const m of mails){if(!m.orderNo)continue;if(!by.has(m.orderNo))by.set(m.orderNo,[]);by.get(m.orderNo).push(m)}
  const out=[];
  for(const [no,list] of by){list.sort((a,b)=>String(a.date).localeCompare(String(b.date)));
-  const o={no,date:(list.find(x=>x.orderDate)||list[0]).orderDate||list[0].date,total:null,items:[],st:'ordered',tr:'',car:'',url:'',eta:'',delay:false,at:list[list.length-1].date,src:list[0].src||''};
+  const o={no,date:(list.find(x=>x.orderDate)||list[0]).orderDate||list[0].date,total:null,items:[],st:'ordered',tr:'',car:'',url:'',eta:'',delay:false,at:list[list.length-1].date,src:list[0].src||'',from:list[0].from||'',shop:list[0].shop||''};
   for(const m of list){
-   if(m.type==='ordered'){o.total=m.total??o.total;o.sub=m.subtotal??o.sub;o.items=m.items||o.items;if(m.eta)o.eta=m.eta}
+   if(m.type==='ordered'){o.total=m.total??o.total;o.sub=m.subtotal??o.sub;if(m.items&&m.items.length)o.items=m.items;if(m.eta)o.eta=m.eta}
    if(m.type==='shipped'){o.st='shipped';o.tr=m.tracking||o.tr;o.car=m.carrier||o.car;o.url=m.trackUrl||o.url;if(!o.items.length)o.items=m.items||[]}
    if(m.type==='cancel')o.st='cancel';
    if(m.type==='delay')o.delay=true}
@@ -2074,10 +2082,12 @@ function sigDiff(a,b){const out=[];if(a.sub!==b.sub)out.push(`金額：信件 ${
  for(const k of [...new Set([...a.m.keys(),...b.m.keys()])].sort((x,y)=>y-x)){const x=a.m.get(k)||0,y=b.m.get(k)||0;if(x!==y)out.push(`單價 ${yen(k)}：信件 ${x} 件，這車 ${y} 件`)}return out}
 function autoPair(){const used=new Set();for(const g of G.values())for(const c of g.carts||[])if(c.ord)used.add(c.ord);
  const cars=[];for(const g of G.values()){if(isStock(g)||!isOpen(g))continue;(g.carts||[]).forEach((c,ci)=>{if(c.ord)return;const s=cartSig(g,ci);if(s.n)cars.push({g,ci,s})})}
- const cand=MAILORD.filter(o=>o.st!=='cancel'&&!used.has(o.no)).map(o=>{const ms=mailSig(o);return{o,hit:ms.ok?cars.filter(k=>!sigDiff(ms,k.s).length):[]}});
+ const cand=MAILORD.filter(o=>o.st!=='cancel'&&!used.has(o.no)&&!mailHid(o)).map(o=>{const ms=mailSig(o);return{o,hit:ms.ok?cars.filter(k=>!sigDiff(ms,k.s).length):[]}});
  const ch=new Set();let n=0;
  for(const x of cand){if(x.hit.length!==1)continue;const k=x.hit[0];if(cand.filter(y=>y.hit.includes(k)).length!==1)continue;const c=k.g.carts[k.ci];c.ord=x.o.no;c.ordAuto=true;ch.add(k.g);n++}
  for(const g of ch)if(!applyMail(g))saveG(g,0);return n}
+// 沒寫訂單編號的發送信先接到訂單上（接不出來的留在 MAILPEND 讓使用者選），再整理成一張一張的訂單
+function mailBuild(){const L=MAILRAW.map(m=>({...m}));MAILPEND=window.MAIL?MAIL.joinLoose(L.filter(m=>m.orderNo||m.type==='shipped'&&m.id&&m.from&&m.items),ST.mailFix):[];MAILORD=mailGroup(L)}
 async function mailSync(quiet){
  const srcs=MS().filter(x=>x.url&&x.key);
  if(!srcs.length){if(!quiet)toast('請先到「設定 → 信件追蹤」填入網址和密鑰');return}
@@ -2089,8 +2099,8 @@ async function mailSync(quiet){
  const ok=res.filter(r=>r.j),bad=res.filter(r=>r.err),many=srcs.length>1;
  if(!ok.length){mailMsg='同步失敗：'+bad.map(r=>(many?r.nm+' ':'')+r.err).join('；');renderBg();return}
  const mails=[],unknown=[],ms=[];let read=0;
- for(const {nm,j} of ok){read+=j.read??(j.mails||[]).length;for(const m of j.mails||[])mails.push({...m,src:nm});for(const u of j.unknown||[])unknown.push({...u,src:nm});for(const m of j.myship||[])ms.push({...m,src:nm})}
- MAILORD=mailGroup(mails);MAILINFO={read,unknown};MYSHIP=myshipGroup(ms);
+ for(const {nm,j} of ok){read+=j.read??(j.mails||[]).length;const R=j.raw&&window.MAIL?MAIL.readRaw(j):j;for(const m of R.mails||[])mails.push({...m,src:nm});for(const u of R.unknown||[])unknown.push({...u,src:nm});for(const m of j.myship||[])ms.push({...m,src:nm})}
+ MAILRAW=mails;MAILINFO={read,unknown,old:ok.filter(r=>!(r.j.v>=GASV)).map(r=>r.nm)};MYSHIP=myshipGroup(ms);mailBuild();
  const ap=autoPair();let n=0;for(const g of G.values()){const c1=applyMail(g),c2=applyMyship(g);if(c1||c2)n++}
  mailMsg='已同步 '+new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'})+(many?'，'+ok.length+' 個信箱':'')+'，讀到 '+read+' 封信，找到 '+MAILORD.length+' 筆官網訂單'+(ap?'（自動配對 '+ap+' 車）':'')+(MYSHIP.length?'、'+MYSHIP.length+' 筆賣貨便訂單':'')+(unknown.length?'，'+unknown.length+' 封沒辨識':'')+(bad.length?'。'+bad.map(r=>r.nm+' 同步失敗：'+r.err).join('；'):'');
  if(!quiet)toast(n?`已更新 ${n} 團`+(ap?`，自動配對 ${ap} 車`:''):'沒有新的變化');else if(ap)toast(`自動配對了 ${ap} 車的官網訂單`);
@@ -2133,14 +2143,26 @@ function mailUnknown(){return MAILINFO.unknown.length?`<details style="margin-to
 function mailPanel(g,sub){
  if(!MS().some(x=>x.url))return `<section class="card"><h2>官網訂單信</h2><p class="note" style="margin:0">到「設定 → 信件追蹤」連接信箱</p></section>`;
  const used=new Set();for(const g2 of G.values())for(const c of g2.carts||[])if(c.ord)used.add(c.ord);
- const un=MAILORD.filter(o=>o.st!=='cancel'&&!used.has(o.no)),free=(g.carts||[]).map((c,ci)=>ci).filter(ci=>!(g.carts[ci].ord));
+ const all=MAILORD.filter(o=>o.st!=='cancel'&&!used.has(o.no)),un=all.filter(o=>!mailHid(o)),pend=MAILPEND.filter(m=>!mailHid(m)),off=all.length-un.length+MAILPEND.length-pend.length,free=(g.carts||[]).map((c,ci)=>ci).filter(ci=>!(g.carts[ci].ord));
  return `<section class="card"><h2>官網訂單信${mailBtn()}</h2>${mailLine()}${mailUnknown()}
+ ${pend.length?`<h3 class="subh" style="font-size:13px;margin:10px 0 4px">是哪張訂單 ${pend.length}</h3>`+pend.slice(0,12).map((m,i)=>{
+   const L=mailFixOpts(g,m);
+   return `<div class="opc"><div class="row" style="flex-wrap:nowrap;gap:6px"><b style="min-width:0;overflow-wrap:anywhere">${esc(m.shop)}</b><span class="mchip shipped">${MSTX.shipped}</span>${mailX(m.id)}</div><small class="mut" style="display:block">${esc(String(m.date).slice(0,10))} · ${esc(m.tracking)}</small>${m.items.length?`<small class="note" style="display:block;margin:2px 0 0">${m.items.slice(0,3).map(x=>esc(x.name)+' × '+x.qty).join('<br>')}${m.items.length>3?'<br>…':''}</small>`:''}
+   ${L.length?`<div class="row" style="flex-wrap:nowrap;gap:6px;margin-top:4px"><select class="in" id="mf-${i}" aria-label="這封發送信是哪張訂單">${L.length>1?'<option value="">請選擇</option>':''}${L.map(x=>`<option value="${esc(x.no)}">${esc(x.t)}</option>`).join('')}</select><button class="btn sm" data-act="mail-fix" data-o="${esc(m.id)}" data-i="${i}">配對</button></div>`:'<small class="mut">沒有還沒發送的訂單</small>'}</div>`}).join(''):''}
  ${un.length?`<h3 class="subh" style="font-size:13px;margin:10px 0 4px">未配對 ${un.length}</h3>`+un.slice(0,12).map((o,i)=>{
    const ms=mailSig(o),df=new Map(free.map(ci=>[ci,ms.ok?sigDiff(ms,cartSig(g,ci)):null])),same=free.filter(ci=>df.get(ci)&&!df.get(ci).length),rk=[...free].sort((a,b)=>(df.get(a)?df.get(a).length:99)-(df.get(b)?df.get(b).length:99)||Math.abs(ms.sub-(sub[a]||0))-Math.abs(ms.sub-(sub[b]||0))),best=rk.length?rk[0]:'',bd=best!==''?df.get(best):null;
    const why=!ms.ok?'信裡缺品項或單價，請自己選':same.length>1?`${same.length} 車內容相同，請自己選`:same.length===1?'有別的訂單也對得上這車，請確認':bd&&bd.length?`最接近第 ${best+1} 車：${bd.slice(0,3).map(esc).join('；')}${bd.length>3?'…':''}`:'';
-   return `<div class="opc"><b>${esc(o.no)}</b> <span class="mchip ${o.st}">${MSTX[o.st]}</span><small class="mut" style="display:block">${esc(String(o.date).slice(0,10))}${o.src&&MS().length>1?' · '+esc(o.src):''}${o.total?' · '+yen(o.total):''}${o.items&&o.items.length?' · '+o.items.filter(x=>x.price!==0).length+' 項':''}</small>${why?`<small class="note" style="display:block;margin:2px 0 0">${why}</small>`:''}
+   return `<div class="opc"><div class="row" style="flex-wrap:nowrap;gap:6px"><b style="min-width:0;overflow-wrap:anywhere">${esc(o.no)}</b><span class="mchip ${o.st}">${MSTX[o.st]}</span>${o.from?mailX(o.no):''}</div><small class="mut" style="display:block">${o.shop?esc(o.shop)+' · ':''}${esc(String(o.date).slice(0,10))}${o.src&&MS().length>1?' · '+esc(o.src):''}${o.total?' · '+yen(o.total):''}${o.items&&o.items.length?' · '+o.items.filter(x=>x.price!==0).length+' 項':''}</small>${why?`<small class="note" style="display:block;margin:2px 0 0">${why}</small>`:''}
    ${free.length?`<div class="row" style="flex-wrap:nowrap;gap:6px;margin-top:4px"><select class="in" id="ml-${i}" aria-label="配對到第幾車">${free.map(ci=>`<option value="${ci}" ${ci===best?'selected':''}>第 ${ci+1} 車 ${yen(sub[ci]||0)}${same.includes(ci)?' ✓':''}</option>`).join('')}</select><button class="btn sm" data-act="mail-link" data-o="${esc(o.no)}" data-i="${i}">配對</button></div>`:'<small class="mut">沒有空車</small>'}</div>`}).join(''):''}
+ ${off?`<div class="row" style="justify-content:space-between;margin:6px 0"><span class="note" style="margin:0">按 × 隱藏的 ${off}</span><button class="btn sm" data-act="mail-unhide">復原</button></div>`:''}
  </section>`}
+const mailX=k=>`<button class="x" style="margin-inline-start:auto;flex:none" data-act="mail-hide" data-o="${esc(k)}" title="不是代購的單" aria-label="不是代購的單">×</button>`;
+// 沒編號的發送信可以選的訂單：內容一樣的排前面，再來是同一家的其他訂單、這團還沒發送的車
+function mailFixOpts(g,m){const out=[],add=(no,t)=>{if(!out.some(x=>x.no===no))out.push({no,t})},car=no=>{const i=(g.carts||[]).findIndex(c=>c.ord===no);return i<0?'':'第 '+(i+1)+' 車 '};
+ for(const no of m.like||[])add(no,car(no)+no+' ✓');
+ for(const o of MAILORD)if(o.st==='ordered'&&mShop(o.from)===mShop(m.from))add(o.no,car(o.no)+o.no);
+ (g.carts||[]).forEach((c,i)=>{if(c.ord&&!(c.mail&&(c.mail.st==='shipped'||c.mail.st==='cancel')))add(c.ord,`第 ${i+1} 車 ${c.ord}`)});
+ return out}
 /* ---------- 賣貨便：上架檔與下單紀錄 ---------- */
 const MSST={ordered:'已下單',cancel:'已取消',picked:'已取貨',unpicked:'逾 3 天未取'};
 const msCls=st=>st==='cancel'||st==='unpicked'?'cancel':st==='picked'?'shipped':'ordered';
@@ -2504,9 +2526,9 @@ function vSetup(){
  <section class="card"><h2>日本轉運地址</h2><p class="note xi">可以存好幾家集運。標「預設」的會用在新開的團；每團也可以在「分車」頁另外選。</p>${FW().map((f,i)=>`<div class="fwb" style="border-top:1px solid var(--line);padding:12px 0 4px"><div class="row" style="gap:8px;flex-wrap:nowrap;align-items:center"><input class="in" data-fwi="${i}" data-fk="label" value="${esc(f.label)}" placeholder="集運名稱" aria-label="集運名稱" style="flex:1;min-width:0;font-weight:700"><label style="display:flex;gap:4px;align-items:center;white-space:nowrap;font-size:13px"><input type="radio" name="fwdef" data-fwdef="${esc(f.id)}" ${fwdDefault()&&fwdDefault().id===f.id?'checked':''}>預設</label><button class="btn sm" data-act="copy-fwd" data-id="${esc(f.id)}">複製</button><button class="btn sm dan" data-act="fw-del" data-i="${i}" aria-label="刪除${esc(f.label||'這個集運')}">刪除</button></div>
  <div class="g3" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr);margin-top:8px"><label class="f">收件人<input class="in" data-fwi="${i}" data-fk="name" value="${esc(f.name)}"></label><label class="f">電話<input class="in" data-fwi="${i}" data-fk="tel" value="${esc(f.tel)}"></label></div>
  <label class="f" style="margin-top:8px">地址<input class="in" data-fwi="${i}" data-fk="addr" value="${esc(f.addr)}"></label></div>`).join('')}<div class="row" style="margin-top:10px"><button class="btn sm" data-act="fw-add">＋ 新增集運</button></div></section>
- `:''}${T==='cust'?`<section class="card"><h2>客戶來源</h2><p class="note xi">客人是從哪裡來的（LINE、噗浪…）。新增或編輯客人時可以直接點選；貼上個人頁網址時，也會自動判斷來源。改名會一起更新已經選了這個來源的客人。</p><div class="srcl" style="display:grid;gap:8px">${srcList().map((x,i)=>`<div class="row" style="flex-wrap:nowrap;gap:8px"><input class="in" id="sr-${i}" data-sr="${i}" value="${esc(x)}" aria-label="來源名稱"><button class="x" data-act="src-del" data-i="${i}" aria-label="刪除 ${esc(x)}">×</button></div>`).join('')}</div><div class="row" style="margin-top:12px;gap:8px;flex-wrap:nowrap"><input class="in" id="src-new" placeholder="新增來源，例如 Threads" style="flex:1;min-width:0"><button class="btn sm pri" data-act="src-add">新增</button></div><div class="row" style="margin-top:10px"><button class="btn sm" data-act="src-reset">還原預設</button></div></section>`:''}${T==='mail'?`<section class="card"><h2>信件追蹤（Gmail）</h2><p class="note xi">自動讀取寄到 Gmail 的官網訂單確認、發送通知和賣貨便訂單通知，把訂單編號、物流狀態和買家下單紀錄帶進帳本。只會讀指定寄件者的信。每個 Gmail 各自部署一份腳本，再在這裡各加一個信箱。</p>
+ `:''}${T==='cust'?`<section class="card"><h2>客戶來源</h2><p class="note xi">客人是從哪裡來的（LINE、噗浪…）。新增或編輯客人時可以直接點選；貼上個人頁網址時，也會自動判斷來源。改名會一起更新已經選了這個來源的客人。</p><div class="srcl" style="display:grid;gap:8px">${srcList().map((x,i)=>`<div class="row" style="flex-wrap:nowrap;gap:8px"><input class="in" id="sr-${i}" data-sr="${i}" value="${esc(x)}" aria-label="來源名稱"><button class="x" data-act="src-del" data-i="${i}" aria-label="刪除 ${esc(x)}">×</button></div>`).join('')}</div><div class="row" style="margin-top:12px;gap:8px;flex-wrap:nowrap"><input class="in" id="src-new" placeholder="新增來源，例如 Threads" style="flex:1;min-width:0"><button class="btn sm pri" data-act="src-add">新增</button></div><div class="row" style="margin-top:10px"><button class="btn sm" data-act="src-reset">還原預設</button></div></section>`:''}${T==='mail'?`<section class="card"><h2>信件追蹤（Gmail）</h2><p class="note xi">自動讀取寄到 Gmail 的官網訂單確認、發送通知和賣貨便訂單通知，把訂單編號、物流狀態和買家下單紀錄帶進帳本。日文官網的訂單信會自動認，不用先設定是哪一家；姓名、地址、電話不會帶進來。每個 Gmail 各自部署一份腳本，再在這裡各加一個信箱。</p>
  ${MS().map((x,i)=>`<div class="opc" style="margin-bottom:10px"><div class="g3" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,12em),1fr))"><label class="f">名稱<input class="in" id="ms-n-${i}" data-msi="${i}" data-mf="name" value="${esc(x.name||'')}" placeholder="例如：主信箱"></label><label class="f">Apps Script 網址<input class="in" id="ms-u-${i}" data-msi="${i}" data-mf="url" value="${esc(x.url||'')}" placeholder="https://script.google.com/macros/s/…/exec" inputmode="url"></label><label class="f">密鑰<input class="in" id="ms-k-${i}" data-msi="${i}" data-mf="key" type="password" autocomplete="off" value="${esc(x.key||'')}"></label></div><div class="row" style="margin-top:6px"><button class="btn sm" data-act="ms-del" data-i="${i}">移除這個信箱</button></div></div>`).join('')||'<p class="note">還沒有信箱。</p>'}
- <div class="row" style="margin-top:10px"><button class="btn sm" data-act="ms-add">新增信箱</button><button class="btn sm pri" data-act="mail-sync">立即同步</button></div><p class="note" style="margin:8px 0 0" role="status">${esc(mailMsg||'')}</p>${mailUnknown()}</section>`:''}${T==='backup'?`<section class="card"><h2>備份</h2>${window.FIREBASE_CONFIG&&!window.claude?`<div class="row" style="margin-bottom:12px"><button class="btn sm" data-act="signout">登出這個裝置</button></div><details class="info"${DIAG.err||DIAG.werr?' open':''}><summary>連線狀態</summary><ul class="note" style="margin:0 0 14px;padding-left:18px;line-height:1.8"><li>登入帳號：${esc(DIAG.user||'—')}${DIAG.provider?'（'+esc(DIAG.provider)+'）':''}</li><li>登入保存：${esc(DIAG.persist||'—')}</li><li>離線快取：${esc(DIAG.offline||'—')}</li><li>雲端上的團：${DIAG.cloud===undefined?'—':DIAG.cloud}　這個瀏覽器的團：${G.size}</li>${DIAG.err||DIAG.werr?`<li class="neg">最近錯誤：${esc(DIAG.err||DIAG.werr)}</li>`:''}</ul></details>`:''}<p class="note xi">${db?'資料存在這個網頁的雲端資料庫，只有你看得到。':'目前只存在這個瀏覽器。'}</p>
+ <div class="row" style="margin-top:10px"><button class="btn sm" data-act="ms-add">新增信箱</button><button class="btn sm pri" data-act="mail-sync">立即同步</button></div><p class="note" style="margin:8px 0 0" role="status">${esc(mailMsg||'')}</p>${MAILINFO.old.length?`<div class="row" style="justify-content:space-between;margin:8px 0"><b class="neg">${esc(MAILINFO.old.join('、'))}：腳本是舊版</b><button class="btn sm" data-act="gas-copy">複製新版腳本</button></div>`:''}${mailUnknown()}</section>`:''}${T==='backup'?`<section class="card"><h2>備份</h2>${window.FIREBASE_CONFIG&&!window.claude?`<div class="row" style="margin-bottom:12px"><button class="btn sm" data-act="signout">登出這個裝置</button></div><details class="info"${DIAG.err||DIAG.werr?' open':''}><summary>連線狀態</summary><ul class="note" style="margin:0 0 14px;padding-left:18px;line-height:1.8"><li>登入帳號：${esc(DIAG.user||'—')}${DIAG.provider?'（'+esc(DIAG.provider)+'）':''}</li><li>登入保存：${esc(DIAG.persist||'—')}</li><li>離線快取：${esc(DIAG.offline||'—')}</li><li>雲端上的團：${DIAG.cloud===undefined?'—':DIAG.cloud}　這個瀏覽器的團：${G.size}</li>${DIAG.err||DIAG.werr?`<li class="neg">最近錯誤：${esc(DIAG.err||DIAG.werr)}</li>`:''}</ul></details>`:''}<p class="note xi">${db?'資料存在這個網頁的雲端資料庫，只有你看得到。':'目前只存在這個瀏覽器。'}</p>
   <div class="row"><button class="btn sm" data-act="backup">複製完整備份</button></div>
   <label class="f" style="margin-top:12px">還原（貼上備份，會覆蓋同一團）<textarea class="in" id="rest"></textarea></label><div class="row" style="margin-top:8px"><button class="btn sm" data-act="restore">還原</button></div></section>`:''}
  </div>`;
@@ -2979,6 +3001,12 @@ document.addEventListener('click',e=>{
  else if(a==='up-local'){offerUpload=false;for(const g2 of G.values())saveG(g2,0);saveC(0);saveS(0);saveL(0);render();toast('已上傳到雲端')}
  else if(a==='up-skip'){offerUpload=false;render()}
  else if(a==='mail-sync'){mailSync(false)}
+ else if(a==='mail-fix'){const v=$('#mf-'+t.dataset.i)?.value;if(!v){toast('請先選訂單');return}const b=ST.mailFix||{},re=x=>{ST.mailFix=x;saveS(0);mailBuild();autoPair();for(const h of G.values())applyMail(h);render()};re({...b,[t.dataset.o]:v});toast('已配對到 '+v,()=>re(b))}
+ else if(a==='mail-hide'){const k=t.dataset.o,o=MAILORD.find(x=>x.no===k)||MAILPEND.find(x=>x.id===k);if(!o)return;const sh=mShop(o.from);
+  show(`${shead('不是代購的單')}<div class="sb"><p style="margin:0 0 12px"><b>${esc(o.shop||sh)}</b><br><span class="mut">${esc(o.no||o.tracking)}</span></p><div class="row"><button class="btn" data-act="mail-hide-ok" data-k="o" data-o="${esc(k)}">只隱藏這張</button><button class="btn" data-act="mail-hide-ok" data-k="s" data-o="${esc(sh)}">這家都不看</button></div></div>`)}
+ else if(a==='mail-hide-ok'){const k=t.dataset.k,b=ST.mailHide||{};ST.mailHide={...b,[k]:[...new Set([...(b[k]||[]),t.dataset.o])]};saveS(0);hide();render();toast('已隱藏',()=>{ST.mailHide=b;saveS(0);render()})}
+ else if(a==='mail-unhide'){const b=ST.mailHide;ST.mailHide={};saveS(0);render();toast('已復原',()=>{ST.mailHide=b;saveS(0);render()})}
+ else if(a==='gas-copy'){fetch('gas/Code.gs',{cache:'no-cache'}).then(r=>r.ok?r.text():Promise.reject()).then(x=>copy(x,'已複製，貼到 Apps Script')).catch(()=>toast('讀不到腳本，請稍後再試'))}
  else if(a==='ms-add'){MS().push({name:'信箱 '+(MS().length+1),url:'',key:''});saveS(0);render();setTimeout(()=>$('#ms-u-'+(MS().length-1))?.focus(),30)}
  else if(a==='ms-del'){const i=+t.dataset.i,L=MS(),x=L[i];if(!x)return;L.splice(i,1);msKeepOld();saveS(0);render();toast('已移除「'+(x.name||'信箱')+'」',()=>{MS().splice(i,0,x);msKeepOld();saveS(0);render()})}
  else if(a==='ms-export'&&g)msExport(g);
