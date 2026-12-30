@@ -850,6 +850,8 @@ a{color:var(--blu)}
 .thr.seen{background:var(--pan);margin:0 -20px;padding:12px 20px}.thr.seen.on{background:color-mix(in srgb,var(--yel) 18%,var(--bg))}.thr.done{opacity:.6}.th-nb{width:20px;height:20px;flex:none}
 #pr-l>.cqh{display:flex;align-items:baseline;gap:8px;padding:12px 0 4px}#pr-l>.cqh small{color:var(--mut);font-size:12.5px}#pr-l>.prr+.cqh{border-top:1px solid var(--line);margin-top:6px}.prr label{display:flex;align-items:center;gap:10px;min-height:42px;cursor:pointer}.prr input{width:20px;height:20px;flex:none}.prr b{font-size:15px;overflow-wrap:anywhere}.prr small{color:var(--mut);font-size:12.5px;margin-inline-start:auto;text-align:right}.prs{list-style:none;margin:0;padding:0}#pr-l>li.prn{margin:0;padding:2px 0 6px}#pr-l summary{cursor:pointer;padding:10px 0;font-weight:600}.prb{display:inline-flex;align-items:center;gap:8px;font-size:14px;white-space:nowrap}.prb .in{width:auto}
 .btb{margin:0 0 12px}.btw{display:flex;gap:10px;align-items:center;margin:0;padding:10px 12px;border-radius:10px;font-size:14px;background:color-mix(in srgb,var(--yel) 28%,var(--bg))}.btw span{flex:1}.btw .btn{flex:none}.hdn{display:block;font-size:11.5px;color:var(--mut)}.lk.hdu{display:block;width:100%;padding:0;font-size:11.5px;font-weight:700;color:var(--red);text-align:center}
+.btn.uol{color:var(--red);border-color:color-mix(in srgb,var(--red) 50%,var(--line));font-weight:700}.lk.relq{display:block;width:100%;padding:0;font-size:11.5px;font-weight:700;color:var(--blu);text-align:inherit;white-space:nowrap}.relh{font-size:.6em;font-weight:600;color:var(--mut)}
+.uor>label,.uor>div{display:flex;align-items:center;gap:10px;min-height:46px;padding:4px 0}.uor span{min-width:0;flex:1}.uor i{display:block;font-style:normal;font-size:12.5px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.uor small{white-space:nowrap;flex:none}.uor small em{display:block;font-style:normal;color:var(--red);font-weight:600}.uor .btn{flex:none}.bo>#pr-l:first-child{border-top:0}#pr-l>.uoh{align-items:center;flex-wrap:wrap}.uoh .in{width:auto;min-height:36px;padding:4px 8px;font-size:14px}
 .th-new{font-size:11px;font-weight:700;color:#101418;background:var(--yel);border-radius:6px;padding:0 6px}
 .th-h{display:flex;align-items:center;gap:8px;cursor:pointer;flex-wrap:wrap}.th-hr{display:flex;align-items:center;gap:8px}.th-hr .th-h{flex:1;min-width:0}.th-hr .btn{flex:none}.th-h input{width:20px;height:20px;flex:none}.th-h b{font-size:15px}.th-h small{color:var(--mut);font-size:12px}
 .th-m{display:flex;gap:6px;flex-wrap:wrap}.th-c{font-size:12px;color:var(--mut);background:var(--pan);border-radius:6px;padding:1px 8px}
@@ -1022,33 +1024,56 @@ function gs(g){
  }
  const buy={};let invQ=0,invCost=0,invVal=0;
  if(g.kind==='stock')for(const it of g.items||[]){const n=(it.cq||[]).reduce((a,x)=>a+num(x),0),left=Math.max(0,n-(dem[it.id]||0));buy[it.id]=n;invQ+=left;invCost+=left*P[it.id].cost;invVal+=left*P[it.id].price}
- let selfDom=0;const dFee=filled(g.domFee)?num(g.domFee):null,dThr=filled(g.freeOver)?num(g.freeOver):null;
+ let selfDom=0,relDom=0;const dFee=filled(g.domFee)?num(g.domFee):null,dThr=filled(g.freeOver)?num(g.freeOver):null;
  const CS=(g.carts||[]).map((c,ci)=>{let ec=0,es=0,jy=0,cn=0;for(const it of g.items||[]){const q=num((it.cq||[])[ci]);if(!q||!P[it.id])continue;ec+=q*(P[it.id].base+P[it.id].fee);es+=q*P[it.id].ship;jy+=q*num(it.jpy);cn+=q}const free=dThr!==null&&jy>=dThr;return{ec,es,jy,free,ad:dFee===null||!cn?0:(free?0:dFee),gap:dThr!==null&&!free&&cn?dThr-jy:0}});
  const cc=g.carts||[],perDom=cc.some(c=>filled(c.dom)),perCard=cc.some(c=>filled(c.card)),perIntl=cc.some(c=>filled(c.intl));
  const domT=dFee!==null?cc.reduce((a,c,i)=>a+(filled(c.dom)?num(c.dom):CS[i].ad),0):perDom?cc.reduce((a,c)=>a+num(c.dom),0):num(g.domTotal);
  const hasCard=perCard||filled(g.cardActual),cardA=perCard?cc.reduce((a,c,i)=>a+(filled(c.card)?num(c.card):CS[i].ec),0):num(g.cardActual);
  const hasIntl=perIntl||filled(g.intl),intlA=perIntl?cc.reduce((a,c,i)=>a+(filled(c.intl)?num(c.intl):CS[i].es),0):num(g.intl);
  if(g.kind!=='stock'){const sh=domShare(g,cc.map((c,i)=>filled(c.dom)?num(c.dom):(dFee!==null?CS[i].ad:0)));
+  for(const [k,v] of sh)if(isRel(k))relDom+=v;
   for(const x of B){const v=sh.get(x.b)||0;x.dom=v;if(v&&x.b.cid===SELF){selfDom+=v;x.sv=(x.sv||0)+v}if(!v||x.b.cid===SELF)continue;x.rev+=v;rev+=v;const ow=Math.max(0,x.rev-num(x.b.paid));owed+=ow-x.owed;x.owed=ow}}
  // 自己買的（自留）不算成本：商品成本本來就不計，境內運也只扣客人分攤的部分
  const profit=rev-cost+(hasIntl?est-intlA:0)+(hasCard?estCard-cardA:0)-(domT-selfDom);
  if(Array.isArray(g.bOrder)&&g.bOrder.length){const pos=new Map(g.bOrder.map((c,i)=>[c,i]));B.sort((a,b)=>(pos.has(bk(a.b))?pos.get(bk(a.b)):1e9)-(pos.has(bk(b.b))?pos.get(bk(b.b)):1e9))}
- return{P,dem,rev,cost,selfCost,selfQ,qty,paid,owed,undel,est,estCard,profit,B,hasIntl,hasCard,buy,invQ,invCost,invVal,CS,domT,selfDom,cardA,intlA};
+ return{P,dem,rev,cost,selfCost,selfQ,qty,paid,owed,undel,est,estCard,profit,B,hasIntl,hasCard,buy,invQ,invCost,invVal,CS,domT,selfDom,relDom,cardA,intlA};
 }
 // 境內運依當車數量均分：品項依客人順序放進各車，回覆「不均分」的客人不分攤（自留的份由自己吸收）
 // 每一車裡有哪些客人、各幾件：品項依客人順序放進各車（境內運分攤、「已處理」推回客人都用這套）
-function carU(g,len){const bs=g.buyers||[],U=Array.from({length:len},()=>new Map());
- for(const it of g.items||[]){const qu=bs.map(b=>[b,num(b.q?.[it.id])]).filter(x=>x[1]>0);let k=0;
-  (it.cq||[]).forEach((n,ci)=>{n=num(n);if(ci>=len)return;while(n>0&&k<qu.length){const t=Math.min(n,qu[k][1]);U[ci].set(qu[k][0],(U[ci].get(qu[k][0])||0)+t);qu[k][1]-=t;n-=t;if(!qu[k][1])k++}})}
+function carU(g,len){const U=Array.from({length:len},()=>new Map());
+ for(const it of g.items||[])carWalk(g,it,len,(b,ci,t)=>{if(!isRel(b))U[ci].set(b,(U[ci].get(b)||0)+t)});
  return U}
+function carWalk(g,it,len,fn){const qu=carSeq(g,it);let k=0;
+ (it.cq||[]).forEach((n,ci)=>{n=num(n);if(ci>=len)return;while(n>0&&k<qu.length){const t=Math.min(n,qu[k][1]);fn(qu[k][0],ci,t,qu[k][2]);qu[k][1]-=t;n-=t;if(!qu[k][1])k++}})}
+/* 未下單的客人釋出商品：那一筆的數量從 b.q 移到 b.rel（at 時間、q 原本的數量、h 已經買進來的部分、sp 是否不均分境內、req/z/zg 原樣收著）。
+   買進來的部分在車上留一個空位，其他人的車次和境內運分攤才不會變；之後有人認領，排在最後的那幾件就補進空位。
+   還能賣幾件一律現算：車上的數量－大家要的數量，最多就是釋出的數量，所以兩台裝置同時改也不會算錯 */
+const isRel=k=>!!k.h;
+const relH=(b,id)=>num(b.rel&&b.rel.h&&b.rel.h[id]);
+const demOf=(g,id)=>(g.buyers||[]).reduce((a,b)=>a+num(b.q?.[id]),0);
+const cqN=(g,it)=>(it.cq||[]).slice(0,(g.carts||[]).length).reduce((a,x)=>a+num(x),0);
+function spare(g,it){if(isStock(g))return 0;const R=(g.buyers||[]).reduce((a,b)=>a+relH(b,it.id),0);if(!R)return 0;const d=demOf(g,it.id);return Math.max(0,Math.min(R,cqN(g,it)-d,filled(it.got)?num(it.got)-d:1e9))}
+const spares=g=>(g.items||[]).map(it=>({it,n:spare(g,it)})).filter(x=>x.n>0);
+// 這個品項在車上的排隊順序：[客人那筆, 件數]，空位是 [b.rel, 件數]，補進空位的是 [新客人那筆, 件數, b.rel]
+function carSeq(g,it){const L=[];let R=0,d=0;for(const b of g.buyers||[]){const h=relH(b,it.id),q=num(b.q?.[it.id]);if(h>0){L.push([b.rel,h]);R+=h}if(q>0){L.push([b,q]);d+=q}}
+ if(!R)return L;
+ let mv=Math.min(R,Math.max(0,d+R-cqN(g,it)));const M=[],out=[];
+ for(let i=L.length-1;i>=0&&mv>0;i--){const x=L[i];if(isRel(x[0]))continue;const t=Math.min(mv,x[1]);x[1]-=t;mv-=t;M.unshift([x[0],t])}
+ for(const [k,n0] of L){let n=n0;if(isRel(k)){while(n>0&&M.length){const t=Math.min(n,M[0][1]);out.push([M[0][0],t,k]);n-=t;M[0][1]-=t;if(!M[0][1])M.shift()}const t=Math.min(n,mv);n-=t;mv-=t}if(n>0)out.push([k,n])}
+ return out}
 function domShare(g,fees){const out=new Map();if(!fees.some(f=>f>0))return out;
- const U=carU(g,fees.length);
+ // 補進空位的人先算在空位名下，最後才從空位那份分出來，其他人的金額就一塊錢都不會動
+ const U=Array.from({length:fees.length},()=>new Map()),IN=new Map(),P=[];
+ for(const it of g.items||[])carWalk(g,it,fees.length,(b,ci,t,o)=>{const k=o||b;U[ci].set(k,(U[ci].get(k)||0)+t);if(isRel(k))P.push([k,b!==k&&b.split===false?k:b,ci,t])});
+ const spl=b=>isRel(b)?b.sp!==false:b.split!==false;   // 釋出的空位照原本分攤，先由自己吸收
  const raw=new Map();
- fees.forEach((f,ci)=>{if(!(f>0))return;let tot=0;for(const [b,u] of U[ci])if(b.split!==false)tot+=u;if(!tot)return;for(const [b,u] of U[ci])if(b.split!==false)raw.set(b,(raw.get(b)||0)+f*u/tot)});
+ fees.forEach((f,ci)=>{if(!(f>0))return;let tot=0;for(const [b,u] of U[ci])if(spl(b))tot+=u;if(!tot)return;for(const [k,b,c,t] of P)if(c===ci){const m=IN.get(k)||IN.set(k,new Map()).get(k);m.set(b,(m.get(b)||0)+f*t/tot)}for(const [b,u] of U[ci])if(spl(b))raw.set(b,(raw.get(b)||0)+f*u/tot)});
  // 每人先取整數，差額依小數最大的人補，讓加起來剛好等於運費
  const tgt=Math.round([...raw.values()].reduce((a,v)=>a+v,0)),L=[...raw].map(([b,v])=>[b,Math.floor(v+1e-9),v-Math.floor(v+1e-9)]);
  let left=tgt-L.reduce((a,x)=>a+x[1],0);L.slice().sort((x,y)=>y[2]-x[2]).forEach(x=>{if(left>0){x[1]++;left--}});
- for(const [b,v] of L)out.set(b,v);return out}
+ for(const [b,v] of L){const m=IN.get(b);if(!m){out.set(b,(out.get(b)||0)+v);continue}
+  const W=[...m],w=W.reduce((a,x)=>a+x[1],0);let r=v;for(const [k,x] of W.filter(y=>y[0]!==b)){const q=Math.min(r,w?Math.round(v*x/w):0);out.set(k,(out.get(k)||0)+q);r-=q}out.set(b,r)}
+ return out}
 const cname=id=>CU[id]?.name||(id===SELF?'自己':'（已刪除的客人）');
 /* 同一位客人在一團裡可以有好幾筆紀錄（再下單就另開一筆，不動前面的）。
    每筆用 bk 認：有自己的 id 就用 id，舊資料沒有 id 就用客人的 cid。畫面上的 data-c（數量、收款、交貨、賣貨便…）放的都是 bk，只有「客人資料」用 cid */
@@ -1058,13 +1083,14 @@ const recs=(g,cid)=>(g.buyers||[]).filter(b=>b.cid===cid);
 const bNo=(g,b)=>{const L=recs(g,b.cid);return L.length>1?L.indexOf(b)+1:0};   // 只有一筆就是 0（不用標）
 const bTag=(g,b)=>{const n=bNo(g,b);return n?`第 ${n} 筆`:''};
 const bName=(g,b)=>{const t=bTag(g,b);return cname(b.cid)+(t?`（${t}）`:'')};
-const nCust=s=>nCid(s.B.map(x=>x.b).filter(b=>b.cid!==SELF));
+const nCust=s=>nCid(s.B.filter(x=>x.b.cid!==SELF&&!relGone(x)).map(x=>x.b));
+const relGone=x=>!!x.b.rel&&!x.qty;   // 已釋出、這團沒有東西的那一筆
 const nCid=L=>new Set(L.map(b=>b.cid)).size;   // 幾位客人（同一位的好幾筆只算一位）
-const bBlank=b=>!Object.values(b.q||{}).some(v=>num(v))&&!num(b.paid)&&!(b.ms&&b.ms.no)&&!b.msManual&&!b.note&&!b.bat&&(b.pick||'未交')==='未交'&&!Object.keys(b.z||{}).length&&!Object.keys(b.req||{}).length;
+const bBlank=b=>!Object.values(b.q||{}).some(v=>num(v))&&!num(b.paid)&&!(b.ms&&b.ms.no)&&!b.msManual&&!b.note&&!b.bat&&!b.rel&&(b.pick||'未交')==='未交'&&!Object.keys(b.z||{}).length&&!Object.keys(b.req||{}).length;
 // 幫這位客人開一筆新的，一律排在最後（前面客人的分車順序才不會變）。已經有一筆完全空白的就直接用那筆
 // own：連第一筆也給 id，兩台裝置同時加同一位客人時會留成兩筆，不會互相蓋掉
 const nextNo=(g,cid)=>{const L=recs(g,cid),i=L.findIndex(bBlank);return i<0?L.length+1:i+1};
-function newBuyer(g,cid,own){g.buyers=g.buyers||[];const L=recs(g,cid),e=L.find(bBlank);if(e)return e;const b={cid,q:{},paid:0,pick:'未交',note:''};if(L.length||own)b.id=uid('b');g.buyers.push(b);return b}
+function newBuyer(g,cid,own){g.buyers=g.buyers||[];const L=recs(g,cid),e=L.find(bBlank);if(e){e.addAt=Date.now();return e}const b={cid,q:{},paid:0,pick:'未交',note:'',addAt:Date.now()};if(L.length||own)b.id=uid('b');g.buyers.push(b);return b}
 /* 已處理／分批：已經放進賣場、也通知過的客人，記在每一筆的 b.bat（第幾批）；沒有就是「未處理」，之後才登記的自動算未處理。
    在「分車」勾某一車的「已處理」時，照分車推回那車的客人，確認後把批次寫在每一筆上，之後改順序、改數量、重新分車都不會變。
    b.hd／c.hd 是同一個記號，記得這一筆是勾哪一車標上去的，取消勾選時只退掉那些。金額、分車、境內運一律整團算，不看批次 */
@@ -1073,7 +1099,7 @@ const bats=g=>[...new Set((g.buyers||[]).filter(b=>b.cid!==SELF).map(batOf).filt
 const batNext=g=>Math.max(0,...bats(g))+1;
 const batL=v=>v==='all'?'全部':v==='new'?'未處理':`第 ${v} 批`;
 const batV=v=>/^\d+$/.test(v)?+v:v;
-const batIn=(x,v)=>v==='all'||(x.b.cid!==SELF&&(v==='new'?!batOf(x.b)&&x.qty>0:batOf(x.b)===v));
+const batIn=(x,v)=>!(x.b.rel&&!Object.values(x.b.q||{}).some(q=>num(q)))&&(v==='all'||(x.b.cid!==SELF&&(v==='new'?!batOf(x.b)&&x.qty>0:batOf(x.b)===v)));
 const batCur=g=>{const L=bats(g),v=ui.bt&&ui.bt.g===g.id&&L.length?ui.bt.v:'all';return v==='new'||L.includes(v)?v:'all'};
 const batShow=(g,L)=>{const v=batCur(g);if(v!=='all'&&L.some(b=>!batIn({b,qty:1},v)))ui.bt=null};   // 剛加進來的人在目前的名單裡看不到，就切回全部
 const batN=(s,v)=>nCid(s.B.filter(x=>x.b.cid!==SELF&&batIn(x,v)).map(x=>x.b));
@@ -1292,16 +1318,19 @@ function pubDoc(g){
  const s=gs(g),st=g.status||'收單中',C=g.carts||[],live=st==='收單中'||!C.length;
  let n,used;
  // 收單中但已經有車下單或手動分過車：照帳本實際的分車顯示（數量都對得上時），已下單的車不再顯示名額
- const real=live&&C.length>0&&(g.manCart||C.some(cartLocked))&&(g.items||[]).every(it=>(it.cq||[]).slice(0,C.length).reduce((a,x)=>a+num(x),0)===(s.dem[it.id]||0)),shut=ci=>real&&!!(C[ci]&&(C[ci].done||C[ci].ord));
+ const real=live&&C.length>0&&(g.manCart||C.some(cartLocked))&&(g.items||[]).every(it=>(it.cq||[]).slice(0,C.length).reduce((a,x)=>a+num(x),0)===(s.dem[it.id]||0)+spare(g,it)),shut=ci=>real&&!!(C[ci]&&(C[ci].done||C[ci].ord));
  if(live&&!real){const p=cartPlan(g,s);n=Math.max(1,p.n);used=(it,ci)=>{const x=p.plan.get(it.id);if(!x)return 0;const j=ci-x.st;return j<0?0:(x.parts[j]||0)}}
  else{n=C.length;used=(it,ci)=>Math.max(0,Math.round(num((it.cq||[])[ci])))}
+ const seq=it=>!live||real?carSeq(g,it):(g.buyers||[]).map(b=>[b,Math.max(0,Math.round(num(b.q?.[it.id])))]);
+ const PH=new Map();if(real)for(const it of g.items||[])if(spare(g,it)){const a=[];carWalk(g,it,n,(b,ci,t)=>{if(isRel(b))a[ci]=(a[ci]||0)+t});PH.set(it.id,a)}
+ const ph=(it,ci)=>num((PH.get(it.id)||[])[ci]);   // 釋出的空位：公開頁顯示成還有名額
  const PR=it=>Math.round(num(s.P[it.id]?.price))||0,carts=[],thr=filled(g.freeOver)&&num(g.freeOver)>0?num(g.freeOver):null;
  for(let ci=0;ci<n;ci++){const rows=[];let tot=0;
   for(const [ser,list] of serMap({items:byName(g.items)})){
-   for(const it of list.filter(x=>!modeOf(x))){const u=used(it,ci);tot+=u;rows.push({t:String(it.name||''),u,c:shut(ci)?u:limOf(g,it),p:PR(it)})}
+   for(const it of list.filter(x=>!modeOf(x))){const u=used(it,ci);tot+=u;rows.push({t:String(it.name||''),u:u-ph(it,ci),c:shut(ci)?u:limOf(g,it),p:PR(it)})}
    const modes=[...new Set(list.map(modeOf).filter(Boolean))],pick=modes.filter(m=>list.some(it=>modeOf(it)===m&&used(it,ci)>0));
    for(const m of modes){const inm=list.filter(it=>modeOf(it)===m),u=inm.reduce((a,it)=>a+used(it,ci),0);tot+=u;
-    rows.push({t:String(ser)+' '+m,u,c:shut(ci)?u:modeLim(g,list,m),p:(a=>a.length>1?Math.min(...a)+'～'+Math.max(...a):a[0]||0)([...new Set(inm.map(PR))]),i:inm.length>1?inm.map(it=>variantOf(it)||String(it.name||'')).join('、'):'',x:pick.length&&!pick.includes(m)?1:0})}}
+    rows.push({t:String(ser)+' '+m,u:u-inm.reduce((a,it)=>a+ph(it,ci),0),c:shut(ci)?u:modeLim(g,list,m),p:(a=>a.length>1?Math.min(...a)+'～'+Math.max(...a):a[0]||0)([...new Set(inm.map(PR))]),i:inm.length>1?inm.map(it=>variantOf(it)||String(it.name||'')).join('、'):'',x:pick.length&&!pick.includes(m)?1:0})}}
   // 免運：這車的官網金額有沒有到門檻（只放有沒有到和還差多少）
   let jy=0;for(const it of g.items||[])jy+=used(it,ci)*num(it.jpy);
   const fo=thr!==null&&tot>0?jy>=thr:null;
@@ -1310,9 +1339,9 @@ function pubDoc(g){
  let buyers;
  {const A=new Map();
   for(const it of byName(g.items)){const cap=Array.from({length:n},(_,ci)=>used(it,ci));let ci=0;
-   for(const b of g.buyers||[]){let q=Math.max(0,Math.round(num(b.q?.[it.id])));
-    if(!q&&b.z&&b.z[it.id]){const L=A.get(b)||A.set(b,[]).get(b);L.push({t:String(it.name||''),q:0,c:0,z:1});continue}
-    while(q>0){while(ci<n&&cap[ci]<=0)ci++;const t=ci<n?Math.min(q,cap[ci]):q;if(ci<n)cap[ci]-=t;q-=t;
+   for(const b of g.buyers||[])if(!num(b.q?.[it.id])&&b.z&&b.z[it.id]){const L=A.get(b)||A.set(b,[]).get(b);L.push({t:String(it.name||''),q:0,c:0,z:1})}
+   for(let [b,q] of seq(it)){
+    while(q>0){while(ci<n&&cap[ci]<=0)ci++;const t=ci<n?Math.min(q,cap[ci]):q;if(ci<n)cap[ci]-=t;q-=t;if(isRel(b))continue;
      const L=A.get(b)||A.set(b,[]).get(b),c=ci<n?ci+1:0,last=L[L.length-1];
      if(last&&last.t===String(it.name||'')&&last.c===c)last.q+=t;else L.push({t:String(it.name||''),q:t,c})}}}
   buyers=s.B.map(x=>({n:x.b.cid===SELF?'自留':String(cname(x.b.cid)),...(bNo(g,x.b)?{no:bNo(g,x.b)}:{}),o:A.get(x.b)||[],...(x.b.cid===SELF?{self:1}:{r:Math.round(num(x.rev)),d:Math.round(num(x.dom))})})).filter(x=>x.o.length)}
@@ -1543,6 +1572,7 @@ function vOverview(){
   if(st==='收單中'&&g.due){const ms=dueLeft(g.due),k=daysTo(g.due);if(ms<0)add(g,1,'r','收單已截止');else if(k<=2)add(g,2,'y',when(k)+' '+fmtDT(g.due).split(' ')[1]+' 收單截止')}
   const left=(g.carts||[]).filter(c=>!c.done).length;
   if((st==='收單中'||st==='已下單')&&g.orderDue&&(left||!(g.carts||[]).length)){const ms=dueLeft(g.orderDue),k=daysTo(g.orderDue),cs=left?left+' 車沒下單':'還沒分車';if(ms<0)add(g,0,'r','下單已截止，'+cs);else if(k<=3)add(g,1,'y',when(k)+'下單截止，'+cs)}
+  {const L=uoRows(g,s).filter(r=>r.late),k=relLate(g).length;if(k)add(g,0,'r',k+' 位釋出後才下單','pay');if(L.length)add(g,1,'r',nCid(L.map(r=>r.b))+' 位未下單','pay')}
   if(inTW(g)&&st!=='結團'&&s.owed<=0.5&&!s.undel&&s.B.length)add(g,4,'g','可以結團')}
  for(const g of all){const s=S.get(g.id),n=nCid(s.B.filter(x=>x.owed>0.5).map(x=>x.b)),ud=(inTW(g)||isStock(g))?s.undel:0;
   if(n)add(g,3,'r',n+' 位未付','pay',nd(s.owed));if(ud)add(g,3,'b',ud+' 件未交','pay');
@@ -1604,7 +1634,7 @@ function vGroup(id){
  if(!g&&!G.size)return '<p class="mut">載入中…</p>';
  if(!g)return `<div class="empty"><h2>找不到這一團</h2><div class="acts"><a class="btn" href="#groups">回到開團列表</a></div></div>`;
  const s=gs(g),site=/^https:\/\//.test(g.site||'')?g.site:'';
- const st=isStock(g),T=[['items','品項定價',(g.items||[]).length],['orders',st?'賣出紀錄':'客人下單',nCid(s.B.map(x=>x.b))],['carts',st?'進貨數量':'分車',st?s.invQ:(g.carts||[]).length],['pay','收款交貨',nCid(s.B.filter(x=>x.owed>0.5).map(x=>x.b))||'']];
+ const st=isStock(g),T=[['items','品項定價',(g.items||[]).length],['orders',st?'賣出紀錄':'客人下單',nCid(s.B.filter(x=>!relGone(x)).map(x=>x.b))],['carts',st?'進貨數量':'分車',st?s.invQ:(g.carts||[]).length],['pay','收款交貨',nCid(s.B.filter(x=>x.owed>0.5).map(x=>x.b))||'']];
  if(st){const t=T[1];T[1]=T[2];T[2]=t}
  const body={items:tItems,orders:tOrders,carts:tCarts,pay:tPay}[ui.gtab]||tItems;
  const site2=site?`<a href="${esc(site)}" target="_blank" rel="noopener">官網 ↗</a>`:'';
@@ -2283,16 +2313,20 @@ function msCan(g,n){if(!bats(g).length)return()=>true;const spec=g.msSpec||{},bo
 const msFree=b=>!(b.ms&&b.ms.no)||b.ms.st==='cancel';
 // 取件追蹤：買家取貨了，交貨自動改成「已取」；取貨付款＝已經付錢，自動標成已收全額。各只做一次，之後手動改不會被蓋掉
 function msMark(g){let ch=false,rev=null;
- for(const b of g.buyers||[]){if(!b.ms||!b.ms.no||b.ms.st!=='picked')continue;const at=b.ms.pickAt||b.ms.at||new Date().toISOString();
+ for(const b of g.buyers||[]){if(!b.ms||!b.ms.no||b.ms.st!=='picked'||b.rel)continue;const at=b.ms.pickAt||b.ms.at||new Date().toISOString();
   if((b.pick||'未交')!=='已取'&&!b.pickAuto){b.pick='已取';b.pickAuto=at;ch=true}
   if(!b.paidAuto&&b.cid!==SELF){rev=rev||new Map(gs(g).B.map(x=>[x.b,x.rev]));const r=rev.get(b)||0;if(num(b.paid)<r)b.paid=r;b.paidAuto=at;ch=true}}
  return ch}
 const msSet=(b,o,i)=>{const it=o.items[i];b.ms={no:o.no,i,st:o.st,at:o.at,amt:it.sub,date:o.date,pay:o.pay||'',...(o.pickAt?{pickAt:o.pickAt}:{}),...(o.unpAt?{unpAt:o.unpAt}:{})}};
 // 還沒配到、也沒取消的訂單品項
 function msOpen(){const L=msLinked(),out=[];for(const o of MYSHIP)if(o.st!=='cancel')(o.items||[]).forEach((it,i)=>{const key=o.no+'|'+i;if(!L.has(key))out.push({o,it,i,key,n:msNorm(it.name)})});return out}
+// 配訂單時，已經釋出的客人照原本的數量和金額來比（之後才下單、或信晚到時才認得出來）；配到了只標出來，不會自動恢復
+function relB(h){const B=gs(h).B;if(!(h.buyers||[]).some(b=>b.rel&&!Object.keys(b.q||{}).length))return B;
+ const O=new Map(),c={...h,buyers:h.buyers.map(b=>{if(!b.rel||Object.keys(b.q||{}).length)return b;const y={...b,q:b.rel.q||{}};delete y.rel;O.set(y,b);return y})},V=new Map(gs(c).B.filter(x=>O.has(x.b)).map(x=>[O.get(x.b),x]));
+ return B.map(x=>V.has(x.b)?{...V.get(x.b),b:x.b}:x)}
 function applyMyship(g){if(!MYSHIP.length)return false;let ch=false;
  for(const b of g.buyers||[]){if(!b.ms||!b.ms.no)continue;const o=MYSHIP.find(x=>x.no===b.ms.no);if(o&&(o.st!==b.ms.st||o.at!==b.ms.at)){b.ms={...b.ms,st:o.st,at:o.at,...(o.pickAt?{pickAt:o.pickAt}:{}),...(o.unpAt?{unpAt:o.unpAt}:{})};ch=true}}
- const skip=new Set(g.msSkip||[]),spec=g.msSpec||{},open=msOpen().filter(u=>!skip.has(u.key)&&msNameOk(g,u.n)),gc=new Map(),B=h=>{if(!gc.has(h))gc.set(h,gs(h).B);return gc.get(h)};
+ const skip=new Set(g.msSkip||[]),spec=g.msSpec||{},open=msOpen().filter(u=>!skip.has(u.key)&&msNameOk(g,u.n)),gc=new Map(),B=h=>{if(!gc.has(h))gc.set(h,relB(h));return gc.get(h)};
  const free=(h,n)=>{const can=msCan(h,n);return B(h).filter(x=>x.b.cid!==SELF&&x.qty&&msFree(x.b)&&can(x))};
  const like=(h,u)=>free(h,u.n).filter(x=>msNick(u.n,x.b.cid)&&msNear(u.it,x));
  for(const u of open){const n=u.n;let hit;
@@ -2311,10 +2345,10 @@ function applyMyship(g){if(!MYSHIP.length)return false;let ch=false;
   msSet(hit[0].b,u.o,u.i);u.done=true;ch=true}
  if(msMark(g))ch=true;
  if(ch)saveG(g,0);return ch}
-function msChip(b){const c=esc(bk(b));
- if(!b.ms||!b.ms.no)return b.msManual?`<small class="mut msl" style="display:block"><span class="mchip ordered" title="手動標記">已下單</span> <button class="lk" style="padding:0;font-size:inherit" data-act="ms-unmark" data-c="${c}" aria-label="取消已下單標記">×</button></small>`:`<small style="display:block"><button class="lk" style="padding:0;font-size:12px" data-act="ms-mark" data-c="${c}">＋已下單</button></small>`;
+function msChip(b,late){const c=esc(bk(b));
+ if(!b.ms||!b.ms.no)return b.msManual?`<small class="mut msl" style="display:block"><span class="mchip ordered" title="手動標記">已下單</span> <button class="lk" style="padding:0;font-size:inherit" data-act="ms-unmark" data-c="${c}" aria-label="取消已下單標記">×</button></small>`:`<small style="display:block">${late?`<button class="mchip mbtn cancel" data-act="uo-open" data-c="${c}">未下單</button> `:''}<button class="lk" style="padding:0;font-size:12px" data-act="ms-mark" data-c="${c}">＋已下單</button></small>`;
  const m=b.ms;
- return `<small class="mut msl" style="display:block"><button class="mchip mbtn ${msCls(m.st)}" data-act="ms-view" data-c="${c}" title="看賣貨便訂單信 ${esc(m.no)}">${MSST[m.st]||m.st}${m.st==='picked'&&m.pickAt?' '+md(m.pickAt):m.st==='unpicked'&&m.unpAt?' '+md(m.unpAt):''}</button> <button class="lk" style="padding:0;font-size:inherit" data-act="ms-unlink" data-c="${c}" aria-label="取消配對這筆賣貨便訂單">×</button></small>`}
+ return `<small class="mut msl" style="display:block"><button class="mchip mbtn ${msCls(m.st)}" data-act="ms-view" data-c="${c}" title="看賣貨便訂單信 ${esc(m.no)}">${MSST[m.st]||m.st}${m.st==='picked'&&m.pickAt?' '+md(m.pickAt):m.st==='unpicked'&&m.unpAt?' '+md(m.unpAt):''}</button> <button class="lk" style="padding:0;font-size:inherit" data-act="ms-unlink" data-c="${c}" aria-label="取消配對這筆賣貨便訂單">×</button>${late?` <button class="mchip mbtn cancel" data-act="uo-open" data-c="${c}">未下單</button>`:''}</small>`}
 const lt=v=>{const d=new Date(v);return isNaN(d)?'':d.toLocaleString('zh-TW',{year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false})};
 // 點「賣貨便已下單」：顯示這筆訂單通知信的內容（只有訂單資料，不含買家姓名、電話、門市）
 function msView(g,k0){const b=findB(g,k0);if(!b||!b.ms||!b.ms.no)return;const m=b.ms,o=MYSHIP.find(x=>x.no===m.no),x=gs(g).B.find(y=>y.b===b);
@@ -2385,14 +2419,14 @@ function tCarts(g,s){
  const hdCell=(c,ci)=>{const w=CW[ci]||[],un=nCid(w.filter(b=>!batOf(b))),dn=nCid(w.filter(batOf));
   return `<td class="cc"><input type="checkbox" class="ck" data-act="cart-hd" data-ci="${ci}" ${c.hd?'checked':''} aria-label="第 ${ci+1} 車已處理">${c.hd?(dn?`<small class="hdn">${dn} 位</small>`:'')+(un?`<button class="lk hdu" data-act="proc-open" data-ci="${ci}" title="這車裡還沒標成已處理的客人，按一下看名單">剩 ${un} 位</button>`:''):''}</td>`};
  const sub=C.map((c,ci)=>its.reduce((a,it)=>a+num((it.cq||[])[ci])*num(it.jpy),0));
- const bad=its.filter(it=>(it.cq||[]).reduce((a,x)=>a+num(x),0)!==(s.dem[it.id]||0)),ov=cartIssues(g);
+ const bad=its.filter(it=>(it.cq||[]).reduce((a,x)=>a+num(x),0)!==(s.dem[it.id]||0)+spare(g,it)),ov=cartIssues(g);
  return `<div class="ctool"><div class="cset" role="group" aria-label="這團的分車設定"><label>每車限購<input class="in" id="g-limit" data-gf="limit" inputmode="numeric" value="${num(g.limit)||1}" style="width:4em"></label>
  <label>境內運 NT$<input class="in" id="g-dfee" data-gf="domFee" inputmode="decimal" value="${g.domFee??''}" placeholder="${num(ST.domCart)}" style="width:5em">／車${filled(g.domFx)?`<small class="mut" style="margin-inline-start:4px" title="依官網設定的外幣運費，用匯率和刷卡手續費換算後進位">＝${curOf(g.cur||ST.cur||'JPY')[2]}${num(g.domFx).toLocaleString()}</small>`:''}</label>
  <label>滿 ${CS()}<input class="in" id="g-free" data-gf="freeOver" inputmode="decimal" value="${g.freeOver??''}" placeholder="不設定" style="width:6.5em">免運</label>
  <button class="btn sm" data-act="lim-rules">限購規則</button>${FW().length?`<label>集運${FW().length>1?`<select class="in" data-gfw aria-label="這團用哪家集運" style="width:auto">${FW().map(f=>`<option value="${esc(f.id)}" ${fwdOf(g)&&fwdOf(g).id===f.id?'selected':''}>${esc(f.label||'未命名')}</option>`).join('')}</select>`:` <b>${esc(FW()[0].label||'')}</b>`}</label><button class="btn sm ico" data-act="copy-fwd" data-id="${esc(fwdOf(g)?.id||'')}" title="複製轉運地址">${IC.copy}地址</button>`:''}</div><span class="sp"></span><button class="btn sm" data-act="add-cart">＋ 加車</button><button class="btn pri sm" data-act="auto-split">自動分車</button></div>
  ${ov.size||its.length?`<div class="cmsg">${ov.size?`<span class="warn">⚠ ${ov.size} 格超過限購</span>`:''}${bad.length?`<span class="warn">⚠ ${bad.length} 項和需求不符</span>${its.some(it=>cutOver(g,it))?'<button class="btn sm" data-act="cut-got">扣掉沒買到的</button>':''}`:its.length?'<span class="allok">✓ 數量相符</span>':''}</div>`:''}
  <div class="ow">${its.length?`<div class="tw" data-scroll="carts"><table class="grid ct"><thead><tr><th class="st">品項</th><th class="r">${CN()}</th><th class="r">需求</th><th class="r got" title="填實際買到的數量，沒買到的客人會自動改成不足的數字或 0；清空就還原">實際買到</th><th class="r">已分</th>${C.map((c,ci)=>`<th class="cc">${ci+1} 車 <button class="x" data-act="del-cart" data-ci="${ci}" aria-label="刪除第 ${ci+1} 車" style="width:24px;height:24px;font-size:14px">×</button></th>`).join('')}<th class="fill"></th></tr></thead><tbody>
- ${its.map(it=>{const a=(it.cq||[]).reduce((x,y)=>x+num(y),0),d=s.dem[it.id]||0;return `<tr class="${a!==d?'bad':''}"><td class="st" title="${esc(it.name)}">${esc(it.name)}</td><td class="r n mut">${yen(num(it.jpy))}</td><td class="r n"><b>${d}</b>${(()=>{const w=(g.buyers||[]).reduce((x,b)=>x+(b.req&&b.req[it.id]!=null?num(b.req[it.id])-num(b.q?.[it.id]):0),0);return w?`<small class="short">原 ${d+w}</small>`:''})()}</td><td class="r got"><input class="cell q gotq${filled(it.got)?' has':''}" id="got-${esc(it.id)}" data-got data-it="${esc(it.id)}" inputmode="numeric" value="${filled(it.got)?num(it.got):''}" placeholder="全" aria-label="${esc(it.name)} 實際買到"></td><td class="r n ${a!==d?'neg':''}">${a}</td>${C.map((c,ci)=>{const q=num((it.cq||[])[ci]),z=!q&&(it.cz||[])[ci];return `<td class="cc"><input class="cell q${q?' has':''}${z?' zero':''}${ov.has(it.id+':'+ci)?' over':''}" id="c-${esc(it.id)}-${ci}" data-cq data-it="${esc(it.id)}" data-ci="${ci}" inputmode="numeric" value="${q||(z?'0':'')}" aria-label="${esc(it.name)} 第 ${ci+1} 車">${it.cut&&num(it.cut[ci])?`<small class="short" title="沒買到，已扣 ${num(it.cut[ci])} 件">原 ${q+num(it.cut[ci])}</small>`:''}</td>`}).join('')}<td class="fill"></td></tr>`}).join('')}
+ ${its.map(it=>{const a=(it.cq||[]).reduce((x,y)=>x+num(y),0),d=s.dem[it.id]||0,sp=spare(g,it),e=d+sp;return `<tr class="${a!==e?'bad':''}"><td class="st" title="${esc(it.name)}">${esc(it.name)}</td><td class="r n mut">${yen(num(it.jpy))}</td><td class="r n"><b>${d}</b>${sp?`<button class="lk relq" data-act="uo-open" title="未下單的客人空出來的，還沒有人認領">釋出 ${sp}</button>`:''}${(()=>{const w=(g.buyers||[]).reduce((x,b)=>x+(b.req&&b.req[it.id]!=null?num(b.req[it.id])-num(b.q?.[it.id]):0),0);return w?`<small class="short">原 ${d+w}</small>`:''})()}</td><td class="r got"><input class="cell q gotq${filled(it.got)?' has':''}" id="got-${esc(it.id)}" data-got data-it="${esc(it.id)}" inputmode="numeric" value="${filled(it.got)?num(it.got):''}" placeholder="全" aria-label="${esc(it.name)} 實際買到"></td><td class="r n ${a!==e?'neg':''}">${a}</td>${C.map((c,ci)=>{const q=num((it.cq||[])[ci]),z=!q&&(it.cz||[])[ci];return `<td class="cc"><input class="cell q${q?' has':''}${z?' zero':''}${ov.has(it.id+':'+ci)?' over':''}" id="c-${esc(it.id)}-${ci}" data-cq data-it="${esc(it.id)}" data-ci="${ci}" inputmode="numeric" value="${q||(z?'0':'')}" aria-label="${esc(it.name)} 第 ${ci+1} 車">${it.cut&&num(it.cut[ci])?`<small class="short" title="沒買到，已扣 ${num(it.cut[ci])} 件">原 ${q+num(it.cut[ci])}</small>`:''}</td>`}).join('')}<td class="fill"></td></tr>`}).join('')}
  <tr class="tot"><td class="st">${CN()}小計</td><td></td><td></td><td></td><td></td>${sub.map((x,ci)=>{const k=s.CS[ci]||{};return `<td class="cc n">${yen(x)}${k.free?'<small class="free">免運</small>':k.gap>0?`<small class="gap" title="再買這麼多就免運">差 ${yen(k.gap)}</small>`:''}</td>`}).join('')}<td class="fill"></td></tr>
  <tr class="tot"><td class="st">已下單</td><td></td><td></td><td></td><td></td>${C.map((c,ci)=>`<td class="cc"><input type="checkbox" class="ck" data-act="cart-done" data-ci="${ci}" ${c.done?'checked':''} aria-label="第 ${ci+1} 車已下單"></td>`).join('')}<td class="fill"></td></tr>
  <tr class="tot"><td class="st" title="這車的客人已經放進賣場、也通知過了；勾選後會列出名單讓你確認">已處理</td><td colspan="4"></td>${C.map(hdCell).join('')}<td class="fill"></td></tr>
@@ -2412,36 +2446,82 @@ const payRow=x=>x.qty>0||x.rev>0.5||num(x.b.paid)>0;
 function tPay(g,s){
  // 沒買到東西（件數 0、應付 0、也沒收過錢）的客人不用收款交貨，不列出來
  const bv=batCur(g),au=bv==='all',B0=s.B.filter(x=>x.b.cid!==SELF&&batIn(x,bv)),B=B0.filter(payRow),hid=B0.length-B.length,sf=s.B.filter(x=>x.b.cid===SELF),self=sf.length?{qty:sf.reduce((a,x)=>a+x.qty,0),cost:sf.reduce((a,x)=>a+x.cost,0)}:null;
- const mp=msPanel(g,s);
- return `<div class="ow ${mp?'pw':'full'}"><div>${batBar(g,s)}${B.length?`<div class="tools"><button class="btn sm ico" data-act="copy-unpaid" title="複製未付款名單">${IC.copy}${au?'':'這批'}未付名單</button><button class="btn sm ico" data-act="copy-all-bills" title="複製每個人的明細">${IC.copy}${au?'全部':'這批'}明細</button><span class="tsep" aria-hidden="true"></span><button class="btn sm" data-act="all-paid">${au?'全部':'這批'}標已收</button><button class="btn sm" data-act="all-picked">${au?'全部':'這批'}標已取</button></div>
+ const mp=msPanel(g,s),UL=new Set(uoRows(g,s).filter(r=>r.late).map(r=>r.b)),ub=uoBtn(g,s);
+ return `<div class="ow ${mp?'pw':'full'}"><div>${batBar(g,s)}${B.length?`<div class="tools">${ub}<button class="btn sm ico" data-act="copy-unpaid" title="複製未付款名單">${IC.copy}${au?'':'這批'}未付名單</button><button class="btn sm ico" data-act="copy-all-bills" title="複製每個人的明細">${IC.copy}${au?'全部':'這批'}明細</button><span class="tsep" aria-hidden="true"></span><button class="btn sm" data-act="all-paid">${au?'全部':'這批'}標已收</button><button class="btn sm" data-act="all-picked">${au?'全部':'這批'}標已取</button></div>
  <div class="tw"><table class="tbl stack tp"><thead><tr><th>客人</th><th class="r">件數</th><th class="r">應付</th><th class="r">已收</th><th>交貨</th><th>備註</th><th></th></tr></thead><tbody>
- ${B.map(x=>{const b=x.b,c=esc(bk(b));return `<tr><td><button class="lk" style="padding:0;font-weight:700" data-act="cust" data-c="${esc(b.cid)}">${esc(cname(b.cid))}</button>${bNo(g,b)?`<small class="rno">${bTag(g,b)}</small>`:''}${(z=>z?`<small>${esc(z)}</small>`:'')([batTag(g,b),CU[b.cid]?.channel].filter(Boolean).join('・'))}${msChip(b)}</td>
+ ${B.map(x=>{const b=x.b,c=esc(bk(b));return `<tr><td><button class="lk" style="padding:0;font-weight:700" data-act="cust" data-c="${esc(b.cid)}">${esc(cname(b.cid))}</button>${bNo(g,b)?`<small class="rno">${bTag(g,b)}</small>`:''}${(z=>z?`<small>${esc(z)}</small>`:'')([batTag(g,b),CU[b.cid]?.channel].filter(Boolean).join('・'))}${msChip(b,UL.has(b))}</td>
  <td data-l="件數" class="r n">${x.qty}</td><td data-l="應付" class="r n${x.owed>0.5&&!num(b.paid)?' owe':''}">${nd(x.rev)}${x.dom&&x.b.cid!==SELF?`<small class="mut">含境內 ${nd(x.dom)}</small>`:''}${x.owed>0.5&&num(b.paid)?`<small class="neg">差 ${nd(x.owed)}</small>`:''}</td>
  <td data-l="已收"><div class="row" style="flex-wrap:nowrap;justify-content:flex-end"><input class="cell" id="pd-${c}" data-bf="paid" data-c="${c}" inputmode="decimal" value="${num(b.paid)||''}" placeholder="0" aria-label="已收">${x.owed>0.5?`<button class="btn sm" data-act="paid-full" data-c="${c}">全額</button>`:''}</div></td>
  <td data-l="交貨"><select class="pick p${PICK.indexOf(b.pick||'未交')}" id="pk-${c}" data-bf="pick" data-c="${c}" aria-label="交貨狀態">${PICK.map(p=>`<option ${p===(b.pick||'未交')?'selected':''}>${p}</option>`).join('')}</select>${b.pickAuto&&b.pick==='已取'?`<small class="mut" style="display:block;white-space:nowrap" title="賣貨便 ${md(b.pickAuto)} 取貨${b.paidAuto?'，自動標已收':''}">自動</small>`:''}</td>
  <td data-l="備註"><input class="cell w" id="nt-${c}" data-bf="note" data-c="${c}" value="${esc(b.note)}" placeholder="＋" style="width:10em;text-align:left" aria-label="備註"></td>
  <td><button class="btn sm ico" data-act="copy-bill" data-c="${c}" title="複製明細" aria-label="複製 ${esc(cname(b.cid))} 的明細">${IC.copy}明細</button></td></tr>`}).join('')}</tbody>
- <tfoot><tr><td>合計</td><td data-l="件數" class="r n">${B.reduce((a,x)=>a+x.qty,0)}</td><td data-l="應付" class="r n">${nd(au?s.rev:B.reduce((a,x)=>a+x.rev,0))}</td><td data-l="已收" class="r n">${nd(au?s.paid:B.reduce((a,x)=>a+num(x.b.paid),0))}</td><td data-l="未收" class="n neg">${(o=>o>0.5?'未收 '+nd(o):'')(au?s.owed:B.reduce((a,x)=>a+x.owed,0))}</td><td></td><td></td></tr></tfoot></table></div>`:`<div class="empty"><p>${au?'這團還沒有客人。':`沒有${batL(bv)}的客人。`}</p></div>`}
+ <tfoot><tr><td>合計</td><td data-l="件數" class="r n">${B.reduce((a,x)=>a+x.qty,0)}</td><td data-l="應付" class="r n">${nd(au?s.rev:B.reduce((a,x)=>a+x.rev,0))}</td><td data-l="已收" class="r n">${nd(au?s.paid:B.reduce((a,x)=>a+num(x.b.paid),0))}</td><td data-l="未收" class="n neg">${(o=>o>0.5?'未收 '+nd(o):'')(au?s.owed:B.reduce((a,x)=>a+x.owed,0))}</td><td></td><td></td></tr></tfoot></table></div>`:`${ub?`<div class="tools">${ub}</div>`:''}<div class="empty"><p>${au?'這團還沒有客人。':`沒有${batL(bv)}的客人。`}</p></div>`}
  ${hid?`<p class="note">沒買到的 ${hid} 筆不列出</p>`:''}
  ${self&&au?`<p class="note">自留 ${self.qty} 件 · 成本 ${nd(self.cost)}</p>`:''}</div>${mp?`<aside class="oside">${mp}</aside>`:''}</div>`;
 }
+
+/* ---------- 未下單：時間到了還沒在賣貨便下單的客人，把商品釋出 ----------
+   期限：沒分批的團用「下單截止」；分批的團每批各自算，標成已通知後第 3 天，下單截止比較晚就用下單截止；在視窗裡改過的記在 g.batDue */
+const UODAYS=3;
+const uoUsed=g=>!!((g.msName||[]).length||bats(g).length||(g.buyers||[]).some(b=>(b.ms&&b.ms.no)||b.msManual));   // 真的有用賣貨便收單的團才會提醒
+function uoDue(g,n){if(!n)return dtv(g.orderDue);const v=(g.batDue||{})[n];if(v)return v;const a=num((g.batAt||{})[n]),o=dtv(g.orderDue),t=a?fmtD(new Date(a+UODAYS*864e5))+'T23:59':'';return t>o?t:o}
+// 截止前後才加進來的人（例如認領釋出商品的），從加入那天起也有 3 天
+const uoOwn=(b,due)=>{const t=b.addAt&&due?fmtD(new Date(num(b.addAt)+UODAYS*864e5))+'T23:59':'';return t>due?t:due};
+function uoRows(g,s){if(isStock(g)||g.status==='結團')return[];const bt=bats(g).length>0,use=uoUsed(g);
+ return s.B.filter(x=>x.b.cid!==SELF&&x.qty>0&&x.rev>0.5&&x.owed>0.5&&!x.b.msManual&&msFree(x.b)&&(x.b.pick||'未交')==='未交').map(x=>{const n=batOf(x.b),w=bt&&!n,due=w?'':uoOwn(x.b,uoDue(g,n));
+  const past=!!due&&dueLeft(due)<0;return{k:bk(x.b),b:x.b,x,n,w,due,past,late:use&&past}})}
+const relLate=g=>(g.buyers||[]).filter(b=>b.rel&&!Object.keys(b.q||{}).length&&!msFree(b));   // 釋出之後才配到賣貨便訂單
+function uoBtn(g,s){const L=uoRows(g,s),a=nCid(L.filter(r=>r.late).map(r=>r.b)),k=relLate(g).length,any=(g.buyers||[]).some(b=>b.rel);if(!L.length&&!any)return'';
+ return `<button class="btn sm${a||k?' uol':''}" data-act="uo-open" title="${a?'時間到了還沒下單':'還沒下單的客人和釋出的商品'}">未下單${a||L.length?` ${a||nCid(L.map(r=>r.b))}`:''}</button>`}
+const uoLeft=due=>{if(!due)return'';const k=daysTo(due);return dueLeft(due)<0?`<b class="neg">${k<0?`過期 ${-k} 天`:'已過期'}</b>`:k===0?'今天截止':`剩 ${k} 天`};
+// 有沒有還沒配對的訂單像是這位客人的：有就先不勾，避免把下過單的人釋出
+const uoHint=(g,b,O)=>O.some(u=>msNick(u.n,b.cid));
+const uoOn=r=>!r.part&&(r.k in draft.on?draft.on[r.k]:draft.one?r.k===draft.one:r.past&&!r.hint);
+function uoList(g){const s=gs(g),O=msOpen().filter(u=>msNameOk(g,u.n));return uoRows(g,s).map(r=>({...r,part:num(r.b.paid)>0,hint:uoHint(g,r.b,O)}))}
+function uoOpen(g,one){draft={k:'uo',g:g.id,on:{},one:one||''};uoShow(g)}
+function uoShow(g){const L=uoList(g),bt=bats(g),SP=spares(g),RL=(g.buyers||[]).filter(b=>b.rel),lt=new Set(relLate(g)),IT=new Map((g.items||[]).map(i=>[i.id,i])),s=gs(g);
+ const what=q=>byName((g.items||[]).filter(i=>num(q[i.id]))).map(i=>i.name+(num(q[i.id])>1?' ×'+num(q[i.id]):'')).join('、');
+ const row=r=>`<li class="prr uor"><label><input type="checkbox" class="ck" data-uo="${esc(r.k)}" ${uoOn(r)?'checked':''} ${r.part?'disabled':''}><span><b>${esc(bName(g,r.b))}</b><i>${esc(what(r.b.q||{}))}</i></span><small>${r.part?`<em>已收 ${nd(num(r.b.paid))}</em>`:r.hint?'<em>有訂單沒配對</em>':r.b.ms&&r.b.ms.st==='cancel'?'<em>訂單已取消</em>':''}${!r.w&&r.due!==uoDue(g,r.n)?uoLeft(r.due)+' · ':''}${nd(r.x.rev)}</small></label></li>`;
+ const sec=(n,R)=>`<li class="cqh uoh"><b>${n?`第 ${n} 批`:'截止'}</b><input class="in" type="datetime-local" data-uod="${n}" value="${esc(uoDue(g,n))}" aria-label="${n?`第 ${n} 批`:''}下單截止"><small data-uot="${n}">${uoLeft(uoDue(g,n))}</small></li>`+R.map(row).join('');
+ const W=L.filter(r=>r.w),bad=/失敗/.test(mailMsg)&&mailOn();
+ const body=(bt.length?bt.map(n=>{const R=L.filter(r=>r.n===n);return R.length?sec(n,R):''}).join('')+(W.length?`<li class="cqh"><b>還沒通知</b><small>${nCid(W.map(r=>r.b))} 位</small></li>`+W.map(row).join(''):''):L.length?sec(0,L):'')
+  +(!L.length?'<li class="prn note">大家都下單了</li>':'')
+  +(SP.length?`<li class="cqh"><b>釋出中</b><small>${SP.reduce((a,x)=>a+x.n,0)} 件${s.relDom?`・境內運 ${nd(s.relDom)} 等人認領`:''}</small><button class="btn sm ico" data-act="uo-copy" style="margin-inline-start:auto">${IC.copy}複製</button></li>`+SP.map(x=>`<li class="prr uor"><div><span><b>${esc(x.it.name)}</b></span><small>${nd(s.P[x.it.id].price)} × ${x.n}</small><button class="btn sm pri" data-act="sell" data-g="${esc(g.id)}" data-it="${esc(x.it.id)}">賣出</button></div></li>`).join(''):'')
+  +(RL.length?`<li class="cqh"><b>已釋出的客人</b><small>${nCid(RL)} 位</small></li>`+RL.slice().sort((a,b)=>lt.has(b)-lt.has(a)).map(b=>`<li class="prr uor"><div><span><b>${esc(bName(g,b))}</b><i>${esc(what(b.rel.q||{}))}</i></span><small>${lt.has(b)?`<em>後來下單了</em>`:esc(md(b.rel.at))}</small>${lt.has(b)?`<button class="btn sm" data-act="ms-unlink" data-c="${esc(bk(b))}" title="這張訂單不是他的">×</button>`:''}<button class="btn sm${lt.has(b)?' pri':''}" data-act="uo-back" data-c="${esc(bk(b))}">恢復</button></div></li>`).join(''):'');
+ const top=$('#pr-l')?.scrollTop||0;
+ show(`${shead('未下單')}<div class="sb bo">${bad?`<p class="btw"><span>信件同步失敗，名單可能不準</span></p>`:''}<ul class="th-l" id="pr-l">${body}</ul></div>
+ <footer class="sf stk"><span class="bo-sum" id="uo-sum" role="status"></span><span class="sp"></span>${L.length?`<button class="btn" data-act="uo-remind">複製提醒</button><button class="btn pri" data-act="uo-ok">釋出商品</button>`:'<button class="btn" data-act="close">關閉</button>'}</footer>`,'bo');
+ const e=$('#pr-l');if(e)e.scrollTop=top;uoSum(g)}
+const uoSel=g=>uoList(g).filter(uoOn);
+function uoSum(g){const L=uoSel(g),e=$('#uo-sum');if(e)e.textContent=L.length?`${nCid(L.map(r=>r.b))} 位 · ${L.reduce((a,r)=>a+r.x.qty,0)} 件`:'';for(const a of ['uo-ok','uo-remind']){const b=document.querySelector(`#sheet [data-act=${a}]`);if(b)b.disabled=!L.length}}
+const uoRe=()=>{if(draft&&draft.k==='uo'){const g=G.get(draft.g);g?uoShow(g):hide()}};
+// 這一車的東西算不算已經買了：下過單、有訂單編號或填過實付；團的進度過了「已下單」就全部都算
+const carBought=(g,c)=>cartLocked(c)||STS.indexOf(g.status||'收單中')>=2;
+function relDo(g,keys){const S=new Set(keys.map(k=>findB(g,k)).filter(b=>b&&!b.rel&&b.cid!==SELF)),C=g.carts||[],H=new Map([...S].map(b=>[b,{}]));
+ for(const it of g.items||[])carWalk(g,it,C.length,(b,ci,t)=>{if(S.has(b)&&carBought(g,C[ci]))H.get(b)[it.id]=(H.get(b)[it.id]||0)+t});
+ for(const b of S){const r={at:new Date().toISOString(),q:{...(b.q||{})},h:H.get(b)};if(b.split===false)r.sp=false;for(const f of ['req','z','zg'])if(b[f]){r[f]=b[f];delete b[f]}b.q={};b.rel=r}
+ autoCart(g);return[...S]}
+// 恢復：數量、分車的位置都回到原本那筆。回傳已經被別人認領、要再補買的件數
+function relBack(g,b){const r=b.rel||{};let miss=0;for(const it of g.items||[])if(num((r.h||{})[it.id]))miss+=Math.max(0,num(r.h[it.id])-spare(g,it));
+ b.q={...(r.q||{}),...(b.q||{})};for(const f of ['req','z','zg'])if(r[f])b[f]=r[f];delete b.rel;autoCart(g);msMark(g);return miss}
 
 /* ---------- 現貨 ---------- */
 function vStock(){
  const sg=groups().filter(isStock),rows=[];let Q=0,C=0,V=0;
  for(const g of sg){const s=gs(g);Q+=s.invQ;C+=s.invCost;V+=s.invVal;for(const it of g.items||[]){const l=(s.buy[it.id]||0)-(s.dem[it.id]||0);if(l>0)rows.push({g,it,l,p:s.P[it.id]})}}
+ let rq=0;for(const g of G.values())if(!isStock(g)&&(g.buyers||[]).some(b=>b.rel)){const L=spares(g);if(L.length){const s=gs(g);for(const x of L){rq+=x.n;rows.push({g,it:x.it,l:x.n,p:s.P[x.it.id],rel:1})}}}
  rows.sort((a,b)=>ZC.compare(String(a.it.name||''),String(b.it.name||'')));
  const q=(ui.sq||'').trim().toLowerCase(),shown=rows.filter(r=>!q||(r.it.name+' '+r.g.name).toLowerCase().includes(q));
- return `<div class="vh"><div><h1>現貨 ${Q} 件</h1><p>成本 ${nd(C)} → 可收 ${nd(V)}，賺 ${nd(V-C)}</p></div><div class="acts"><button class="btn" data-act="new-stock">新增進貨</button></div></div>
+ return `<div class="vh"><div><h1>現貨 ${Q} 件${rq?` <small class="relh">＋釋出 ${rq} 件</small>`:''}</h1><p>成本 ${nd(C)} → 可收 ${nd(V)}，賺 ${nd(V-C)}</p></div><div class="acts"><button class="btn" data-act="new-stock">新增進貨</button></div></div>
  <div class="filters"><input class="in search" id="sq" type="search" placeholder="搜尋" value="${esc(ui.sq||'')}" aria-label="搜尋庫存"></div>
  ${shown.length?`<div class="tw" data-scroll="slist"><table class="tbl stack ts"><thead><tr><th>品項</th><th class="r">庫存</th><th class="r">單件成本</th><th class="r">售價</th><th class="r">單件利潤</th><th></th></tr></thead><tbody>
- ${shown.map(r=>`<tr><td>${esc(r.it.name)}<small><a href="#t-${esc(r.g.id)}" style="color:inherit">${esc(r.g.name)}</a></small></td><td data-l="庫存" class="r n"><b>${r.l}</b></td><td data-l="單件成本" class="r n mut">${nd(r.p.cost)}</td><td data-l="售價" class="r n">${nd(r.p.price)}</td><td data-l="單件利潤" class="r n ${r.p.profit<0?'neg':'pos'}">${nd(r.p.profit)}</td><td><button class="btn sm pri" data-act="sell" data-g="${esc(r.g.id)}" data-it="${esc(r.it.id)}">賣出</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="empty"><p>${rows.length?'沒有符合的品項。':'沒有庫存'}</p></div>`}
+ ${shown.map(r=>`<tr><td>${esc(r.it.name)}${r.rel?' <span class="chip">釋出</span>':''}<small><a href="#t-${esc(r.g.id)}" style="color:inherit">${esc(r.g.name)}</a></small></td><td data-l="庫存" class="r n"><b>${r.l}</b></td><td data-l="單件成本" class="r n mut">${nd(r.p.cost)}</td><td data-l="售價" class="r n">${nd(r.p.price)}</td><td data-l="單件利潤" class="r n ${r.p.profit<0?'neg':'pos'}">${nd(r.p.profit)}</td><td><button class="btn sm pri" data-act="sell" data-g="${esc(r.g.id)}" data-it="${esc(r.it.id)}">賣出</button></td></tr>`).join('')}</tbody></table></div>`:`<div class="empty"><p>${rows.length?'沒有符合的品項。':'沒有庫存'}</p></div>`}
  <h2 style="font-size:18px;margin:24px 0 10px">進貨批次</h2>
  ${sg.length?`<ul class="lst card" style="padding:4px 18px">${sg.map(g=>{const s=gs(g);return `<li><a class="lk" href="#t-${esc(g.id)}"><span class="grow"><b>${esc(g.name)}</b><small>${esc(g.date)} · 已賣 ${s.qty} 件 · 營收 ${nd(s.rev)}</small></span><span class="n">剩 ${s.invQ} 件</span></a></li>`}).join('')}</ul>`:'<p class="mut">還沒有進貨批次。</p>'}`;
 }
 function sellModal(gid,iid){
- const g=G.get(gid),it=g?.items.find(x=>x.id===iid);if(!it)return;const s=gs(g),left=(s.buy[iid]||0)-(s.dem[iid]||0),p=s.P[iid].price;
- show(`${shead('賣出：'+esc(it.name))}<div class="sb"><p class="note" style="margin:0">庫存 ${left} · 售價 ${nd(p)}</p>
+ const g=G.get(gid),it=g?.items.find(x=>x.id===iid);if(!it)return;const s=gs(g),left=isStock(g)?(s.buy[iid]||0)-(s.dem[iid]||0):spare(g,it),p=s.P[iid].price;
+ show(`${shead('賣出：'+esc(it.name))}<div class="sb"><p class="note" style="margin:0">${isStock(g)?'庫存':'釋出'} ${left} · 售價 ${nd(p)}${!isStock(g)&&s.domT?'，另分攤境內運':''}</p>
  <div class="g3" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr)"><label class="f">客人<input class="in" id="sl-c" data-cust="new" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" placeholder="暱稱"></label><label class="f">數量<input class="in" id="sell-q" inputmode="numeric" value="1"></label></div>
  <div class="row"><label class="row" style="gap:6px"><input type="checkbox" class="ck" id="sl-paid"> 已收款</label><label class="row" style="gap:6px"><input type="checkbox" class="ck" id="sl-pick"> 已交貨</label></div><p class="err" id="sl-err" hidden></p></div>
  <footer class="sf"><span class="sp"></span><button class="btn" data-act="close">取消</button><button class="btn pri" data-act="sell-ok">記錄賣出</button></footer>`,'sell');
@@ -2477,7 +2557,7 @@ function vStats(){
 }
 
 /* ---------- 客人 ---------- */
-function custStats(){const m={};for(const g of G.values()){const s=gs(g),seen=new Set();for(const x of s.B){const k=x.b.cid;m[k]=m[k]||{n:0,q:0,rev:0,owed:0,last:''};const o=m[k];if(!seen.has(k)){seen.add(k);o.n++}o.q+=x.qty;o.rev+=x.rev;o.owed+=x.owed;if(String(g.date)>o.last)o.last=g.date}}return m}
+function custStats(){const m={};for(const g of G.values()){const s=gs(g),seen=new Set();for(const x of s.B){if(relGone(x))continue;const k=x.b.cid;m[k]=m[k]||{n:0,q:0,rev:0,owed:0,last:''};const o=m[k];if(!seen.has(k)){seen.add(k);o.n++}o.q+=x.qty;o.rev+=x.rev;o.owed+=x.owed;if(String(g.date)>o.last)o.last=g.date}}return m}
 function dupPairs(){
  const by=new Map(),out=[],nk=n=>String(n).replace(/[-－]?(噗|噗浪|line|fb|ig)$/i,'').replace(/[\s*＊]/g,'').toLowerCase();
  const ck=u=>String(u||'').replace(/[?&]mibextid=[^&#]*/,'').replace(/#.*$/,'').replace(/\/+$/,'').toLowerCase();
@@ -2692,7 +2772,7 @@ function custModal(cid){
 function mergeCust(cid,other){
  for(const g2 of G.values()){const obs=recs(g2,other),ob=obs[0];if(!ob)continue;
   // 任一邊在這團有好幾筆，或兩筆不同批：不加總，每一筆都保留，只換成同一位客人（收款、交貨、賣貨便訂單才不會混在一起）
-  if(obs.length>1||recs(g2,cid).length>1||(recs(g2,cid).length&&batOf(ob)!==batOf(recs(g2,cid)[0]))){for(const b of obs){const k0=bk(b);b.cid=cid;if(!b.id&&g2.buyers.some(x=>x!==b&&bk(x)===cid))b.id=uid('b');const k1=bk(b);if(k1===k0)continue;
+  if(obs.length>1||recs(g2,cid).length>1||[ob,...recs(g2,cid)].some(b=>b.rel)||(recs(g2,cid).length&&batOf(ob)!==batOf(recs(g2,cid)[0]))){for(const b of obs){const k0=bk(b);b.cid=cid;if(!b.id&&g2.buyers.some(x=>x!==b&&bk(x)===cid))b.id=uid('b');const k1=bk(b);if(k1===k0)continue;
     for(const f of ['msSpec','msEdit','msBo'])if(g2[f]&&g2[f][k0]!==undefined){g2[f][k1]=g2[f][k0];delete g2[f][k0]}
     if(Array.isArray(g2.bOrder))g2.bOrder=g2.bOrder.map(x=>x===k0?k1:x)}
    saveG(g2,0);continue}
@@ -2772,7 +2852,7 @@ function cartPlan(g,s){
  }
  return{plan,n}
 }
-function autoSplit(g){const s=gs(g),{plan,n}=cartPlan(g,s);
+function autoSplit(g){const s=gs(g),dem={...s.dem};for(const x of spares(g))dem[x.it.id]=(dem[x.it.id]||0)+x.n;const {plan,n}=cartPlan(g,{...s,dem});
  const old=g.carts||[];g.carts=Array.from({length:n},(_,i)=>old[i]?{...old[i]}:{done:false});
  for(const it of g.items||[]){const x=plan.get(it.id);it.cz=[];delete it.cut;it.cq=Array.from({length:n},(_,i)=>{const j=i-x.st;return j<0?0:(x.parts[j]||0)})}
  return old.slice(n).filter(c=>c&&c.ord).length}
@@ -2788,7 +2868,7 @@ function applyGot(g,it){uncut(it);const id=it.id,has=filled(it.got),got=has?Math
 }
 /* 沒買到的從車上扣掉（已下單的車也扣）：從最後一車往前扣，扣了幾件記在 it.cut，清空「實際買到」就加回去 */
 function uncut(it){if(!it.cut)return;it.cq=(it.cq||[]).map((q,i)=>num(q)+num(it.cut[i]));if(it.cz)it.cz=it.cz.map((z,i)=>num(it.cut[i])?0:z);delete it.cut}
-const cutOver=(g,it)=>!isStock(g)&&filled(it.got)?Math.max(0,(it.cq||[]).slice(0,(g.carts||[]).length).reduce((a,x)=>a+num(x),0)-(g.buyers||[]).reduce((a,b)=>a+num(b.q?.[it.id]),0)):0;
+const cutOver=(g,it)=>!isStock(g)&&filled(it.got)?Math.max(0,(it.cq||[]).slice(0,(g.carts||[]).length).reduce((a,x)=>a+num(x),0)-demOf(g,it.id)-spare(g,it)):0;
 function cutCart(g,it){let over=cutOver(g,it);const hit=new Set();if(!over)return hit;const n=(g.carts||[]).length,cut=Array.from({length:n},(_,i)=>num((it.cut||[])[i])),cz=Array.from({length:n},(_,i)=>(it.cz||[])[i]||0);
  for(let ci=n-1;ci>=0&&over>0;ci--){const q=num(it.cq[ci]),t=Math.min(q,over);if(!t)continue;it.cq[ci]=q-t;cut[ci]+=t;over-=t;if(q===t)cz[ci]=1;hit.add(ci+1)}
  it.cut=cut;it.cz=cz;return hit}
@@ -2922,9 +3002,18 @@ document.addEventListener('click',e=>{
  else if(a==='cal-cats'){const f=shipModel().factor,before=plain(ST.cats);ST.cats.forEach(c=>c.s=r5(num(c.s)*f));saveS(0);render();toast('類別運費已依實際比例調整',()=>{ST.cats=before;saveS(0);render()})}
  else if(a==='new-stock')groupForm({name:'',kind:'stock',date:today(),site:'',rate:ST.rate,card:ST.card,markup:ST.markup,taxr:ST.taxr,round:ST.round,limit:ST.limit},true);
  else if(a==='sell')sellModal(t.dataset.g,t.dataset.it);
+ else if(a==='uo-open'&&g)uoOpen(g,t.dataset.c);
+ else if(a==='uo-ok'&&g&&draft&&draft.k==='uo'){const L=uoSel(g);if(!L.length){uoRe();return}const before=plain(g),q=L.reduce((x,r)=>x+r.x.qty,0),n0=spares(g).reduce((x,y)=>x+y.n,0);
+  relDo(g,L.map(r=>r.k));const n=spares(g).reduce((x,y)=>x+y.n,0)-n0,u=undoTo(before,g);draft.on={};draft.one='';touch(g,0);uoShow(g);
+  toast(n>=q?`已釋出 ${q} 件`:n>0?`已釋出 ${n} 件，其餘 ${q-n} 件還沒買，直接少買`:`${q} 件還沒買，已從分車拿掉`,()=>{u();uoRe()})}
+ else if(a==='uo-back'&&g){const b=findB(g,t.dataset.c);if(!b||!b.rel){uoRe();return}const before=plain(g),m=relBack(g,b),u=undoTo(before,g);touch(g,0);uoRe();toast(`已恢復 ${bName(g,b)}`+(m?`，其中 ${m} 件已經賣給別人，要再補`:''),()=>{u();uoRe()})}
+ else if(a==='uo-remind'&&g){const L=uoSel(g),D=[...new Set(L.map(r=>r.due))],url=msOk(ST.msUrl)?ST.msUrl.trim():'（賣場網址）';if(L.length)copy([...new Set(L.map(r=>tagOf(r.b.cid)))].join(' ')+'\n賣場還沒下單喔'+(D.length===1&&D[0]&&dueLeft(D[0])>0?`，${fmtDT(D[0])} 截止`:'')+'：'+url,'已複製提醒')}
+ else if(a==='uo-copy'&&g){const s=gs(g);copy(`【${g.name}】釋出\n`+spares(g).map(x=>`・${x.it.name} ${nt(s.P[x.it.id].price)} ×${x.n}`).join('\n'),'已複製釋出清單')}
  else if(a==='sell-ok'){const g2=G.get(draft.gid),n=$('#sl-c').value.trim(),q=Math.round(num($('#sell-q').value)),err=$('#sl-err');
-  if(!n){err.textContent='請填客人';err.hidden=false;return}if(q<=0){err.textContent='數量要大於 0';err.hidden=false;return}if(!g2){hide();return}{const s2=gs(g2);draft.left=(s2.buy[draft.iid]||0)-(s2.dem[draft.iid]||0)}if(q>draft.left){err.textContent='庫存只剩 '+draft.left+' 件';err.hidden=false;return}
+  if(!n){err.textContent='請填客人';err.hidden=false;return}if(q<=0){err.textContent='數量要大於 0';err.hidden=false;return}if(!g2){hide();return}const st2=isStock(g2);{const s2=gs(g2),i2=(g2.items||[]).find(x=>x.id===draft.iid);draft.left=st2?(s2.buy[draft.iid]||0)-(s2.dem[draft.iid]||0):i2?spare(g2,i2):0}if(q>draft.left){err.textContent=(st2?'庫存':'')+'只剩 '+draft.left+' 件';err.hidden=false;return}
   let cid=findCust(n);if(!cid){cid=uid('c');CU[cid]={name:n,channel:'',contact:'',note:''};saveC(0)}
+  if(!st2){const before=plain(g2),b=newBuyer(g2,cid,1);g2.buyers=[...g2.buyers.filter(x=>x!==b),b];b.q={[draft.iid]:q};autoCart(g2);   // 釋出的：另開一筆排在最後，補進空位
+   if($('#sl-paid').checked)b.paid=gs(g2).B.find(x=>x.b===b)?.rev||0;if($('#sl-pick').checked)b.pick='已取';const nm=bName(g2,b);batShow(g2,[b]);hide();touch(g2,0);toast(`已加入 ${nm}，${q} 件`,undoTo(before,g2));return}
   let b=recs(g2,cid).pop();if(!b){b={cid,q:{},paid:0,pick:'未交',note:''};(g2.buyers=g2.buyers||[]).push(b)}
   b.q=b.q||{};b.q[draft.iid]=num(b.q[draft.iid])+q;if($('#sl-paid').checked)b.paid=num(b.paid)+q*draft.p;if($('#sl-pick').checked)b.pick='已取';
   const nm=cname(cid);hide();touch(g2,0);toast(`已記錄 ${nm} 買了 ${q} 件`)}
@@ -3033,7 +3122,7 @@ document.addEventListener('click',e=>{
  else if(a==='ms-view'&&g)msView(g,t.dataset.c);
  else if(a==='copy-txt')copy(t.dataset.v,'已複製');
  else if(a==='ms-unlink'&&g){const b=findB(g,t.dataset.c);if(!b||!b.ms)return;const before=plain(g),old=b.ms,key=old.no+'|'+(old.i||0);delete b.ms;g.msSkip=[...new Set([...(g.msSkip||[]),key])];saveG(g,0);render();
-  toast('已取消配對',undoTo(before,g))}
+  {const u=undoTo(before,g);uoRe();toast('已取消配對',()=>{u();uoRe()})}}
  else if(a==='mail-link'&&g){const sel=$('#ml-'+t.dataset.i),ci=sel?+sel.value:-1,c=(g.carts||[])[ci];if(!c)return;c.ord=t.dataset.o;delete c.ordAuto;applyMail(g);saveG(g,0);toast('已配對到第 '+(ci+1)+' 車');render()}
  else if(a==='signout'){firebase.auth().signOut()}
  else if(a==='lim-rules'&&g){limModal(g)}
@@ -3124,6 +3213,10 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('change',e=>{
  const t=e.target,g=curG();
+ if(t.dataset.uo!==undefined&&draft&&draft.k==='uo'&&g){draft.on[t.dataset.uo]=t.checked;uoSum(g);return}
+ // 改期限：直接存。日期欄還在輸入時不重畫整個視窗，只更新剩幾天和勾選
+ if(t.dataset.uod!==undefined&&draft&&draft.k==='uo'&&g){const n=+t.dataset.uod,v=t.value;if(!n)g.orderDue=v;else{const d={...(g.batDue||{})};if(v)d[n]=v;else delete d[n];g.batDue=d}touch(g,0);
+  const e=document.querySelector(`#sheet [data-uot="${n}"]`);if(e)e.innerHTML=uoLeft(uoDue(g,n));for(const r of uoList(g)){const c=[...document.querySelectorAll('#sheet [data-uo]')].find(x=>x.dataset.uo===r.k);if(c)c.checked=uoOn(r)}uoSum(g);return}
  if(t.dataset.prk!==undefined&&draft&&draft.k==='proc'){const r=draft.list.find(x=>x.k===t.dataset.prk);if(r)r.on=t.checked;procSum();return}
  if(t.dataset.batset!==undefined&&g){const b=findB(g,t.dataset.c);if(!b)return;const before=plain(g),v=batV(t.value);if(v==='new')delete b.bat;else{b.bat=v;g.batAt={[v]:Date.now(),...(g.batAt||{})}}delete b.hd;hide();touch(g,0);toast(`${bName(g,b)} 改成${batL(v)}`,undoTo(before,g));return}
  if(t.dataset.thon!==undefined&&draft&&draft.k==='th'){const r=(draft.rows||[]).find(x=>x.id===t.dataset.thon);if(r){r.on=t.checked;t.closest('li')?.classList.toggle('on',r.on);const n=draft.rows.filter(x=>x.on).length,sm=document.querySelector('#sheet .bo-sum'),ok=document.querySelector('#sheet [data-act=th-ok]');if(sm)sm.textContent=n?'已選 '+n:'';if(ok)ok.disabled=!n}return}
